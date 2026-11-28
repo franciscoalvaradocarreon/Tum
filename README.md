@@ -12,7 +12,7 @@ La aplicación está separada en dos carpetas:
 
 ## Qué incluye
 
-- Acceso con correo y contraseña, registro de cuentas y sesión con JWT.
+- Acceso con correo y contraseña y sesión con JWT. Las cuentas nuevas entran por invitación; no hay alta pública desde el login.
 - Resumen del sprint: avance, puntos, trabajo personal, carga del equipo y actividad.
 - Tablero con arrastrar y soltar, filtros, alta rápida y cierre de sprint.
 - Backlog por sprint futuro y backlog general, con arrastre entre grupos e inicio de sprint.
