@@ -294,7 +294,7 @@ function Shell() {
 }
 
 function Root() {
-  const { data, loading, bootError, signIn, signUp, actions } = useStore()
+  const { data, loading, bootError, signIn, actions } = useStore()
 
   const inviteToken = window.location.hash.match(/^#\/invite\/(.+)$/)?.[1]
   if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
@@ -307,7 +307,6 @@ function Root() {
     return (
       <AuthScreen
         signIn={signIn}
-        signUp={signUp}
         bootError={bootError}
         onRetry={() => {
           void actions.refresh()

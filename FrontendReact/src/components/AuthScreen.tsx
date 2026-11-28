@@ -1,25 +1,22 @@
-import { Eye, EyeOff, LogIn, RefreshCw, UserPlus } from 'lucide-react'
+import { Eye, EyeOff, LogIn, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AuthAttempt } from '../store/store'
 import { api } from '../lib/api'
 import { Logo } from './Logo'
 
-type Mode = 'login' | 'register' | 'forgot'
+type Mode = 'login' | 'forgot'
 
 export function AuthScreen({
   signIn,
-  signUp,
   bootError,
   onRetry,
 }: {
   signIn: (email: string, password: string) => Promise<AuthAttempt>
-  signUp: (name: string, email: string, password: string) => Promise<AuthAttempt>
   bootError: string | null
   onRetry: () => void
 }) {
   const [mode, setMode] = useState<Mode>('login')
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -55,27 +52,8 @@ export function AuthScreen({
       return
     }
 
-    if (mode === 'register' && name.trim().length < 2) {
-      setError('Escribe tu nombre.')
-      return
-    }
-    if (mode === 'register' && password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.')
-      return
-    }
-
     setBusy(true)
-    const attempt =
-      mode === 'login' ? await signIn(email.trim(), password) : await signUp(name.trim(), email.trim(), password)
-    setBusy(false)
-    if (!attempt.ok) setError(attempt.message)
-  }
-
-  async function demoLogin() {
-    if (busy) return
-    setError(null)
-    setBusy(true)
-    const attempt = await signIn('lucia@estudionorte.mx', 'tum2026')
+    const attempt = await signIn(email.trim(), password)
     setBusy(false)
     if (!attempt.ok) setError(attempt.message)
   }
@@ -134,17 +112,15 @@ export function AuthScreen({
       <section className="auth__panel">
         <div className="auth__form-wrap">
           <p className="kicker">
-            {mode === 'login' ? 'Acceso' : mode === 'register' ? 'Nueva cuenta' : 'Recuperar acceso'}
+            {mode === 'login' ? 'Acceso' : 'Recuperar acceso'}
           </p>
           <h2 className="auth__title">
-            {mode === 'login' ? 'Entra a tu espacio' : mode === 'register' ? 'Crea tu cuenta' : 'Recupera tu contraseña'}
+            {mode === 'login' ? 'Entra a tu espacio' : 'Recupera tu contraseña'}
           </h2>
           <p className="auth__sub">
             {mode === 'login'
               ? 'Continúa donde quedó el equipo.'
-              : mode === 'register'
-                ? 'Te unirás al espacio Estudio Norte y podrás trabajar con el equipo.'
-                : 'Te enviaremos un enlace para definir una nueva contraseña.'}
+              : 'Te enviaremos un enlace para definir una nueva contraseña.'}
           </p>
 
           {bootError && (
@@ -164,21 +140,6 @@ export function AuthScreen({
           )}
 
           <form className="auth__form" onSubmit={(event) => void submit(event)}>
-            {mode === 'register' && (
-              <label className="form-field">
-                <span className="field__label">Nombre</span>
-                <input
-                  className="input"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  autoComplete="name"
-                  placeholder="Cómo te llamas"
-                  required
-                  autoFocus
-                />
-              </label>
-            )}
-
             <label className="form-field">
               <span className="field__label">Correo</span>
               <input
@@ -202,11 +163,10 @@ export function AuthScreen({
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    placeholder={mode === 'login' ? 'Tu contraseña' : 'Al menos 8 caracteres'}
+                    autoComplete="current-password"
+                    placeholder="Tu contraseña"
                     aria-label="Contraseña"
                     required
-                    minLength={mode === 'register' ? 8 : undefined}
                   />
                   <button
                     type="button"
@@ -223,18 +183,10 @@ export function AuthScreen({
             <button type="submit" className="btn btn--primary auth__submit" disabled={busy}>
               {mode === 'forgot' ? (
                 <RefreshCw size={15} strokeWidth={2} />
-              ) : mode === 'login' ? (
-                <LogIn size={15} strokeWidth={2} />
               ) : (
-                <UserPlus size={15} strokeWidth={2} />
+                <LogIn size={15} strokeWidth={2} />
               )}
-              {busy
-                ? 'Un momento…'
-                : mode === 'login'
-                  ? 'Entrar'
-                  : mode === 'register'
-                    ? 'Crear cuenta'
-                    : 'Enviar enlace'}
+              {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : 'Enviar enlace'}
             </button>
           </form>
 
@@ -250,19 +202,6 @@ export function AuthScreen({
           )}
 
           {mode === 'login' && (
-            <div className="auth__demo">
-              <span className="auth__demo-label">Cuenta de prueba</span>
-              <div className="auth__demo-row">
-                <span className="mono">lucia@estudionorte.mx</span>
-                <span className="mono auth__demo-secret">tum2026</span>
-              </div>
-              <button type="button" className="btn btn--quiet btn--sm" onClick={() => void demoLogin()} disabled={busy}>
-                Entrar con la cuenta de prueba
-              </button>
-            </div>
-          )}
-
-          {mode === 'login' && (
             <p className="auth__forgot">
               <button type="button" className="link-button" onClick={() => switchMode('forgot')}>
                 ¿Olvidaste tu contraseña?
@@ -270,20 +209,14 @@ export function AuthScreen({
             </p>
           )}
 
-          <p className="auth__switch">
-            {mode === 'login'
-              ? '¿Todavía no tienes cuenta?'
-              : mode === 'register'
-                ? '¿Ya tienes cuenta?'
-                : '¿Recordaste tu contraseña?'}{' '}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-            >
-              {mode === 'login' ? 'Crear una' : 'Iniciar sesión'}
-            </button>
-          </p>
+          {mode === 'forgot' && (
+            <p className="auth__switch">
+              ¿Recordaste tu contraseña?{' '}
+              <button type="button" className="link-button" onClick={() => switchMode('login')}>
+                Iniciar sesión
+              </button>
+            </p>
+          )}
 
           <p className="auth__session-note">Las cuentas y el trabajo se guardan en PostgreSQL.</p>
         </div>
