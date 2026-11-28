@@ -21,6 +21,7 @@ BackendJava/config/*.properties
 
 # Capturas y herramientas de verificación
 .shots/
+deploy/context/
 
 # Sistema
 .DS_Store

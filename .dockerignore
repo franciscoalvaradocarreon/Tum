@@ -1,0 +1,15 @@
+# Dependencias y artefactos
+FrontendReact/node_modules
+FrontendReact/dist
+FrontendReact/.vite
+BackendJava/target
+BackendJava/nbproject/private
+BackendJava/config/*.properties
+.git
+.gitignore
+.github
+docs
+deploy/context
+*.log
+.localdb
+.localdb.log
