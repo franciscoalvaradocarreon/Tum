@@ -8,6 +8,8 @@ services:
     env_file:
       - .env
     mem_limit: 300m
+    ports:
+      - "127.0.0.1:18080:8080"
     security_opt:
       - no-new-privileges:true
     tmpfs:

@@ -55,6 +55,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(
+                                "/", "/index.html", "/favicon.svg", "/favicon.ico", "/assets/**"
+                        ).permitAll()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/events", "/api/invitations/**").permitAll()
                         .anyRequest().authenticated()
                 )
