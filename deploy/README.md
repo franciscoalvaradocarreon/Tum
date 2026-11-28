@@ -49,6 +49,23 @@ docker compose up -d
 
 `/opt/tum` solo necesita `docker-compose.yml` y `.env` si se usa la imagen de GHCR.
 
+## Acceso
+
+El sitio queda detrás de **basic auth de Caddy**. Las rutas `/api/*` se saltan basic auth
+para que el navegador pueda enviar el `Authorization: Bearer` de la aplicación; los datos
+siguen protegidos por el login de Tum.
+
+Las credenciales de basic auth y del administrador se generan una sola vez y se guardan en
+`/opt/tum/credenciales.txt` (modo `600`).
+
+## Caddy
+
+`update-caddy.sh` añade o corrige el bloque de Tum y recarga Caddy por su API administrativa,
+sin recrear el contenedor ni tocar las rutas del SIH y SIRVE.
+
+No uses `docker cp` sobre `/etc/caddy/Caddyfile`: el archivo está montado como `:ro` y Docker
+falla con `device or resource busy`.
+
 ## Datos iniciales
 
 El despliegue arranca con `SEED_DEMO=false`. No crea usuarios ni proyectos de demostración.
@@ -74,7 +91,7 @@ docker logs -f tum-app
 cd /opt/tum && docker compose restart app
 
 # actualizar imagen
-cd /opt/tum && docker compose up -d --force-recreate app
+cd /opt/tum && docker compose pull && docker compose up -d
 ```
 
 ## Respaldo de la base TUM
