@@ -30,6 +30,11 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  mail:
+    properties:
+      mail.smtp.connectiontimeout: ${MAIL_TIMEOUT_MS:5000}
+      mail.smtp.timeout: ${MAIL_TIMEOUT_MS:5000}
+      mail.smtp.writetimeout: ${MAIL_TIMEOUT_MS:5000}
 
 app:
   jwt:
@@ -38,6 +43,8 @@ app:
   cors-origin: ${CORS_ORIGIN:http://127.0.0.1:5180}
   seed-demo: ${SEED_DEMO:true}
   demo-password: ${DEMO_PASSWORD:tum2026}
+  mail:
+    from: ${MAIL_FROM:no-reply@tum.app}
 
 logging:
   level:
