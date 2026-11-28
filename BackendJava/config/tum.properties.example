@@ -1,0 +1,9 @@
+# Copia este archivo como config/tum.properties.
+# Spring Boot lo importa automáticamente al arrancar desde BackendJava.
+spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/TUM?currentSchema=tum
+spring.datasource.username=User_app
+spring.datasource.password=cambia_esta_password
+spring.flyway.schemas=tum
+spring.flyway.default-schema=tum
+spring.jpa.properties.hibernate.default_schema=tum
+server.port=4000

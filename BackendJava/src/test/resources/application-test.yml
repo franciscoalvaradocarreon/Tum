@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:tumtest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        default_schema: public
+  flyway:
+    enabled: false
+
+app:
+  seed-demo: true
+  demo-password: tum2026
+  jwt:
+    secret: tum-test-secret-with-more-than-thirty-two-characters-2026

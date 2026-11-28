@@ -1,0 +1,107 @@
+package com.tum.auth;
+
+import com.tum.common.ApiException;
+import com.tum.snapshot.Dtos.AuthResponse;
+import com.tum.snapshot.Dtos.BootstrapDto;
+import com.tum.snapshot.SnapshotService;
+import com.tum.user.User;
+import com.tum.user.UserRepository;
+import com.tum.workspace.MemberRole;
+import com.tum.workspace.Workspace;
+import com.tum.workspace.WorkspaceMember;
+import com.tum.workspace.WorkspaceMemberRepository;
+import com.tum.workspace.WorkspaceRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class AuthService {
+
+    private static final String DEFAULT_WORKSPACE = "estudio-norte";
+    private static final String[] TONES = {"clay", "steel", "moss", "ochre", "plum", "sand"};
+
+    private final UserRepository userRepository;
+    private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final SnapshotService snapshotService;
+
+    public AuthService(
+            UserRepository userRepository,
+            WorkspaceRepository workspaceRepository,
+            WorkspaceMemberRepository workspaceMemberRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            SnapshotService snapshotService
+    ) {
+        this.userRepository = userRepository;
+        this.workspaceRepository = workspaceRepository;
+        this.workspaceMemberRepository = workspaceMemberRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.snapshotService = snapshotService;
+    }
+
+    @Transactional
+    public AuthResponse register(AuthDtos.RegisterRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ya existe una cuenta con ese correo.");
+        }
+
+        Workspace workspace = workspaceRepository.findBySlug(DEFAULT_WORKSPACE)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "El espacio de trabajo todavía no está inicializado."
+                ));
+
+        User user = new User();
+        user.setName(request.name().trim());
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setJobRole("Equipo");
+        user.setTone(TONES[Math.floorMod(email.hashCode(), TONES.length)]);
+        user.setCreatedAt(Instant.now());
+        userRepository.save(user);
+
+        WorkspaceMember member = new WorkspaceMember();
+        member.setWorkspace(workspace);
+        member.setUser(user);
+        member.setRole(MemberRole.member);
+        member.setJoinedAt(Instant.now());
+        workspaceMemberRepository.save(member);
+
+        AuthPrincipal principal = new AuthPrincipal(user.getId(), workspace.getId(), email, user.getName());
+        String token = jwtService.issue(user.getId(), workspace.getId(), email);
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        return new AuthResponse(token, data);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(AuthDtos.LoginRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos."));
+
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos.");
+        }
+
+        WorkspaceMember membership = workspaceMemberRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta no pertenece a un espacio de trabajo."));
+
+        UUID workspaceId = membership.getWorkspace().getId();
+        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail());
+        BootstrapDto data = snapshotService.bootstrap(
+                new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName())
+        );
+        return new AuthResponse(token, data);
+    }
+}

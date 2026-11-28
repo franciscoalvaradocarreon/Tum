@@ -1,0 +1,330 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { IssueType, Theme, View } from './types'
+import { StoreProvider, useStore, useWorkspace } from './store/store'
+import { canEditProject, canManageProject, projectById } from './lib/selectors'
+import { Sidebar } from './components/Sidebar'
+import { Topbar } from './components/Topbar'
+import { Overview } from './components/Overview'
+import { Board } from './components/Board'
+import { Backlog } from './components/Backlog'
+import { Roadmap } from './components/Roadmap'
+import { Reports } from './components/Reports'
+import { IssueDrawer } from './components/IssueDrawer'
+import { CreateIssueModal } from './components/CreateIssueModal'
+import { CommandPalette } from './components/CommandPalette'
+import { ProjectMembersModal } from './components/ProjectMembersModal'
+import { NotificationsPanel } from './components/NotificationsPanel'
+import { ArchivedProjectsModal, ProjectModal } from './components/ProjectModal'
+import { WorkflowModal } from './components/WorkflowModal'
+import { TransitionsModal } from './components/TransitionsModal'
+import { IssueTypesModal } from './components/IssueTypesModal'
+import { AuthScreen, LoadingScreen } from './components/AuthScreen'
+import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
+import { ToastProvider } from './components/ui'
+
+const VIEW_SLUGS: Record<View, string> = {
+  overview: 'resumen',
+  board: 'tablero',
+  backlog: 'backlog',
+  roadmap: 'roadmap',
+  reports: 'informes',
+}
+
+const SLUG_VIEWS: Record<string, View> = {
+  resumen: 'overview',
+  tablero: 'board',
+  backlog: 'backlog',
+  roadmap: 'roadmap',
+  informes: 'reports',
+}
+
+interface Route {
+  view: View
+  issueKey?: string
+}
+
+function parseRoute(): Route {
+  const raw = window.location.hash.replace(/^#\/?/, '')
+  const [slug, issueKey] = raw.split('/')
+  return {
+    view: SLUG_VIEWS[slug] ?? 'overview',
+    issueKey: issueKey ? decodeURIComponent(issueKey) : undefined,
+  }
+}
+
+function useHashRoute() {
+  const [route, setRoute] = useState<Route>(parseRoute)
+
+  useEffect(() => {
+    const onChange = () => setRoute(parseRoute())
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+
+  const navigate = useCallback((view: View, issueKey?: string) => {
+    const hash = `#/${VIEW_SLUGS[view]}${issueKey ? `/${encodeURIComponent(issueKey)}` : ''}`
+    if (window.location.hash === hash) {
+      setRoute({ view, issueKey })
+    } else {
+      window.location.hash = hash
+    }
+  }, [])
+
+  return { route, navigate }
+}
+
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return localStorage.getItem('tum.theme') === 'dark' ? 'dark' : 'light'
+    } catch {
+      return 'light'
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    try {
+      localStorage.setItem('tum.theme', theme)
+    } catch {
+      // Sin persistencia el tema sigue funcionando en la sesión.
+    }
+  }, [theme])
+
+  return {
+    theme,
+    toggle: () => setTheme((value) => (value === 'light' ? 'dark' : 'light')),
+  }
+}
+
+function Shell() {
+  const { data } = useWorkspace()
+  const { route, navigate } = useHashRoute()
+  const { theme, toggle } = useTheme()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [createFor, setCreateFor] = useState<{
+    sprintId?: string | null
+    type?: IssueType
+    parentId?: string
+    epicId?: string
+  } | null>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [membersOpen, setMembersOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [projectModal, setProjectModal] = useState<
+    'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | null
+  >(null)
+
+  const project = projectById(data, data.currentProjectId)
+  const canEdit = canEditProject(project)
+  const canManage = canManageProject(project)
+  const issue = route.issueKey ? data.issues.find((item) => item.key === route.issueKey) : undefined
+  const issueProject = issue ? projectById(data, issue.projectId) : project
+  const current = route.view
+
+  useEffect(() => {
+    setSidebarOpen(false)
+    setMembersOpen(false)
+    setCreateFor(null)
+  }, [project.id, current])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((value) => !value)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const openIssue = (key: string) => navigate(route.view, key)
+  const go = (view: View) => navigate(view)
+  const closeIssue = () => navigate(route.view)
+
+  return (
+    <div className="app">
+      <Sidebar
+        view={current}
+        onNavigate={go}
+        theme={theme}
+        onToggleTheme={toggle}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onCreateProject={() => setProjectModal('create')}
+        onOpenArchived={() => setProjectModal('archived')}
+      />
+      {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+
+      <div className="app-body">
+        <Topbar
+          project={project}
+          view={current}
+          onSearch={() => setPaletteOpen(true)}
+          onCreate={() => {
+            if (canEdit) setCreateFor({})
+          }}
+          onMenu={() => setSidebarOpen(true)}
+          onMembers={() => setMembersOpen(true)}
+          onProjectSettings={() => setProjectModal('edit')}
+          onNotifications={() => setNotificationsOpen(true)}
+          unreadCount={data.notifications.filter((notification) => !notification.readAt).length}
+          canCreate={canEdit}
+          canManage={canManage}
+        />
+        <main className="app-main">
+          {current === 'overview' && (
+            <Overview
+              key={project.id}
+              project={project}
+              onOpenIssue={openIssue}
+              onGoToBoard={() => go('board')}
+              onCreateIssue={() => {
+                if (canEdit) setCreateFor({})
+              }}
+            />
+          )}
+          {current === 'board' && (
+            <Board
+              key={project.id}
+              project={project}
+              onOpenIssue={openIssue}
+              onConfigureWorkflow={() => setProjectModal('workflow')}
+              onConfigureTransitions={() => setProjectModal('transitions')}
+              onConfigureTypes={() => setProjectModal('types')}
+            />
+          )}
+          {current === 'backlog' && (
+            <Backlog
+              key={project.id}
+              project={project}
+              onOpenIssue={openIssue}
+              onCreateIssue={(sprintId) => {
+                if (canEdit) setCreateFor({ sprintId })
+              }}
+              onCreateEpic={() => {
+                if (canEdit) setCreateFor({ type: 'epic' })
+              }}
+              onGoToBoard={() => go('board')}
+            />
+          )}
+          {current === 'reports' && <Reports key={project.id} project={project} />}
+          {current === 'roadmap' && (
+            <Roadmap key={project.id} project={project} onOpenIssue={openIssue} />
+          )}
+        </main>
+      </div>
+
+      {issue && (
+        <IssueDrawer
+          key={issue.id}
+          issue={issue}
+          project={issueProject}
+          onClose={closeIssue}
+          onOpenIssue={openIssue}
+          onCreateIssue={(options) => {
+            if (canEdit) {
+              setCreateFor({
+                type: options.type,
+                parentId: options.parentId,
+                epicId: options.epicId,
+                sprintId: options.sprintId,
+              })
+            }
+          }}
+        />
+      )}
+
+      {membersOpen && <ProjectMembersModal project={project} onClose={() => setMembersOpen(false)} />}
+
+      {notificationsOpen && (
+        <NotificationsPanel onClose={() => setNotificationsOpen(false)} onOpenIssue={openIssue} />
+      )}
+
+      {projectModal === 'create' && <ProjectModal onClose={() => setProjectModal(null)} />}
+      {projectModal === 'edit' && (
+        <ProjectModal project={project} onClose={() => setProjectModal(null)} />
+      )}
+      {projectModal === 'archived' && (
+        <ArchivedProjectsModal
+          onClose={() => setProjectModal(null)}
+          onOpenProject={() => setProjectModal(null)}
+        />
+      )}
+      {projectModal === 'workflow' && (
+        <WorkflowModal project={project} onClose={() => setProjectModal(null)} />
+      )}
+      {projectModal === 'transitions' && (
+        <TransitionsModal project={project} onClose={() => setProjectModal(null)} />
+      )}
+      {projectModal === 'types' && (
+        <IssueTypesModal project={project} onClose={() => setProjectModal(null)} />
+      )}
+
+      {canEdit && createFor && (
+        <CreateIssueModal
+          project={project}
+          defaultSprintId={createFor.sprintId}
+          defaultType={createFor.type}
+          defaultParentId={createFor.parentId}
+          defaultEpicId={createFor.epicId}
+          onClose={() => setCreateFor(null)}
+          onCreated={(key) => {
+            setCreateFor(null)
+            navigate(route.view, key)
+          }}
+        />
+      )}
+
+      {paletteOpen && (
+        <CommandPalette
+          onClose={() => setPaletteOpen(false)}
+          onOpenIssue={openIssue}
+          onNavigate={(view) => navigate(view)}
+          onCreate={() => {
+            if (canEdit) setCreateFor({})
+          }}
+          canCreate={canEdit}
+        />
+      )}
+    </div>
+  )
+}
+
+function Root() {
+  const { data, loading, bootError, signIn, signUp, actions } = useStore()
+
+  const inviteToken = window.location.hash.match(/^#\/invite\/(.+)$/)?.[1]
+  if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
+  const resetToken = window.location.hash.match(/^#\/reset\/(.+)$/)?.[1]
+  if (resetToken) return <ResetPasswordScreen token={decodeURIComponent(resetToken)} />
+
+  if (loading) return <LoadingScreen />
+
+  if (!data) {
+    return (
+      <AuthScreen
+        signIn={signIn}
+        signUp={signUp}
+        bootError={bootError}
+        onRetry={() => {
+          void actions.refresh()
+        }}
+      />
+    )
+  }
+
+  return <Shell />
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <StoreProvider>
+        <Root />
+      </StoreProvider>
+    </ToastProvider>
+  )
+}

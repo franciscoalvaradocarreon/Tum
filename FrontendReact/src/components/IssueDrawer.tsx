@@ -1,0 +1,909 @@
+import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
+import { PRIORITY_META, TYPE_META } from '../types'
+import { useWorkspace } from '../store/store'
+import { activeSprint, canEditProject, epics, memberById, projectSprints } from '../lib/selectors'
+import { formatDay, formatRelative } from '../lib/date'
+import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, TypeIcon, useToast } from './ui'
+
+const POINT_STEPS = [1, 2, 3, 5, 8, 13]
+
+const LINK_LABEL: Record<IssueLinkType, { forward: string; backward: string }> = {
+  blocks: { forward: 'Bloquea a', backward: 'Bloqueado por' },
+  relates: { forward: 'Se relaciona con', backward: 'Se relaciona con' },
+  duplicates: { forward: 'Duplica a', backward: 'Duplicado por' },
+}
+
+const HISTORY_FIELD: Record<string, string> = {
+  created: 'Creación',
+  title: 'Título',
+  description: 'Descripción',
+  type: 'Tipo',
+  status: 'Estado',
+  priority: 'Prioridad',
+  assignee: 'Responsable',
+  sprint: 'Sprint',
+  labels: 'Etiquetas',
+  epic: 'Épica',
+  parent: 'Padre',
+  points: 'Puntos',
+  version: 'Versión',
+  component: 'Componente',
+}
+
+export function IssueDrawer({
+  issue,
+  project,
+  onClose,
+  onOpenIssue,
+  onCreateIssue,
+}: {
+  issue: Issue
+  project: Project
+  onClose: () => void
+  onOpenIssue?: (key: string) => void
+  onCreateIssue?: (options: {
+    type: IssueType
+    parentId?: string
+    epicId?: string
+    sprintId?: string | null
+  }) => void
+}) {
+  const { data, actions } = useWorkspace()
+  const notify = useToast()
+  const readOnly = !canEditProject(project)
+  const [editing, setEditing] = useState(false)
+  const [description, setDescription] = useState(issue.description)
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState(issue.title)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [comment, setComment] = useState('')
+  const [addingLabel, setAddingLabel] = useState(false)
+  const [labelDraft, setLabelDraft] = useState('')
+  const [linkType, setLinkType] = useState<IssueLinkType>('relates')
+  const [linkTarget, setLinkTarget] = useState('')
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  const confirmRef = useRef(confirmDelete)
+  confirmRef.current = confirmDelete
+  const currentUser = memberById(data, data.currentUserId)
+  const reporter = memberById(data, issue.reporterId)
+  const sprint = issue.sprintId ? data.sprints.find((item) => item.id === issue.sprintId) : null
+  const projectSprintList = projectSprints(data, project.id)
+  const active = activeSprint(data, project.id)
+  const parent = issue.parentId ? data.issues.find((item) => item.id === issue.parentId) ?? null : null
+  const projectEpicList = epics(data, project.id)
+  const customType = project.issueTypes.find((type) => type.id === issue.issueTypeId)
+  const children =
+    issue.type === 'epic'
+      ? data.issues.filter((item) => item.epicId === issue.id && item.type !== 'subtask')
+      : data.issues.filter((item) => item.parentId === issue.id)
+  const childDone = children.filter((item) => item.status === 'done').length
+  const issueLinks = data.links
+    .filter((link) => link.sourceId === issue.id || link.targetId === issue.id)
+    .map((link) => {
+      const outgoing = link.sourceId === issue.id
+      const other = data.issues.find((item) => item.id === (outgoing ? link.targetId : link.sourceId))
+      return { ...link, outgoing, other }
+    })
+    .filter((link) => link.other)
+  const history = data.history.filter((entry) => entry.issueId === issue.id)
+  const linkTargets = data.issues
+    .filter((item) => item.projectId === project.id && item.id !== issue.id)
+    .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }))
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !confirmRef.current) closeRef.current()
+      if (event.key !== 'Tab' || confirmRef.current || !panelRef.current) return
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          'button, input, textarea, a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute('disabled'))
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    panelRef.current?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = overflow
+      previous?.focus()
+    }
+  }, [])
+
+  const pointOptions = Array.from(new Set([...POINT_STEPS, issue.points])).sort((a, b) => a - b)
+  const currentColumnId =
+    issue.columnId
+    ?? project.statuses.find((status) => status.legacyStatus === issue.status)?.id
+    ?? project.statuses[0]?.id
+    ?? ''
+  const statusOptions = [...project.statuses]
+    .sort((left, right) => left.position - right.position)
+    .map((status) => ({
+      value: status.id,
+      label: status.name,
+      icon: <StatusDot status={status.legacyStatus} />,
+    }))
+
+  async function submitComment() {
+    if (!comment.trim()) return
+    if (await actions.addComment(issue.id, comment)) setComment('')
+  }
+
+  async function submitLabel() {
+    const additions = labelDraft
+      .split(',')
+      .map((label) => label.trim().toLowerCase())
+      .filter(Boolean)
+    const labels = Array.from(new Set([...issue.labels, ...additions]))
+    setLabelDraft('')
+    setAddingLabel(false)
+    await actions.updateIssue(issue, { labels })
+  }
+
+  async function saveTitle() {
+    const title = titleDraft.trim()
+    if (!title) return
+    if (await actions.updateIssue(issue, { title })) setEditingTitle(false)
+  }
+
+  async function saveDescription() {
+    if (await actions.updateIssue(issue, { description })) setEditing(false)
+  }
+
+  async function removeIssue() {
+    if (await actions.deleteIssue(issue.id)) {
+      notify(`${issue.key} eliminada`)
+      onClose()
+    }
+  }
+
+  async function cloneIssue() {
+    const key = await actions.cloneIssue(issue.id)
+    if (key) {
+      notify(`${key} creada como copia`)
+      onOpenIssue?.(key)
+    }
+  }
+
+  async function addLink() {
+    if (!linkTarget) return
+    if (await actions.addIssueLink(issue.id, linkTarget, linkType)) {
+      notify('Enlace añadido')
+      setLinkTarget('')
+    }
+  }
+
+  function historyText(entry: (typeof history)[number]) {
+    if (entry.field === 'created') return `creó ${entry.newValue ?? 'la incidencia'}`
+    const field = HISTORY_FIELD[entry.field] ?? entry.field
+    if (!entry.oldValue) return `añadió ${field.toLowerCase()}: ${entry.newValue ?? ''}`
+    if (!entry.newValue) return `quitó ${field.toLowerCase()}: ${entry.oldValue}`
+    return `cambió ${field.toLowerCase()}: ${entry.oldValue} → ${entry.newValue}`
+  }
+
+  function shorten(value: string | null) {
+    if (!value) return ''
+    return value.length > 72 ? `${value.slice(0, 69)}…` : value
+  }
+
+  return (
+    <div className="drawer-layer">
+      <div className="drawer-scrim" onClick={onClose} aria-hidden="true" />
+      <aside
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${issue.key}: ${issue.title}`}
+        tabIndex={-1}
+        ref={panelRef}
+      >
+        <header className="drawer__head">
+          <span className="drawer__key">
+            <TypeIcon type={issue.type} />
+            {issue.key}
+          </span>
+          <span className="drawer__context">
+            {project.name} <span aria-hidden="true">/</span> {sprint?.name ?? 'Backlog'}
+          </span>
+          <span className="drawer__head-spacer" />
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => void actions.watchIssue(issue.id, issue.watching)}
+            aria-label={issue.watching ? 'Dejar de seguir' : 'Seguir tarea'}
+            title={issue.watching ? 'Dejar de seguir' : 'Seguir tarea'}
+          >
+            {issue.watching ? <EyeOff size={15} strokeWidth={1.8} /> : <Eye size={15} strokeWidth={1.8} />}
+          </button>
+          {!readOnly && (
+            <button type="button" className="icon-btn" onClick={() => void cloneIssue()} aria-label="Clonar tarea" title="Clonar tarea">
+              <Copy size={15} strokeWidth={1.8} />
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+            <X size={17} strokeWidth={1.8} />
+          </button>
+        </header>
+
+        <div className="drawer__body">
+          <div className="drawer__main">
+            {editingTitle ? (
+              <div className="title-edit">
+                <textarea
+                  className="textarea title-input"
+                  value={titleDraft}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  aria-label="Título de la tarea"
+                  autoFocus
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.stopPropagation()
+                      setEditingTitle(false)
+                      setTitleDraft(issue.title)
+                    }
+                    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                      event.preventDefault()
+                      saveTitle()
+                    }
+                  }}
+                />
+                <div className="title-edit__actions">
+                  <button
+                    type="button"
+                    className="btn btn--quiet btn--sm"
+                    onClick={() => {
+                      setEditingTitle(false)
+                      setTitleDraft(issue.title)
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={saveTitle}
+                    disabled={!titleDraft.trim()}
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="drawer__title-row">
+                <h2 className="drawer__title">{issue.title}</h2>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    className="icon-btn drawer__title-edit"
+                    aria-label="Editar título"
+                    title="Editar título"
+                    onClick={() => {
+                      setTitleDraft(issue.title)
+                      setEditingTitle(true)
+                    }}
+                  >
+                    <SquarePen size={15} strokeWidth={1.8} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {readOnly && (
+              <div className="readonly-banner">
+                <Lock size={13} strokeWidth={1.9} aria-hidden="true" />
+                Solo lectura. Pide a un manager del proyecto que te añada al equipo para editar.
+              </div>
+            )}
+
+            <section className="drawer__section">
+              <div className="drawer__section-head">
+                <h3>Descripción</h3>
+                {!editing && !readOnly && (
+                  <button type="button" className="btn btn--quiet btn--sm" onClick={() => setEditing(true)}>
+                    Editar
+                  </button>
+                )}
+              </div>
+              {editing ? (
+                <div className="description-edit">
+                  <textarea
+                    className="textarea"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Añade contexto, criterios de aceptación o enlaces"
+                    aria-label="Descripción"
+                    autoFocus
+                  />
+                  <div className="description-edit__actions">
+                    <button
+                      type="button"
+                      className="btn btn--quiet btn--sm"
+                      onClick={() => {
+                        setDescription(issue.description)
+                        setEditing(false)
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      onClick={() => {
+                        void saveDescription()
+                      }}
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className={`prose ${issue.description ? '' : 'prose--muted'}`}>
+                  {issue.description
+                    || (readOnly
+                      ? 'Sin descripción.'
+                      : 'Sin descripción. Añade el contexto para que el equipo pueda empezar.')}
+                </p>
+              )}
+            </section>
+
+            {issue.type === 'subtask' ? (
+              <section className="drawer__section">
+                <div className="drawer__section-head">
+                  <h3>Tarea padre</h3>
+                </div>
+                {parent ? (
+                  <button
+                    type="button"
+                    className="hierarchy-row"
+                    onClick={() => onOpenIssue?.(parent.key)}
+                  >
+                    <TypeIcon type={parent.type} />
+                    <span className="hierarchy-row__key">{parent.key}</span>
+                    <span className="hierarchy-row__title">{parent.title}</span>
+                    <StatusDot status={parent.status} />
+                  </button>
+                ) : (
+                  <p className="comment-empty">La tarea padre ya no existe.</p>
+                )}
+              </section>
+            ) : (
+              <section className="drawer__section">
+                <div className="drawer__section-head">
+                  <h3>
+                    {issue.type === 'epic' ? 'Historias' : 'Subtareas'}{' '}
+                    <span className="count">
+                      {issue.type === 'epic' ? children.length : `${childDone}/${children.length}`}
+                    </span>
+                  </h3>
+                  {!readOnly && onCreateIssue && (
+                    <button
+                      type="button"
+                      className="btn btn--quiet btn--sm"
+                      onClick={() =>
+                        onCreateIssue(
+                          issue.type === 'epic'
+                            ? { type: 'story', epicId: issue.id, sprintId: null }
+                            : { type: 'subtask', parentId: issue.id, sprintId: issue.sprintId },
+                        )
+                      }
+                    >
+                      <Plus size={13} strokeWidth={2} aria-hidden="true" />
+                      {issue.type === 'epic' ? 'Historia' : 'Subtarea'}
+                    </button>
+                  )}
+                </div>
+
+                {children.length > 0 ? (
+                  <div className="hierarchy-list">
+                    {children.map((child) => (
+                      <button
+                        key={child.id}
+                        type="button"
+                        className="hierarchy-row"
+                        onClick={() => onOpenIssue?.(child.key)}
+                      >
+                        <TypeIcon type={child.type} />
+                        <span className="hierarchy-row__key">{child.key}</span>
+                        <span className="hierarchy-row__title">{child.title}</span>
+                        <StatusDot status={child.status} />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="comment-empty">
+                    {issue.type === 'epic'
+                      ? 'Todavía no hay historias en esta épica.'
+                      : 'Sin subtareas. Divide el trabajo cuando haga falta.'}
+                  </p>
+                )}
+              </section>
+            )}
+
+            <section className="drawer__section">
+              <div className="drawer__section-head">
+                <h3>Comentarios <span className="count">{issue.comments.length}</span></h3>
+              </div>
+
+              <div className="comment-list">
+                {issue.comments.map((item) => {
+                  const author = memberById(data, item.authorId)
+                  return (
+                    <div className="comment" key={item.id}>
+                      <Avatar member={author} size="md" />
+                      <div className="comment__body">
+                        <div className="comment__head">
+                          <span className="comment__author">{author?.name ?? 'Alguien'}</span>
+                          <span className="comment__time">{formatRelative(item.createdAt)}</span>
+                        </div>
+                        <p className="comment__text">{item.body}</p>
+                      </div>
+                    </div>
+                  )
+                })}
+                {issue.comments.length === 0 && (
+                  <p className="comment-empty">Todavía no hay comentarios. El primero suele aclarar el alcance.</p>
+                )}
+              </div>
+
+              {!readOnly && (
+                <form
+                  className="composer"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    submitComment()
+                  }}
+                >
+                  <Avatar member={currentUser} size="md" />
+                  <div className="composer__main">
+                    <textarea
+                      className="textarea textarea--composer"
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      placeholder="Escribe un comentario. Usa @Nombre para mencionar."
+                      aria-label="Comentario"
+                      onKeyDown={(event) => {
+                        if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                          event.preventDefault()
+                          submitComment()
+                        }
+                      }}
+                    />
+                    <div className="composer__actions">
+                      <span className="composer__hint">Ctrl Enter para enviar</span>
+                      <button type="submit" className="btn btn--primary btn--sm" disabled={!comment.trim()}>
+                        Comentar
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </section>
+
+            <section className="drawer__section">
+              <div className="drawer__section-head">
+                <h3>
+                  Enlaces <span className="count">{issueLinks.length}</span>
+                </h3>
+              </div>
+
+              {issueLinks.length > 0 && (
+                <div className="entity-links">
+                  {issueLinks.map((link) => (
+                    <div className="entity-link" key={link.id}>
+                      <Link2 size={13} strokeWidth={1.8} aria-hidden="true" />
+                      <span className="entity-link__label">
+                        {LINK_LABEL[link.type][link.outgoing ? 'forward' : 'backward']}
+                      </span>
+                      <button
+                        type="button"
+                        className="entity-link__issue"
+                        onClick={() => onOpenIssue?.(link.other!.key)}
+                      >
+                        {link.other!.key} · {link.other!.title}
+                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--sm"
+                          aria-label={`Quitar enlace con ${link.other!.key}`}
+                          onClick={() => void actions.removeIssueLink(issue.id, link.id)}
+                        >
+                          <X size={12} strokeWidth={2} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!readOnly && linkTargets.length > 0 && (
+                <form
+                  className="link-form"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void addLink()
+                  }}
+                >
+                  <SelectMenu
+                    ariaLabel="Tipo de enlace"
+                    value={linkType}
+                    options={[
+                      { value: 'relates', label: 'Se relaciona con' },
+                      { value: 'blocks', label: 'Bloquea a' },
+                      { value: 'duplicates', label: 'Duplica a' },
+                    ]}
+                    onChange={setLinkType}
+                  />
+                  <SelectMenu
+                    ariaLabel="Tarea para enlazar"
+                    value={linkTarget}
+                    options={linkTargets.map((item) => ({
+                      value: item.id,
+                      label: `${item.key} · ${item.title}`,
+                    }))}
+                    onChange={setLinkTarget}
+                  />
+                  <button type="submit" className="btn btn--secondary btn--sm" disabled={!linkTarget}>
+                    Enlazar
+                  </button>
+                </form>
+              )}
+            </section>
+
+            <section className="drawer__section">
+              <div className="drawer__section-head">
+                <h3>
+                  Historial <span className="count">{history.length}</span>
+                </h3>
+              </div>
+              {history.length === 0 ? (
+                <p className="comment-empty">Los cambios aparecerán aquí.</p>
+              ) : (
+                <div className="history-list">
+                  {history.slice(0, 20).map((entry) => {
+                    const actor = memberById(data, entry.actorId)
+                    return (
+                      <div className="history-row" key={entry.id}>
+                        <Avatar member={actor} size="xs" />
+                        <p className="history-row__text">
+                          <strong>{actor?.name ?? 'Alguien'}</strong> {shorten(historyText(entry))}
+                        </p>
+                        <span className="history-row__time">{formatRelative(entry.createdAt)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside className="drawer__meta" aria-label="Propiedades">
+            <div className="field">
+              <span className="field__label">Estado</span>
+              <SelectMenu
+                ariaLabel="Estado"
+                variant="bare"
+                disabled={readOnly}
+                value={currentColumnId}
+                options={statusOptions}
+                onChange={(columnId) => {
+                  void actions.moveIssue(issue.id, issue.sprintId, undefined, columnId)
+                }}
+              />
+            </div>
+
+            <div className="field">
+              <span className="field__label">Tipo</span>
+              <span className="meta-static">
+                <TypeIcon type={issue.type} />
+                {customType?.name ?? TYPE_META[issue.type].label}
+              </span>
+            </div>
+
+            {(issue.type === 'story' || issue.type === 'task' || issue.type === 'bug') && (
+              <div className="field">
+                <span className="field__label">Épica</span>
+                <SelectMenu
+                  ariaLabel="Épica"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={issue.epicId ?? 'none'}
+                  options={[
+                    { value: 'none', label: 'Sin épica' },
+                    ...projectEpicList.map((item) => ({
+                      value: item.id,
+                      label: `${item.key} · ${item.title}`,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    void actions.updateIssue(issue, { epicId: value === 'none' ? null : value })
+                  }}
+                />
+              </div>
+            )}
+
+            {issue.type === 'subtask' && parent && (
+              <div className="field">
+                <span className="field__label">Padre</span>
+                <button
+                  type="button"
+                  className="meta-link"
+                  onClick={() => onOpenIssue?.(parent.key)}
+                >
+                  <CornerDownRight size={12} strokeWidth={1.9} aria-hidden="true" />
+                  {parent.key}
+                </button>
+              </div>
+            )}
+
+            <div className="field">
+              <span className="field__label">Responsable</span>
+              <SelectMenu
+                ariaLabel="Responsable"
+                variant="bare"
+                disabled={readOnly}
+                value={issue.assigneeId ?? 'none'}
+                options={[
+                  { value: 'none', label: 'Sin asignar', icon: <Avatar member={null} size="xs" /> },
+                  ...data.members
+                    .filter((member) => project.members.some((membership) => membership.userId === member.id))
+                    .map((member) => ({
+                      value: member.id,
+                      label: member.name,
+                      icon: <Avatar member={member} size="xs" />,
+                    })),
+                ]}
+                onChange={(value) => {
+                  void actions.updateIssue(issue, { assigneeId: value === 'none' ? null : value })
+                }}
+              />
+            </div>
+
+            <div className="field">
+              <span className="field__label">Prioridad</span>
+              <SelectMenu
+                ariaLabel="Prioridad"
+                variant="bare"
+                disabled={readOnly}
+                value={issue.priority}
+                options={(Object.keys(PRIORITY_META) as Priority[]).map((priority) => ({
+                  value: priority,
+                  label: PRIORITY_META[priority].label,
+                  icon: <PriorityIcon priority={priority} />,
+                }))}
+                onChange={(priority) => {
+                  void actions.updateIssue(issue, { priority })
+                }}
+              />
+            </div>
+
+            {issue.type !== 'epic' && (
+              <div className="field">
+                <span className="field__label">Puntos</span>
+                <SelectMenu
+                  ariaLabel="Puntos"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={String(issue.points)}
+                  options={pointOptions.map((points) => ({
+                    value: String(points),
+                    label: `${points} ${points === 1 ? 'punto' : 'puntos'}`,
+                  }))}
+                  onChange={(value) => {
+                    void actions.updateIssue(issue, { points: Number(value) })
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="field">
+              <span className="field__label">Sprint</span>
+              {issue.type === 'epic' || issue.type === 'subtask' ? (
+                <span className="meta-static">
+                  {issue.type === 'epic'
+                    ? 'Sin sprint'
+                    : sprint?.name ?? (parent?.sprintId ? 'Sprint del padre' : 'Backlog')}
+                </span>
+              ) : (
+                <SelectMenu
+                  ariaLabel="Sprint"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={issue.sprintId ?? 'backlog'}
+                  options={[
+                    { value: 'backlog', label: 'Backlog' },
+                    ...projectSprintList.map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                      hint:
+                        item.state === 'active'
+                          ? 'En curso'
+                          : item.state === 'future'
+                            ? 'Próximo'
+                            : 'Cerrado',
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    void actions.moveIssue(issue.id, value === 'backlog' ? null : value)
+                  }}
+                />
+              )}
+            </div>
+
+            {project.versions.length > 0 && (
+              <div className="field">
+                <span className="field__label">Versión</span>
+                <SelectMenu
+                  ariaLabel="Versión"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={issue.versionId ?? 'none'}
+                  options={[
+                    { value: 'none', label: 'Sin versión' },
+                    ...project.versions.map((version) => ({
+                      value: version.id,
+                      label: version.name,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    void actions.updateIssue(issue, { versionId: value === 'none' ? null : value })
+                  }}
+                />
+              </div>
+            )}
+
+            {project.components.length > 0 && (
+              <div className="field">
+                <span className="field__label">Componente</span>
+                <SelectMenu
+                  ariaLabel="Componente"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={issue.componentId ?? 'none'}
+                  options={[
+                    { value: 'none', label: 'Sin componente' },
+                    ...project.components.map((component) => ({
+                      value: component.id,
+                      label: component.name,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    void actions.updateIssue(issue, { componentId: value === 'none' ? null : value })
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="field">
+              <span className="field__label">Etiquetas</span>              <div className="label-list">
+                {issue.labels.map((label) => (
+                  <span className={`label ${readOnly ? '' : 'label--removable'}`} key={label}>
+                    {label}
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="label__remove"
+                        aria-label={`Quitar ${label}`}
+                        onClick={() => {
+                          void actions.updateIssue(issue, {
+                            labels: issue.labels.filter((item) => item !== label),
+                          })
+                        }}
+                      >
+                        <X size={10} strokeWidth={2} />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {!readOnly && (addingLabel ? (
+                  <input
+                    className="label-input"
+                    autoFocus
+                    value={labelDraft}
+                    onChange={(event) => setLabelDraft(event.target.value)}
+                    placeholder="diseño, pagos"
+                    aria-label="Nueva etiqueta"
+                    onBlur={() => {
+                      if (labelDraft.trim()) submitLabel()
+                      else {
+                        setAddingLabel(false)
+                        setLabelDraft('')
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        submitLabel()
+                      }
+                      if (event.key === 'Escape') {
+                        setAddingLabel(false)
+                        setLabelDraft('')
+                      }
+                    }}
+                  />
+                ) : (
+                  <button type="button" className="label-add" onClick={() => setAddingLabel(true)}>
+                    <Tag size={11} strokeWidth={1.9} aria-hidden="true" />
+                    Añadir
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="meta-foot">
+              <span>
+                Creada el {formatDay(issue.createdAt)} por {reporter?.name.split(' ')[0] ?? 'alguien'}
+              </span>
+              <span>Actualizada {formatRelative(issue.updatedAt)}</span>
+              <span>
+                {active ? active.name : 'Sin sprint activo'} <span aria-hidden="true">·</span> {project.name}
+              </span>
+            </div>
+
+            <div className="meta-delete">
+              {!readOnly && (
+                <button type="button" className="link-danger" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 size={12} strokeWidth={1.9} aria-hidden="true" />
+                  Eliminar tarea
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+
+        <footer className="drawer__foot">
+          <MessageSquare size={14} strokeWidth={1.8} aria-hidden="true" />
+          <span>{issue.comments.length} comentarios</span>
+          <span className="drawer__foot-spacer" />
+          <span className="mono">{issue.key}</span>
+        </footer>
+      </aside>
+
+      {confirmDelete && (
+        <Modal
+          title={`Eliminar ${issue.key}`}
+          description={issue.title}
+          onClose={() => setConfirmDelete(false)}
+          width={440}
+          footer={
+            <>
+              <button type="button" className="btn btn--secondary" onClick={() => setConfirmDelete(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  void removeIssue()
+                }}
+              >
+                Eliminar tarea
+              </button>
+            </>
+          }
+        >
+          <p className="dialog-text">
+            Se eliminará la tarea y sus {issue.comments.length}{' '}
+            {issue.comments.length === 1 ? 'comentario' : 'comentarios'}. Esta acción no se puede deshacer.
+          </p>
+        </Modal>
+      )}
+    </div>
+  )
+}

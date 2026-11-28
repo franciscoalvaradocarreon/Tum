@@ -1,0 +1,248 @@
+export type IssueType = 'epic' | 'story' | 'bug' | 'task' | 'subtask'
+export type IssueLinkType = 'blocks' | 'relates' | 'duplicates'
+export type BoardType = 'scrum' | 'kanban'
+export type Priority = 'urgent' | 'high' | 'medium' | 'low'
+export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done'
+export type SprintState = 'future' | 'active' | 'closed'
+export type Theme = 'light' | 'dark'
+export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'reports'
+
+export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
+export type ProjectRole = 'manager' | 'member'
+
+export interface ProjectMember {
+  userId: string
+  role: ProjectRole
+}
+
+export interface ProjectStatus {
+  id: string
+  name: string
+  legacyStatus: Status
+  position: number
+  wipLimit: number | null
+}
+
+export interface ProjectVersion {
+  id: string
+  name: string
+  description: string
+  startDate: string | null
+  releaseDate: string | null
+  released: boolean
+  position: number
+}
+
+export interface ProjectComponent {
+  id: string
+  name: string
+  description: string
+}
+
+export interface StatusTransition {
+  fromStatusId: string
+  toStatusId: string
+}
+
+export interface ProjectIssueType {
+  id: string
+  name: string
+  baseType: IssueType
+  position: number
+}
+
+export interface Member {
+  id: string
+  name: string
+  initials: string
+  role: string
+  tone: AvatarTone
+}
+
+export interface Project {
+  id: string
+  key: string
+  name: string
+  description: string
+  leadId: string
+  role: ProjectRole | null
+  archived: boolean
+  boardType: BoardType
+  members: ProjectMember[]
+  statuses: ProjectStatus[]
+  versions: ProjectVersion[]
+  components: ProjectComponent[]
+  transitions: StatusTransition[]
+  issueTypes: ProjectIssueType[]
+}
+
+export interface Sprint {
+  id: string
+  projectId: string
+  name: string
+  theme: string
+  start: string
+  end: string
+  state: SprintState
+  committed: number
+  closedAt?: string | null
+}
+
+export interface Comment {
+  id: string
+  authorId: string
+  body: string
+  createdAt: string
+}
+
+export interface Issue {
+  id: string
+  key: string
+  projectId: string
+  sprintId: string | null
+  epicId: string | null
+  parentId: string | null
+  columnId: string | null
+  versionId: string | null
+  componentId: string | null
+  issueTypeId: string | null
+  watching: boolean
+  title: string
+  description: string
+  type: IssueType
+  status: Status
+  priority: Priority
+  assigneeId: string | null
+  reporterId: string
+  points: number
+  labels: string[]
+  createdAt: string
+  updatedAt: string
+  resolvedAt: string | null
+  comments: Comment[]
+}
+
+export interface IssueLink {
+  id: string
+  sourceId: string
+  targetId: string
+  type: IssueLinkType
+}
+
+export interface IssueHistory {
+  id: string
+  issueId: string
+  issueKey: string
+  actorId: string | null
+  field: string
+  oldValue: string | null
+  newValue: string | null
+  createdAt: string
+}
+
+export interface AppNotification {
+  id: string
+  issueId: string | null
+  issueKey: string | null
+  actorId: string | null
+  type: string
+  message: string
+  createdAt: string
+  readAt: string | null
+}
+
+export interface WorkspaceData {
+  currentUserId: string
+  currentUserEmail: string
+  currentProjectId: string
+  workspace: { id: string; name: string }
+  projects: Project[]
+  members: Member[]
+  sprints: Sprint[]
+  issues: Issue[]
+  links: IssueLink[]
+  history: IssueHistory[]
+  notifications: AppNotification[]
+}
+
+export interface SessionUser extends Member {
+  email: string
+}
+
+export interface BootstrapResponse {
+  user: SessionUser
+  workspace: { id: string; name: string }
+  members: Member[]
+  projects: Project[]
+  sprints: Sprint[]
+  issues: Issue[]
+  links: IssueLink[]
+  history: IssueHistory[]
+  notifications: AppNotification[]
+}
+
+export interface AuthResponse {
+  token: string
+  data: BootstrapResponse
+}
+
+export interface IssueDraft {
+  title: string
+  description: string
+  type: IssueType
+  priority: Priority
+  assigneeId: string | null
+  points: number
+  labels: string[]
+  sprintId: string | null
+  epicId?: string | null
+  parentId?: string | null
+  columnId?: string | null
+  versionId?: string | null
+  componentId?: string | null
+  issueTypeId?: string | null
+  status?: Status
+}
+
+export interface IssuePatch {
+  title?: string
+  description?: string
+  type?: IssueType
+  priority?: Priority
+  assigneeId?: string | null
+  points?: number
+  labels?: string[]
+  sprintId?: string | null
+  epicId?: string | null
+  parentId?: string | null
+  columnId?: string | null
+  versionId?: string | null
+  componentId?: string | null
+  issueTypeId?: string | null
+  status?: Status
+}
+
+export const STATUS_ORDER: Status[] = ['todo', 'progress', 'review', 'done']
+
+export const STATUS_META: Record<Status, { label: string }> = {
+  backlog: { label: 'Backlog' },
+  todo: { label: 'Por hacer' },
+  progress: { label: 'En curso' },
+  review: { label: 'En revisión' },
+  done: { label: 'Listo' },
+}
+
+export const PRIORITY_META: Record<Priority, { label: string }> = {
+  urgent: { label: 'Urgente' },
+  high: { label: 'Alta' },
+  medium: { label: 'Media' },
+  low: { label: 'Baja' },
+}
+
+export const TYPE_META: Record<IssueType, { label: string }> = {
+  epic: { label: 'Épica' },
+  story: { label: 'Historia' },
+  bug: { label: 'Error' },
+  task: { label: 'Tarea' },
+  subtask: { label: 'Subtarea' },
+}

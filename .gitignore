@@ -1,0 +1,30 @@
+# Dependencias y artefactos
+FrontendReact/node_modules/
+FrontendReact/dist/
+FrontendReact/.vite/
+FrontendReact/.vite-temp/
+BackendJava/target/
+BackendJava/nbproject/private/
+BackendJava/build/
+BackendJava/config/*.properties
+!BackendJava/config/tum.properties.example
+*.class
+
+# Base de datos local del proyecto
+.localdb/
+.localdb.log
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Capturas y herramientas de verificación
+.shots/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

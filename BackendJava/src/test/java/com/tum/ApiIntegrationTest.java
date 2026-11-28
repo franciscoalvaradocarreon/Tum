@@ -1,0 +1,523 @@
+package com.tum;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ApiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void loginAndBootstrapReturnProjectRoles() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+
+        assertThat(data.path("projects").size()).isGreaterThanOrEqualTo(3);
+        assertThat(data.path("members").size()).isGreaterThanOrEqualTo(6);
+        assertThat(data.path("issues").size()).isGreaterThanOrEqualTo(52);
+
+        JsonNode atlas = project(data, "ATL");
+        assertThat(atlas.path("role").asText()).isEqualTo("manager");
+        assertThat(atlas.path("members").size()).isGreaterThanOrEqualTo(6);
+    }
+
+    @Test
+    void memberCannotEditUntilInvitedAndCannotManageTeam() throws Exception {
+        String managerToken = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode managerData = getJson("/api/bootstrap", managerToken);
+        String atlasId = project(managerData, "ATL").path("id").asText();
+
+        String email = "persona-" + UUID.randomUUID() + "@estudionorte.mx";
+        JsonNode registration = read(mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Persona de prueba",
+                                "email", email,
+                                "password", "prueba2026"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn());
+
+        String userToken = registration.path("token").asText();
+        String userId = registration.path("data").path("user").path("id").asText();
+        JsonNode beforeInvite = getJson("/api/bootstrap", userToken);
+        assertThat(project(beforeInvite, "ATL").path("role").isNull()).isTrue();
+
+        String issueBody = objectMapper.writeValueAsString(Map.of(
+                "projectId", atlasId,
+                "title", "Sin acceso",
+                "description", "",
+                "type", "task",
+                "priority", "low",
+                "points", 1,
+                "labels", new String[0],
+                "status", "backlog"
+        ));
+        mockMvc.perform(post("/api/issues").header("Authorization", bearer(userToken))
+                        .contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/projects/" + atlasId + "/members")
+                        .header("Authorization", bearer(managerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", userId, "role", "member"))))
+                .andExpect(status().isOk());
+
+        JsonNode afterInvite = getJson("/api/bootstrap", userToken);
+        assertThat(project(afterInvite, "ATL").path("role").asText()).isEqualTo("member");
+
+        mockMvc.perform(post("/api/issues").header("Authorization", bearer(userToken))
+                        .contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/projects/" + atlasId + "/members")
+                        .header("Authorization", bearer(userToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", userId, "role", "manager"))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/projects/" + atlasId + "/members/" + userId)
+                        .header("Authorization", bearer(managerToken)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/bootstrap").header("Authorization", bearer(userToken)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void managerCanChangeRoleButNotRemoveLastManager() throws Exception {
+        String managerToken = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", managerToken);
+        String atlasId = project(data, "ATL").path("id").asText();
+
+        String email = "manager-" + UUID.randomUUID() + "@estudionorte.mx";
+        JsonNode registration = read(mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Manager de prueba",
+                                "email", email,
+                                "password", "prueba2026"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn());
+        String userId = registration.path("data").path("user").path("id").asText();
+
+        mockMvc.perform(post("/api/projects/" + atlasId + "/members")
+                        .header("Authorization", bearer(managerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("userId", userId, "role", "member"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/projects/" + atlasId + "/members/" + userId)
+                        .header("Authorization", bearer(managerToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("role", "manager"))))
+                .andExpect(status().isOk());
+
+        JsonNode afterPromotion = getJson("/api/bootstrap", managerToken);
+        assertThat(project(afterPromotion, "ATL").path("members").findValues("userId"))
+                .containsAnyOf(objectMapper.getNodeFactory().textNode(userId));
+        assertThat(project(afterPromotion, "ATL").path("role").asText()).isEqualTo("manager");
+    }
+
+    @Test
+    void managerCannotRemoveTheLastManager() throws Exception {
+        String managerToken = login("ana@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", managerToken);
+        String nexoId = project(data, "NEX").path("id").asText();
+        String managerId = data.path("user").path("id").asText();
+
+        mockMvc.perform(delete("/api/projects/" + nexoId + "/members/" + managerId)
+                        .header("Authorization", bearer(managerToken)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsInvalidCredentialsAndAnonymousRequests() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "lucia@estudionorte.mx",
+                                "password", "incorrecta"
+                        ))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/bootstrap")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void phaseOneCreatesProjectsHierarchyLinksAndHistory() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        String key = "F" + String.valueOf(System.currentTimeMillis()).substring(8);
+
+        JsonNode createdProject = postJson("/api/projects", token, Map.of(
+                "key", key,
+                "name", "Proyecto fase uno",
+                "description", "Pruebas de jerarquÃ­a",
+                "leadId", getJson("/api/bootstrap", token).path("user").path("id").asText()
+        ), 201);
+        JsonNode project = project(createdProject, key);
+        String projectId = project.path("id").asText();
+        assertThat(project.path("archived").asBoolean()).isFalse();
+
+        JsonNode updatedProject = patchJson("/api/projects/" + projectId, token, Map.of(
+                "name", "Proyecto fase uno editado",
+                "description", "Actualizado",
+                "leadId", getJson("/api/bootstrap", token).path("user").path("id").asText()
+        ));
+        assertThat(project(updatedProject, key).path("name").asText()).isEqualTo("Proyecto fase uno editado");
+
+        JsonNode archived = postJson("/api/projects/" + projectId + "/archive", token, null, 200);
+        assertThat(project(archived, key).path("archived").asBoolean()).isTrue();
+        JsonNode restored = postJson("/api/projects/" + projectId + "/unarchive", token, null, 200);
+        assertThat(project(restored, key).path("archived").asBoolean()).isFalse();
+
+        Map<String, Object> epicBody = issueBody(projectId, "Epica de prueba", "epic");
+        JsonNode epicResponse = postJson("/api/issues", token, epicBody, 201);
+        JsonNode epic = issue(epicResponse, epicResponse.path("issueKey").asText());
+
+        Map<String, Object> storyBody = issueBody(projectId, "Historia de prueba", "story");
+        storyBody.put("epicId", epic.path("id").asText());
+        storyBody.put("points", 3);
+        JsonNode storyResponse = postJson("/api/issues", token, storyBody, 201);
+        JsonNode story = issue(storyResponse, storyResponse.path("issueKey").asText());
+        assertThat(story.path("epicId").asText()).isEqualTo(epic.path("id").asText());
+
+        Map<String, Object> subtaskBody = issueBody(projectId, "Subtarea de prueba", "subtask");
+        subtaskBody.put("parentId", story.path("id").asText());
+        JsonNode subtaskResponse = postJson("/api/issues", token, subtaskBody, 201);
+        JsonNode subtask = issue(subtaskResponse, subtaskResponse.path("issueKey").asText());
+        assertThat(subtask.path("parentId").asText()).isEqualTo(story.path("id").asText());
+
+        JsonNode linked = postJson(
+                "/api/issues/" + story.path("id").asText() + "/links",
+                token,
+                Map.of("targetId", epic.path("id").asText(), "type", "relates"),
+                200
+        );
+        assertThat(linked.path("links").toString()).contains(story.path("id").asText());
+
+        Map<String, Object> updateBody = new java.util.LinkedHashMap<>();
+        updateBody.put("title", "Historia de prueba editada");
+        updateBody.put("description", "Con historial");
+        updateBody.put("type", "story");
+        updateBody.put("priority", "high");
+        updateBody.put("assigneeId", null);
+        updateBody.put("points", 2);
+        updateBody.put("sprintId", null);
+        updateBody.put("epicId", epic.path("id").asText());
+        updateBody.put("parentId", null);
+        updateBody.put("labels", java.util.List.of("prueba"));
+        updateBody.put("status", "backlog");
+        JsonNode updated = putJson("/api/issues/" + story.path("id").asText(), token, updateBody);
+        assertThat(updated.path("history").toString()).contains("Historia de prueba editada");
+
+        JsonNode cloned = postJson("/api/issues/" + story.path("id").asText() + "/clone", token, null, 201);
+        assertThat(cloned.path("issueKey").asText()).isNotEqualTo(story.path("key").asText());
+        assertThat(issue(cloned, cloned.path("issueKey").asText()).path("title").asText())
+                .contains("(copia)");
+    }
+
+    private Map<String, Object> issueBody(String projectId, String title, String type) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("projectId", projectId);
+        body.put("title", title);
+        body.put("description", "");
+        body.put("type", type);
+        body.put("priority", "medium");
+        body.put("assigneeId", null);
+        body.put("points", type.equals("epic") ? 0 : 1);
+        body.put("sprintId", null);
+        body.put("epicId", null);
+        body.put("parentId", null);
+        body.put("labels", java.util.List.of());
+        body.put("status", "backlog");
+        return body;
+    }
+
+    @Test
+    void phaseTwoConfiguresColumnsBoardTypeAndWip() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        JsonNode atlas = project(data, "ATL");
+        String projectId = atlas.path("id").asText();
+        assertThat(atlas.path("boardType").asText()).isEqualTo("scrum");
+        assertThat(atlas.path("statuses").size()).isEqualTo(4);
+
+        JsonNode withStatus = postJson(
+                "/api/projects/" + projectId + "/statuses",
+                token,
+                Map.of("name", "QA de prueba", "legacyStatus", "review", "wipLimit", 1),
+                201
+        );
+        JsonNode qa = column(project(withStatus, "ATL"), "QA de prueba");
+        assertThat(qa.path("wipLimit").asInt()).isEqualTo(1);
+
+        JsonNode updated = patchJson(
+                "/api/projects/" + projectId + "/statuses/" + qa.path("id").asText(),
+                token,
+                Map.of("name", "QA editada", "legacyStatus", "review", "wipLimit", 1)
+        );
+        assertThat(column(project(updated, "ATL"), "QA editada").path("name").asText()).isEqualTo("QA editada");
+
+        JsonNode kanban = patchJson("/api/projects/" + projectId, token, Map.of(
+                "name", atlas.path("name").asText(),
+                "description", atlas.path("description").asText(),
+                "leadId", atlas.path("leadId").asText(),
+                "boardType", "kanban"
+        ));
+        assertThat(project(kanban, "ATL").path("boardType").asText()).isEqualTo("kanban");
+
+        String qaId = qa.path("id").asText();
+        Map<String, Object> issueBody = issueBody(projectId, "Tarea WIP uno", "story");
+        issueBody.put("columnId", qaId);
+        postJson("/api/issues", token, issueBody, 201);
+
+        Map<String, Object> secondBody = issueBody(projectId, "Tarea WIP dos", "story");
+        secondBody.put("columnId", qaId);
+        postJson("/api/issues", token, secondBody, 409);
+
+        mockMvc.perform(delete("/api/projects/" + projectId + "/statuses/" + qaId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void phaseTwoClosesPlanningAndTransitions() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        String key = "P" + String.valueOf(System.currentTimeMillis()).substring(8);
+        JsonNode createdProject = postJson("/api/projects", token, Map.of(
+                "key", key,
+                "name", "Proyecto planificación",
+                "description", "Cierre de fase dos",
+                "leadId", data.path("user").path("id").asText(),
+                "boardType", "scrum"
+        ), 201);
+        JsonNode project = project(createdProject, key);
+        String projectId = project.path("id").asText();
+        assertThat(project.path("versions").size()).isZero();
+        assertThat(project.path("components").size()).isZero();
+
+        JsonNode withVersion = postJson("/api/projects/" + projectId + "/versions", token, Map.of(
+                "name", "v1.0",
+                "description", "Primera entrega",
+                "startDate", "2026-12-01",
+                "releaseDate", "2026-12-15",
+                "released", false
+        ), 201);
+        JsonNode version = project(withVersion, key).path("versions").get(0);
+        assertThat(version.path("name").asText()).isEqualTo("v1.0");
+
+        JsonNode withComponent = postJson("/api/projects/" + projectId + "/components", token, Map.of(
+                "name", "Facturación",
+                "description", ""
+        ), 201);
+        JsonNode component = project(withComponent, key).path("components").get(0);
+
+        JsonNode firstStatus = project(withComponent, key).path("statuses").get(0);
+        JsonNode secondStatus = project(withComponent, key).path("statuses").get(1);
+        JsonNode thirdStatus = project(withComponent, key).path("statuses").get(2);
+
+        Map<String, Object> issueBody = issueBody(projectId, "Tarea planificada", "story");
+        issueBody.put("versionId", version.path("id").asText());
+        issueBody.put("componentId", component.path("id").asText());
+        issueBody.put("columnId", firstStatus.path("id").asText());
+        JsonNode issueResponse = postJson("/api/issues", token, issueBody, 201);
+        JsonNode issue = issue(issueResponse, issueResponse.path("issueKey").asText());
+        assertThat(issue.path("versionId").asText()).isEqualTo(version.path("id").asText());
+        assertThat(issue.path("componentId").asText()).isEqualTo(component.path("id").asText());
+
+        putJson("/api/projects/" + projectId + "/transitions", token, Map.of(
+                "transitions",
+                java.util.List.of(Map.of(
+                        "fromStatusId", firstStatus.path("id").asText(),
+                        "toStatusId", secondStatus.path("id").asText()
+                ))
+        ));
+
+        Map<String, Object> blockedMove = new java.util.LinkedHashMap<>();
+        blockedMove.put("sprintId", null);
+        blockedMove.put("status", null);
+        blockedMove.put("columnId", thirdStatus.path("id").asText());
+        postJson("/api/issues/" + issue.path("id").asText() + "/move", token, blockedMove, 409);
+
+        Map<String, Object> allowedMove = new java.util.LinkedHashMap<>();
+        allowedMove.put("sprintId", null);
+        allowedMove.put("status", null);
+        allowedMove.put("columnId", secondStatus.path("id").asText());
+        JsonNode moved = postJson("/api/issues/" + issue.path("id").asText() + "/move", token, allowedMove, 200);
+        assertThat(moved.path("issues").toString()).contains(secondStatus.path("id").asText());
+    }
+
+    @Test
+    void phaseThreeCollaborationAndAccounts() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        JsonNode project = project(data, "ATL");
+        String projectId = project.path("id").asText();
+        String anaToken = login("ana@estudionorte.mx", "tum2026");
+        JsonNode anaData = getJson("/api/bootstrap", anaToken);
+        JsonNode ana = anaData.path("user");
+        int typesBefore = project.path("issueTypes").size();
+
+        JsonNode withType = postJson("/api/projects/" + projectId + "/issue-types", token, Map.of(
+                "name", "Mejora",
+                "baseType", "story"
+        ), 201);
+        JsonNode customType = project(withType, "ATL").path("issueTypes").get(typesBefore);
+
+        Map<String, Object> issueBody = issueBody(projectId, "Mejora de conciliación", "story");
+        issueBody.put("assigneeId", ana.path("id").asText());
+        issueBody.put("issueTypeId", customType.path("id").asText());
+        JsonNode created = postJson("/api/issues", token, issueBody, 201);
+        JsonNode issue = issue(created, created.path("issueKey").asText());
+        assertThat(issue.path("issueTypeId").asText()).isEqualTo(customType.path("id").asText());
+
+        JsonNode anaAfterAssignment = getJson("/api/bootstrap", anaToken);
+        assertThat(anaAfterAssignment.path("notifications").size()).isGreaterThan(0);
+
+        postJson("/api/issues/" + issue.path("id").asText() + "/watch", token, null, 200);
+        postJson("/api/issues/" + issue.path("id").asText() + "/comments", token, Map.of(
+                "body", "@" + ana.path("name").asText() + " revisa esta mejora"
+        ), 200);
+        JsonNode anaAfterMention = getJson("/api/bootstrap", login("ana@estudionorte.mx", "tum2026"));
+        assertThat(anaAfterMention.path("notifications").toString()).contains("te mencionó");
+
+        String email = "nueva." + System.nanoTime() + "@estudionorte.mx";
+        JsonNode invitation = postJson("/api/projects/" + projectId + "/invitations", token, Map.of(
+                "email", email,
+                "role", "member"
+        ), 201);
+        String link = invitation.path("link").asText();
+        String inviteToken = link.substring(link.indexOf("/invite/") + 8);
+
+        JsonNode preview = read(mockMvc.perform(get("/api/invitations/" + inviteToken))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(preview.path("email").asText()).isEqualTo(email);
+
+        JsonNode accepted = read(mockMvc.perform(post("/api/invitations/" + inviteToken + "/accept")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Nueva Persona",
+                                "password", "nueva2026"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(accepted.path("data").path("projects").toString()).contains("ATL");
+
+        JsonNode forgot = read(mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isOk())
+                .andReturn());
+        String resetLink = forgot.path("devLink").asText();
+        String resetToken = resetLink.substring(resetLink.indexOf("/reset/") + 7);
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "token", resetToken,
+                                "password", "cambiada2026"
+                        ))))
+                .andExpect(status().isNoContent());
+        login(email, "cambiada2026");
+    }
+
+    private JsonNode column(JsonNode project, String name) {
+        for (JsonNode status : project.path("statuses")) {
+            if (name.equals(status.path("name").asText())) return status;
+        }
+        throw new AssertionError("No existe la columna " + name);
+    }
+
+    private JsonNode postJson(String path, String token, Object body, int expectedStatus) throws Exception {
+        var request = post(path).header("Authorization", bearer(token));
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body));
+        }
+        return read(mockMvc.perform(request).andExpect(status().is(expectedStatus)).andReturn());
+    }
+
+    private JsonNode patchJson(String path, String token, Object body) throws Exception {
+        return read(mockMvc.perform(patch(path)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    private JsonNode putJson(String path, String token, Object body) throws Exception {
+        return read(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path)
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    private JsonNode issue(JsonNode response, String key) {
+        for (JsonNode issue : response.path("data").path("issues")) {
+            if (key.equals(issue.path("key").asText())) return issue;
+        }
+        throw new AssertionError("No existe la incidencia " + key);
+    }
+
+    private String login(String email, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", email, "password", password))))
+                .andExpect(status().isOk())
+                .andReturn();
+        return read(result).path("token").asText();
+    }
+
+    private JsonNode getJson(String path, String token) throws Exception {
+        MvcResult result = mockMvc.perform(get(path).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return read(result);
+    }
+
+    private JsonNode read(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode project(JsonNode data, String key) {
+        for (JsonNode project : data.path("projects")) {
+            if (key.equals(project.path("key").asText())) return project;
+        }
+        throw new AssertionError("No existe el proyecto " + key);
+    }
+
+    private String bearer(String token) {
+        return "Bearer " + token;
+    }
+}
+

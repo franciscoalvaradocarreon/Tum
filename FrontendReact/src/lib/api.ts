@@ -1,0 +1,434 @@
+import type {
+  AuthResponse,
+  BootstrapResponse,
+  IssueDraft,
+  IssuePatch,
+  Issue,
+  IssueLinkType,
+  ProjectRole,
+  Status,
+} from '../types'
+
+const TOKEN_KEY = 'tum.token'
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+let token: string | null = null
+
+try {
+  token = sessionStorage.getItem(TOKEN_KEY)
+} catch {
+  token = null
+}
+
+export function getToken(): string | null {
+  return token
+}
+
+export function setToken(value: string | null) {
+  token = value
+  try {
+    if (value) sessionStorage.setItem(TOKEN_KEY, value)
+    else sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // La sesión sigue viva en memoria aunque el navegador bloquee el almacenamiento.
+  }
+}
+
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (init.body) headers.set('Content-Type', 'application/json')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+
+  const response = await fetch(`${API_BASE}/api${path}`, { ...init, headers })
+
+  if (response.status === 204) return undefined as T
+
+  const text = await response.text()
+  let payload: unknown = null
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      payload = null
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      payload && typeof payload === 'object' && 'error' in payload && typeof payload.error === 'string'
+        ? payload.error
+        : 'No se pudo completar la operación.'
+    throw new ApiError(message, response.status)
+  }
+
+  return payload as T
+}
+
+function createPayload(projectId: string, draft: IssueDraft) {
+  return {
+    projectId,
+    title: draft.title,
+    description: draft.description,
+    type: draft.type,
+    priority: draft.priority,
+    assigneeId: draft.assigneeId,
+    points: draft.points,
+    sprintId: draft.sprintId,
+    epicId: draft.epicId ?? null,
+    parentId: draft.parentId ?? null,
+    columnId: draft.columnId ?? null,
+    versionId: draft.versionId ?? null,
+    componentId: draft.componentId ?? null,
+    issueTypeId: draft.issueTypeId ?? null,
+    labels: draft.labels,
+    status: draft.status ?? null,
+  }
+}
+
+function updatePayload(issue: Issue, patch: IssuePatch) {
+  return {
+    title: patch.title ?? issue.title,
+    description: patch.description ?? issue.description,
+    type: patch.type ?? issue.type,
+    priority: patch.priority ?? issue.priority,
+    assigneeId: patch.assigneeId !== undefined ? patch.assigneeId : issue.assigneeId,
+    points: patch.points ?? issue.points,
+    sprintId: patch.sprintId !== undefined ? patch.sprintId : issue.sprintId,
+    epicId: patch.epicId !== undefined ? patch.epicId : issue.epicId,
+    parentId: patch.parentId !== undefined ? patch.parentId : issue.parentId,
+    columnId: patch.columnId !== undefined ? patch.columnId : issue.columnId,
+    versionId: patch.versionId !== undefined ? patch.versionId : issue.versionId,
+    componentId: patch.componentId !== undefined ? patch.componentId : issue.componentId,
+    issueTypeId: patch.issueTypeId !== undefined ? patch.issueTypeId : issue.issueTypeId,
+    labels: patch.labels ?? issue.labels,
+    status: patch.status ?? issue.status,
+  }
+}
+
+export const api = {
+  login(email: string, password: string) {
+    return request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    })
+  },
+
+  forgotPassword(email: string) {
+    return request<{ message: string; devLink?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+  },
+
+  resetPassword(token: string, password: string) {
+    return request<void>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, password }),
+    })
+  },
+
+  invitationPreview(token: string) {
+    return request<{
+      email: string
+      projectName: string
+      projectKey: string
+      workspaceName: string
+    }>(`/invitations/${encodeURIComponent(token)}`)
+  },
+
+  acceptInvitation(token: string, name: string, password: string) {
+    return request<AuthResponse>(`/invitations/${encodeURIComponent(token)}/accept`, {
+      method: 'POST',
+      body: JSON.stringify({ name, password }),
+    })
+  },
+
+  inviteByEmail(projectId: string, email: string, role: ProjectRole) {
+    return request<{ email: string; link: string; expiresAt: string }>(
+      `/projects/${projectId}/invitations`,
+      { method: 'POST', body: JSON.stringify({ email, role }) },
+    )
+  },
+
+  register(name: string, email: string, password: string) {
+    return request<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    })
+  },
+
+  bootstrap() {
+    return request<BootstrapResponse>('/bootstrap')
+  },
+
+  createIssue(projectId: string, draft: IssueDraft) {
+    return request<{ issueKey: string; data: BootstrapResponse }>('/issues', {
+      method: 'POST',
+      body: JSON.stringify(createPayload(projectId, draft)),
+    })
+  },
+
+  updateIssue(issue: Issue, patch: IssuePatch) {
+    return request<BootstrapResponse>(`/issues/${issue.id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updatePayload(issue, patch)),
+    })
+  },
+
+  cloneIssue(id: string) {
+    return request<{ issueKey: string; data: BootstrapResponse }>(`/issues/${id}/clone`, {
+      method: 'POST',
+    })
+  },
+
+  addIssueLink(issueId: string, targetId: string, type: IssueLinkType) {
+    return request<BootstrapResponse>(`/issues/${issueId}/links`, {
+      method: 'POST',
+      body: JSON.stringify({ targetId, type }),
+    })
+  },
+
+  removeIssueLink(issueId: string, linkId: string) {
+    return request<BootstrapResponse>(`/issues/${issueId}/links/${linkId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  watchIssue(issueId: string) {
+    return request<BootstrapResponse>(`/issues/${issueId}/watch`, { method: 'POST' })
+  },
+
+  unwatchIssue(issueId: string) {
+    return request<BootstrapResponse>(`/issues/${issueId}/watch`, { method: 'DELETE' })
+  },
+
+  readNotification(id: string) {
+    return request<BootstrapResponse>(`/notifications/${id}/read`, { method: 'POST' })
+  },
+
+  readAllNotifications() {
+    return request<BootstrapResponse>('/notifications/read-all', { method: 'POST' })
+  },
+
+  moveIssue(id: string, sprintId: string | null, status?: Status, columnId?: string) {
+    return request<BootstrapResponse>(`/issues/${id}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ sprintId, status: status ?? null, columnId: columnId ?? null }),
+    })
+  },
+
+  addComment(id: string, body: string) {
+    return request<BootstrapResponse>(`/issues/${id}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    })
+  },
+
+  deleteIssue(id: string) {
+    return request<BootstrapResponse>(`/issues/${id}`, { method: 'DELETE' })
+  },
+
+  createSprint(projectId: string, activate = false) {
+    return request<BootstrapResponse>('/sprints', {
+      method: 'POST',
+      body: JSON.stringify({ projectId, activate }),
+    })
+  },
+
+  startSprint(id: string) {
+    return request<BootstrapResponse>(`/sprints/${id}/start`, { method: 'POST' })
+  },
+
+  completeSprint(id: string) {
+    return request<BootstrapResponse>(`/sprints/${id}/complete`, { method: 'POST' })
+  },
+
+  addProjectMember(projectId: string, userId: string, role: ProjectRole) {
+    return request<BootstrapResponse>(`/projects/${projectId}/members`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, role }),
+    })
+  },
+
+  createProject(input: {
+    key: string
+    name: string
+    description: string
+    leadId: string | null
+    boardType: 'scrum' | 'kanban'
+  }) {
+    return request<BootstrapResponse>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateProject(
+    projectId: string,
+    input: { name: string; description: string; leadId: string | null; boardType: 'scrum' | 'kanban' },
+  ) {
+    return request<BootstrapResponse>(`/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  createProjectStatus(
+    projectId: string,
+    input: { name: string; legacyStatus: Status; wipLimit: number | null },
+  ) {
+    return request<BootstrapResponse>(`/projects/${projectId}/statuses`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateProjectStatus(
+    projectId: string,
+    statusId: string,
+    input: { name: string; legacyStatus: Status; wipLimit: number | null },
+  ) {
+    return request<BootstrapResponse>(`/projects/${projectId}/statuses/${statusId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  reorderProjectStatuses(projectId: string, ids: string[]) {
+    return request<BootstrapResponse>(`/projects/${projectId}/statuses/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    })
+  },
+
+  deleteProjectStatus(projectId: string, statusId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/statuses/${statusId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  createVersion(
+    projectId: string,
+    input: {
+      name: string
+      description: string
+      startDate: string | null
+      releaseDate: string | null
+      released: boolean
+    },
+  ) {
+    return request<BootstrapResponse>(`/projects/${projectId}/versions`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateVersion(projectId: string, versionId: string, input: {
+    name: string
+    description: string
+    startDate: string | null
+    releaseDate: string | null
+    released: boolean
+  }) {
+    return request<BootstrapResponse>(`/projects/${projectId}/versions/${versionId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  deleteVersion(projectId: string, versionId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/versions/${versionId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  createComponent(projectId: string, input: { name: string; description: string }) {
+    return request<BootstrapResponse>(`/projects/${projectId}/components`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateComponent(projectId: string, componentId: string, input: { name: string; description: string }) {
+    return request<BootstrapResponse>(`/projects/${projectId}/components/${componentId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  deleteComponent(projectId: string, componentId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/components/${componentId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  createIssueType(projectId: string, input: { name: string; baseType: string }) {
+    return request<BootstrapResponse>(`/projects/${projectId}/issue-types`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateIssueType(projectId: string, typeId: string, input: { name: string; baseType: string }) {
+    return request<BootstrapResponse>(`/projects/${projectId}/issue-types/${typeId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+  },
+
+  deleteIssueType(projectId: string, typeId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/issue-types/${typeId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  updateTransitions(
+    projectId: string,
+    transitions: Array<{ fromStatusId: string; toStatusId: string }>,
+  ) {
+    return request<BootstrapResponse>(`/projects/${projectId}/transitions`, {
+      method: 'PUT',
+      body: JSON.stringify({ transitions }),
+    })
+  },
+
+  archiveProject(projectId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/archive`, { method: 'POST' })
+  },
+
+  unarchiveProject(projectId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/unarchive`, { method: 'POST' })
+  },
+
+  updateProjectMember(projectId: string, userId: string, role: ProjectRole) {
+    return request<BootstrapResponse>(`/projects/${projectId}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    })
+  },
+
+  removeProjectMember(projectId: string, userId: string) {
+    return request<BootstrapResponse>(`/projects/${projectId}/members/${userId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  createEventTicket() {
+    return request<{ ticket: string }>('/events/ticket', { method: 'POST' })
+  },
+
+  eventUrl(ticket: string) {
+    return `${API_BASE}/api/events?ticket=${encodeURIComponent(ticket)}`
+  },
+}
