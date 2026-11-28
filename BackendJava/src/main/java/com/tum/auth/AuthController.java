@@ -21,15 +21,18 @@ public class AuthController {
     private final AuthService authService;
     private final WorkspaceEventsService eventsService;
     private final PasswordResetService passwordResetService;
+    private final boolean exposeResetLinks;
 
     public AuthController(
             AuthService authService,
             WorkspaceEventsService eventsService,
-            PasswordResetService passwordResetService
+            PasswordResetService passwordResetService,
+            @org.springframework.beans.factory.annotation.Value("${app.mail.expose-links:true}") boolean exposeResetLinks
     ) {
         this.authService = authService;
         this.eventsService = eventsService;
         this.passwordResetService = passwordResetService;
+        this.exposeResetLinks = exposeResetLinks;
     }
 
     @PostMapping("/register")
@@ -53,7 +56,9 @@ public class AuthController {
     public Map<String, String> forgotPassword(@Valid @RequestBody AuthDtos.ForgotPasswordRequest request) {
         Map<String, String> response = new LinkedHashMap<>();
         response.put("message", "Si el correo existe, enviamos un enlace de recuperación.");
-        passwordResetService.request(request.email()).ifPresent(link -> response.put("devLink", link));
+        passwordResetService.request(request.email()).ifPresent(link -> {
+            if (exposeResetLinks) response.put("devLink", link);
+        });
         return response;
     }
 

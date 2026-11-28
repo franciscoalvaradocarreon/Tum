@@ -32,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final SnapshotService snapshotService;
+    private final boolean registrationOpen;
 
     public AuthService(
             UserRepository userRepository,
@@ -39,7 +40,8 @@ public class AuthService {
             WorkspaceMemberRepository workspaceMemberRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            SnapshotService snapshotService
+            SnapshotService snapshotService,
+            @org.springframework.beans.factory.annotation.Value("${app.registration-open:true}") boolean registrationOpen
     ) {
         this.userRepository = userRepository;
         this.workspaceRepository = workspaceRepository;
@@ -47,10 +49,17 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.snapshotService = snapshotService;
+        this.registrationOpen = registrationOpen;
     }
 
     @Transactional
     public AuthResponse register(AuthDtos.RegisterRequest request) {
+        if (!registrationOpen) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "El registro está cerrado. Pide una invitación al equipo."
+            );
+        }
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Ya existe una cuenta con ese correo.");

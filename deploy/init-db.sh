@@ -22,6 +22,8 @@ JWT_SECRET=${JWT_SECRET}
 CORS_ORIGIN=https://tum.159.54.142.97.sslip.io
 APP_FRONTEND_URL=https://tum.159.54.142.97.sslip.io
 SEED_DEMO=false
+APP_REGISTRATION_OPEN=false
+APP_MAIL_EXPOSE_LINKS=false
 TZ=America/Mexico_City
 EOF
   chmod 600 .env

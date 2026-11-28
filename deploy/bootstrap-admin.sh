@@ -8,8 +8,6 @@ secret() { grep "^$1=" .secrets | cut -d= -f2-; }
 ADMIN_EMAIL="$(secret ADMIN_EMAIL)"
 ADMIN_PASSWORD="$(secret ADMIN_PASSWORD)"
 ADMIN_NAME="$(secret ADMIN_NAME)"
-BASIC_USER="$(secret BASIC_USER)"
-BASIC_PASSWORD="$(secret BASIC_PASSWORD)"
 
 docker exec -i sih-ia-db-1 psql -U User_app -d TUM -v ON_ERROR_STOP=1 <<'SQL'
 INSERT INTO tum.workspaces (name, slug)
@@ -49,7 +47,6 @@ curl -sS -o /tmp/tum-project.json \
 cat > credenciales.txt <<EOF
 Tum
 URL: https://tum.159.54.142.97.sslip.io
-Basic auth: ${BASIC_USER} / ${BASIC_PASSWORD}
 Aplicación: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}
 EOF
 chmod 600 credenciales.txt

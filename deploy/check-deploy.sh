@@ -2,13 +2,11 @@
 set -u
 cd /opt/tum
 secret() { grep "^$1=" .secrets | cut -d= -f2-; }
-BASIC_USER="$(secret BASIC_USER)"
-BASIC_PASSWORD="$(secret BASIC_PASSWORD)"
 ADMIN_EMAIL="$(secret ADMIN_EMAIL)"
 ADMIN_PASSWORD="$(secret ADMIN_PASSWORD)"
 
-BASIC_CODE="$(curl -sS -o /tmp/tum-index.html -w '%{http_code}' -u "${BASIC_USER}:${BASIC_PASSWORD}" https://tum.159.54.142.97.sslip.io/ || true)"
-echo "basic=${BASIC_CODE}"
+BASIC_CODE="$(curl -sS -o /tmp/tum-index.html -w '%{http_code}' https://tum.159.54.142.97.sslip.io/ || true)"
+echo "root=${BASIC_CODE}"
 
 LOGIN="$(curl -sS -H 'Content-Type: application/json' \
   -d "{\"email\":\"${ADMIN_EMAIL}\",\"password\":\"${ADMIN_PASSWORD}\"}" \

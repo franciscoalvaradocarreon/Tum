@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Reconstruye el Caddyfile compartido tomando como base SIH + SIRVE
-# que ya están dentro del contenedor, y añade Tum.
-# Luego recarga por la API administrativa de Caddy.
+# Reconstruye el Caddyfile compartido tomando SIH + SIRVE del contenedor
+# y publica Tum sin basic auth. Recarga por la API administrativa de Caddy.
 set -euo pipefail
 
 cd /opt/tum
-HASH="$(grep '^BASIC_PASSWORD=' .secrets | cut -d= -f2- | xargs -r docker exec sih-ia-caddy-1 caddy hash-password --plaintext)"
 SITIO_ACTUAL="$(grep '^SITIO=' /opt/sih/.env | cut -d= -f2-)"
 
 docker exec sih-ia-caddy-1 cat /etc/caddy/Caddyfile | awk '/^# --- Tum/{exit} {print}' > /tmp/tum-caddy.new
-cat >> /tmp/tum-caddy.new <<EOF
+cat >> /tmp/tum-caddy.new <<'EOF'
 # --- Tum ------------------------------------------------------------------
 tum.159.54.142.97.sslip.io {
 	encode zstd gzip
@@ -21,16 +19,7 @@ tum.159.54.142.97.sslip.io {
 		Permissions-Policy "geolocation=(), microphone=(), camera=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 	}
-	@api path /api/*
-	handle @api {
-		reverse_proxy tum-app:8080
-	}
-	handle {
-		basic_auth {
-			tum ${HASH}
-		}
-		reverse_proxy tum-app:8080
-	}
+	reverse_proxy tum-app:8080
 	log {
 		output stdout
 		format console
@@ -56,4 +45,4 @@ docker exec sih-ia-caddy-1 wget -q -O /dev/null \
   --post-file=/tmp/tum-caddy.json \
   http://127.0.0.1:2019/load
 
-echo "Caddy recargado con SIH, SIRVE y Tum"
+echo "Caddy recargado: Tum público, SIH y SIRVE intactos"

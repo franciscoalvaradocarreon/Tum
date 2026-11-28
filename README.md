@@ -334,13 +334,13 @@ npm run build
 
 ## Despliegue actual
 
-Tum está publicado como **staging privado** en:
+Tum está publicado como **staging** en:
 
 `https://tum.159.54.142.97.sslip.io`
 
-Está detrás de basic auth de Caddy y comparte el PostgreSQL del SIH con una base separada (`TUM`, esquema `tum`). La imagen se construye con GitHub Actions y se publica en GHCR.
+Comparte el PostgreSQL del SIH con una base separada (`TUM`, esquema `tum`). El registro público está cerrado y las cuentas nuevas entran por invitación. La imagen se construye con GitHub Actions y se publica en GHCR.
 
-Las credenciales de acceso no están en el repositorio. En el servidor están en:
+Las credenciales del administrador no están en el repositorio. En el servidor están en:
 
 `/opt/tum/credenciales.txt` (modo `600`)
 

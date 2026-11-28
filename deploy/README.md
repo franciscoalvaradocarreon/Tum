@@ -2,7 +2,8 @@
 
 Servidor: `159.54.142.97`  
 Dominio: `https://tum.159.54.142.97.sslip.io`  
-Modo: **staging privado** con autenticación básica en Caddy.
+Modo: **staging público con registro cerrado**. Se entra directamente al login de Tum,
+como en SIH y SIRVE.
 
 ## Arquitectura
 
@@ -51,17 +52,16 @@ docker compose up -d
 
 ## Acceso
 
-El sitio queda detrás de **basic auth de Caddy**. Las rutas `/api/*` se saltan basic auth
-para que el navegador pueda enviar el `Authorization: Bearer` de la aplicación; los datos
-siguen protegidos por el login de Tum.
+No hay basic auth. Se llega directo a la pantalla de login de Tum.
 
-Las credenciales de basic auth y del administrador se generan una sola vez y se guardan en
-`/opt/tum/credenciales.txt` (modo `600`).
+- El **registro público está cerrado**: las cuentas nuevas entran por invitación.
+- Los enlaces de recuperación no se devuelven en la API porque todavía no hay SMTP.
+- Las credenciales del administrador están en `/opt/tum/credenciales.txt` (modo `600`).
 
 ## Caddy
 
-`update-caddy.sh` añade o corrige el bloque de Tum y recarga Caddy por su API administrativa,
-sin recrear el contenedor ni tocar las rutas del SIH y SIRVE.
+`update-caddy.sh` reconstruye el bloque de Tum tomando como base SIH + SIRVE desde el
+contenedor y recarga Caddy por su API administrativa, sin recrear el contenedor.
 
 No uses `docker cp` sobre `/etc/caddy/Caddyfile`: el archivo está montado como `:ro` y Docker
 falla con `device or resource busy`.
