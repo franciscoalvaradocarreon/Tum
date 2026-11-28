@@ -74,9 +74,11 @@ El espacio `estudio-norte` y el administrador se crean una sola vez; las credenc
 
 ## Correo
 
-Tum todavía no tiene SMTP conectado en este despliegue. Las invitaciones y recuperación
-muestran un enlace de desarrollo. Para producción hay que implementar el envío real y
-retirar los enlaces de desarrollo de la respuesta de la API.
+Tum usa el mismo SMTP que el SIH. La configuración se copia desde `/opt/sih/.env` con
+`copy-mail-config.sh` y no se imprime en pantalla.
+
+El correo real está activo: invitaciones y recuperación de contraseña envían un mensaje.
+La API no devuelve enlaces de desarrollo (`APP_MAIL_EXPOSE_LINKS=false`).
 
 ## Operación
 

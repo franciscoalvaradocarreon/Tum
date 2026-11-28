@@ -351,7 +351,7 @@ La guía de operación está en [`deploy/README.md`](deploy/README.md).
 Esta versión es una base funcional multiusuario, no un producto listo para producción:
 
 - El JWT se guarda en `sessionStorage`; al cerrar la pestaña hay que iniciar sesión de nuevo. No hay refresh token.
-- El registro es abierto y todas las cuentas nuevas entran al espacio de demostración en modo lectura. Un manager debe añadirlas a un proyecto.
+- El registro público está cerrado en el despliegue; las cuentas nuevas entran por invitación. En local se puede abrir con `APP_REGISTRATION_OPEN=true`.
 - Todos los miembros del espacio pueden **ver** todos los proyectos; solo los miembros del proyecto pueden editarlo. Los managers gestionan el equipo; nadie puede dejar el proyecto sin manager.
 - Las columnas se pueden mover libremente si no hay reglas; con reglas, el backend rechaza las transiciones no marcadas.
 - El estado de informe mantiene los informes existentes cuando una columna se renombra o se añade otra.
@@ -359,12 +359,13 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - Los tickets SSE son de un uso y duran 60 segundos; viajan por la URL porque `EventSource` no envía cabeceras. En producción conviene HTTPS y, si hay varias instancias, un bus compartido.
 - No hay rate limiting ni bloqueo por intentos fallidos de acceso.
 - El `JWT_SECRET`, la contraseña de la base y la contraseña de demostración deben cambiarse antes de exponer la aplicación.
-- Todavía no hay SMTP configurado: los correos se registran en el log del backend y la API devuelve el enlace de desarrollo. Para producción hay que conectar un proveedor y dejar de exponer ese enlace.
+- El SMTP es el mismo del SIH; invitaciones y recuperación envían correo real. La API no devuelve el enlace de desarrollo.
+- El registro público está cerrado; las altas nuevas entran por invitación.
 - Las invitaciones caducan a los 7 días y los enlaces de recuperación a la hora.
 - Las notificaciones son internas de la aplicación; no se envían por correo.
 - Las acciones masivas se aplican de una en una desde el cliente; si una falla, el resto puede haberse aplicado.
 
-Para producción: cambia secretos, cierra el registro o usa invitaciones, sirve el frontend bajo HTTPS detrás de un proxy que enrute `/api`, y revisa CORS, respaldos y límites de peticiones.
+Para producción: cambia secretos, mantén el registro cerrado, sirve el frontend bajo HTTPS detrás de un proxy que enrute `/api`, configura SMTP propio si no quieres compartir el del SIH, y revisa CORS, respaldos y límites de peticiones.
 
 ## Datos y reinicio
 
@@ -393,6 +394,8 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - Roadmap: versión, componente y asignación de una tarea a la entrega probados en navegador.
 - Tipos personalizados, menciones, seguimiento, invitación por enlace y recuperación probados por API e integración.
 - Una cuenta nueva entra en solo lectura; al añadirla desde el modal de equipo, la otra pestaña habilita la edición sin recargar (SSE).
+- Invitación de prueba enviada con el SMTP compartido del SIH y registrada en los logs como «Correo enviado».
+- SIH v1.1.42 corrigió el rebote a `/login` al seleccionar escuela; verificado en producción.
 - Sin errores de consola en escritorio ni en móvil.
 - `npm run build` del frontend correcto.
 
