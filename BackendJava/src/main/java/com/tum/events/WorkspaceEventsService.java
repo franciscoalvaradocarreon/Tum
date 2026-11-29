@@ -46,9 +46,13 @@ public class WorkspaceEventsService {
         for (SseEmitter emitter : list) {
             try {
                 emitter.send(SseEmitter.event().name("refresh").data("{}"));
-            } catch (IOException | IllegalStateException error) {
+            } catch (Exception error) {
                 list.remove(emitter);
-                emitter.complete();
+                try {
+                    emitter.complete();
+                } catch (Exception ignored) {
+                    // El navegador ya cerró la conexión: no hay nada que completar.
+                }
             }
         }
         if (list.isEmpty()) emitters.remove(workspaceId);

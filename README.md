@@ -369,6 +369,20 @@ git tag -a v0.1.6 -m "Descripción"
 git push origin v0.1.6
 ```
 
+## Pruebas E2E
+
+La suite de Playwright cubre login, creación de tarea, tablero, invitación y aceptación,
+notificación al responsable y recuperación de contraseña.
+
+```powershell
+cd FrontendReact
+npm run e2e
+```
+
+Requiere el backend en `http://127.0.0.1:4000` y el frontend en
+`http://127.0.0.1:5180` con los datos demo. En GitHub corre con PostgreSQL 17 y Chromium
+en el workflow **E2E (Playwright)**. No se ejecuta contra producción.
+
 ## Seguridad y alcance
 
 Esta versión es una base funcional multiusuario, no un producto listo para producción:

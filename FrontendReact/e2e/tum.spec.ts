@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const ADMIN = {
+  email: process.env.TUM_E2E_ADMIN_EMAIL ?? 'lucia@estudionorte.mx',
+  password: process.env.TUM_E2E_ADMIN_PASSWORD ?? 'tum2026',
+}
+const BASE_URL = process.env.TUM_E2E_BASE_URL ?? 'http://127.0.0.1:5180'
+const ANA = {
+  email: process.env.TUM_E2E_ANA_EMAIL ?? 'ana@estudionorte.mx',
+  password: process.env.TUM_E2E_ANA_PASSWORD ?? 'tum2026',
+}
+const stamp = Date.now()
+const invitedEmail = `e2e-${stamp}@example.com`
+const invitedPassword = 'e2e2026x'
+const newPassword = 'e2e2026-nueva'
+const taskTitle = `E2E tablero ${stamp}`
+const assignedTitle = `E2E notificación ${stamp}`
+
+test.describe.configure({ mode: 'serial' })
+
+async function login(page: Page, email = ADMIN.email, password = ADMIN.password) {
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  await page.goto('/')
+  await page.getByLabel('Correo').fill(email)
+  await page.locator('input[aria-label="Contraseña"]').fill(password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await page.waitForSelector('.app-main')
+}
+
+async function createTask(page: Page, title: string, assignee?: string) {
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByLabel('Título').fill(title)
+  if (assignee) {
+    await modal.getByLabel('Responsable').click()
+    await page.getByRole('option', { name: new RegExp(assignee) }).click()
+  }
+  await modal.getByRole('button', { name: /^Crear / }).click()
+  await expect(modal).toBeHidden()
+  if (await page.locator('.drawer').isVisible().catch(() => false)) {
+    await page.locator('.drawer').getByRole('button', { name: 'Cerrar' }).click()
+  }
+}
+
+test('login y carga del espacio', async ({ page }) => {
+  await login(page)
+  await expect(page.locator('.topbar')).toContainText('Atlas')
+})
+
+test('crea una tarea y aparece en el tablero', async ({ page }) => {
+  await login(page)
+  await createTask(page, taskTitle)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await expect(page.locator('.board-columns')).toBeVisible()
+  await expect(page.getByText('Por hacer', { exact: true })).toBeVisible()
+  await expect(page.getByText(taskTitle)).toBeVisible()
+})
+
+test('invita por correo y acepta la invitación', async ({ page, browser }) => {
+  await login(page)
+  await page.getByLabel('Miembros del proyecto').click()
+  const modal = page.locator('.modal').last()
+  await modal.getByLabel('Correo para invitar').fill(invitedEmail)
+  await modal.getByRole('button', { name: 'Invitar', exact: true }).click()
+  const link = modal.locator('a.link-inline').first()
+  await expect(link).toBeVisible()
+  const href = await link.getAttribute('href')
+  expect(href).toContain('/#/invite/')
+  await modal.locator('.modal__foot .btn--secondary').click()
+
+  const invitedContext = await browser.newContext()
+  const invitedPage = await invitedContext.newPage()
+  await invitedPage.goto(href!)
+  await invitedPage.getByLabel('Tu nombre si eres nuevo').fill('E2E User')
+  await invitedPage.getByLabel('Contraseña').fill(invitedPassword)
+  await invitedPage.getByRole('button', { name: 'Aceptar invitación' }).click()
+  await invitedPage.waitForSelector('.app-main')
+  await expect(invitedPage.locator('.topbar')).toContainText('Atlas')
+  await invitedContext.close()
+})
+
+test('asigna una tarea y el responsable recibe la notificación', async ({ page, browser }) => {
+  await login(page)
+  await createTask(page, assignedTitle, 'Ana Ortega')
+  const anaContext = await browser.newContext({ baseURL: BASE_URL })
+  const anaPage = await anaContext.newPage()
+  await login(anaPage, ANA.email, ANA.password)
+  await anaPage.getByLabel('Notificaciones').click()
+  await expect(anaPage.getByText(/te asignó/).first()).toBeVisible()
+  await anaContext.close()
+})
+
+test('recupera la contraseña desde el enlace de desarrollo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+  await page.getByLabel('Correo').fill(invitedEmail)
+  await page.getByRole('button', { name: 'Enviar enlace' }).click()
+  const link = page.getByRole('link', { name: 'Abrir enlace de recuperación' })
+  await expect(link).toBeVisible()
+  const href = await link.getAttribute('href')
+  await page.goto(href!)
+
+  await page.getByLabel('Nueva contraseña').fill(newPassword)
+  await page.getByLabel('Repetir contraseña').fill(newPassword)
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click()
+  await expect(page.getByText('La contraseña se actualizó correctamente.')).toBeVisible()
+  await page.getByRole('button', { name: 'Volver a entrar' }).click()
+  await page.getByLabel('Correo').fill(invitedEmail)
+  await page.locator('input[aria-label="Contraseña"]').fill(newPassword)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await page.waitForSelector('.app-main')
+  await expect(page.locator('.topbar')).toContainText('Atlas')
+})

@@ -3,6 +3,8 @@ FrontendReact/node_modules/
 FrontendReact/dist/
 FrontendReact/.vite/
 FrontendReact/.vite-temp/
+FrontendReact/test-results/
+FrontendReact/playwright-report/
 BackendJava/target/
 BackendJava/nbproject/private/
 BackendJava/build/

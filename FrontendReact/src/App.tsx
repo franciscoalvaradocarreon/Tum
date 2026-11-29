@@ -293,12 +293,25 @@ function Shell() {
   )
 }
 
+function useAccountHash() {
+  const [hash, setHash] = useState(() => window.location.hash)
+
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+
+  return hash
+}
+
 function Root() {
   const { data, loading, bootError, signIn, actions } = useStore()
+  const accountHash = useAccountHash()
 
-  const inviteToken = window.location.hash.match(/^#\/invite\/(.+)$/)?.[1]
+  const inviteToken = accountHash.match(/^#\/invite\/(.+)$/)?.[1]
   if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
-  const resetToken = window.location.hash.match(/^#\/reset\/(.+)$/)?.[1]
+  const resetToken = accountHash.match(/^#\/reset\/(.+)$/)?.[1]
   if (resetToken) return <ResetPasswordScreen token={decodeURIComponent(resetToken)} />
 
   if (loading) return <LoadingScreen />
