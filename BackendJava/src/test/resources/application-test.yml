@@ -16,5 +16,7 @@ spring:
 app:
   seed-demo: true
   demo-password: tum2026
+  rate-limit:
+    enabled: false
   jwt:
     secret: tum-test-secret-with-more-than-thirty-two-characters-2026

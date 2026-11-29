@@ -1,8 +1,10 @@
 package com.tum.auth;
 
+import com.tum.common.ApiException;
 import com.tum.events.WorkspaceEventsService;
 import com.tum.reset.PasswordResetService;
 import com.tum.snapshot.Dtos.AuthResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,16 +24,19 @@ public class AuthController {
     private final WorkspaceEventsService eventsService;
     private final PasswordResetService passwordResetService;
     private final boolean exposeResetLinks;
+    private final LoginAttemptService loginAttemptService;
 
     public AuthController(
             AuthService authService,
             WorkspaceEventsService eventsService,
             PasswordResetService passwordResetService,
+            LoginAttemptService loginAttemptService,
             @org.springframework.beans.factory.annotation.Value("${app.mail.expose-links:true}") boolean exposeResetLinks
     ) {
         this.authService = authService;
         this.eventsService = eventsService;
         this.passwordResetService = passwordResetService;
+        this.loginAttemptService = loginAttemptService;
         this.exposeResetLinks = exposeResetLinks;
     }
 
@@ -43,8 +48,22 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody AuthDtos.LoginRequest request) {
-        return authService.login(request);
+    public AuthResponse login(
+            @Valid @RequestBody AuthDtos.LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        String ip = ClientIp.resolve(httpRequest);
+        loginAttemptService.check(request.email(), ip);
+        try {
+            AuthResponse response = authService.login(request);
+            loginAttemptService.success(request.email(), ip);
+            return response;
+        } catch (ApiException error) {
+            if (error.getStatus() == HttpStatus.UNAUTHORIZED) {
+                loginAttemptService.failure(request.email(), ip);
+            }
+            throw error;
+        }
     }
 
     @PostMapping("/logout")

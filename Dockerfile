@@ -23,6 +23,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 RUN addgroup -S tum && adduser -S tum -G tum
+RUN apk add --no-cache curl
 
 COPY --from=backend /src/target/tum-api-0.1.0.jar app.jar
 COPY --from=frontend /src/dist/ static/
