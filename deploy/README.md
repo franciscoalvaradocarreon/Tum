@@ -58,6 +58,29 @@ No hay basic auth. Se llega directo a la pantalla de login de Tum.
 - Los enlaces de recuperación no se devuelven en la API porque todavía no hay SMTP.
 - Las credenciales del administrador están en `/opt/tum/credenciales.txt` (modo `600`).
 
+## Archivos que viven en el servidor
+
+Solo lo necesario para operar:
+
+```text
+/opt/tum/
+├── .env                 configuración y secretos (600)
+├── .secrets             credenciales de administración (600)
+├── credenciales.txt     acceso del administrador (600)
+├── docker-compose.yml
+├── backup-tum.sh        respaldo diario
+├── restore-tum-test.sh  prueba semanal de restauración
+├── check-backups.sh     guardia de respaldos
+├── monitor-tum.sh       vigilancia cada 5 minutos
+├── monitor.log
+├── monitor.state
+└── respaldos/
+```
+
+Los scripts `change-admin-email.sh`, `reset-admin-password.sh` y `update-caddy.sh` viven en el
+repositorio; se suben solo cuando se van a usar y se retiran después. No son parte de la
+aplicación ni del despliegue automático.
+
 ## Caddy
 
 `update-caddy.sh` reconstruye el bloque de Tum tomando como base SIH + SIRVE desde el
@@ -135,10 +158,11 @@ Cron instalado en el servidor:
 - Tras 5 intentos fallidos, el correo/IP queda bloqueado 15 minutos.
 - El registro público está cerrado.
 
-El correo del administrador se cambia con:
+El correo del administrador se cambia con el script del repositorio:
 
-```bash
-cd /opt/tum && ./change-admin-email.sh correo@dominio.com
+```powershell
+scp -i $env:USERPROFILE\.ssh\sih_oracle_ed25519 deploy\change-admin-email.sh ubuntu@159.54.142.97:/opt/tum/
+ssh -i $env:USERPROFILE\.ssh\sih_oracle_ed25519 ubuntu@159.54.142.97 "cd /opt/tum && ./change-admin-email.sh correo@dominio.com && rm -f change-admin-email.sh"
 ```
 
 No ejecutes `docker compose down -v` en el proyecto del SIH: borraría también la base de Tum.
