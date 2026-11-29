@@ -28,7 +28,7 @@ jobs:
       DATABASE_USERNAME: postgres
       DATABASE_PASSWORD: postgres
       DATABASE_SCHEMA: tum
-      JWT_SECRET: tum-e2e-secret-32-chars-minimum
+      JWT_SECRET: tum-e2e-secret-with-more-than-thirty-two-characters-2026
       CORS_ORIGIN: http://127.0.0.1:5180
       APP_MAIL_EXPOSE_LINKS: "true"
       APP_RATE_LIMIT_ENABLED: "false"
