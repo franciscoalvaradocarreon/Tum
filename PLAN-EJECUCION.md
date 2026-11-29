@@ -1,0 +1,69 @@
+# Plan de ejecución de Tum
+
+Backlog cargado en el proyecto **TUM** y asignado al administrador.
+Todos los sprints están en estado **futuro**; el Sprint 1 se inicia desde el backlog
+cuando empiece el 1 de diciembre.
+
+## Resumen
+
+| Sprint | Fechas | Tema | Tareas | Puntos |
+|---|---|---|---|---|
+| 1 | 1–14 dic 2026 | Endurecer Tum | 8 | 25 |
+| 2 | 15–28 dic 2026 | Colaboración | 6 | 23 |
+| 3 | 29 dic 2026 – 11 ene 2027 | Planificación | 4 | 21 |
+| 4 | 12–25 ene 2027 | Productividad | 4 | 23 |
+| 5 | 26 ene – 8 feb 2027 | Calidad y privacidad | 3 | 16 |
+| 6 | 9–22 feb 2027 | Plataforma | 1 | 13 |
+
+**Total:** 26 tareas, **121 puntos**. Hay 4 épicas que agrupan el trabajo.
+
+## Sprint 1 — Endurecer Tum
+
+- Implementar refresh token y revocación de sesiones.
+- Configurar alertas externas de monitoreo.
+- Probar restauración completa desde el bucket OCI.
+- Rotar secretos de Tum y documentar el procedimiento.
+- Revisar y resolver las actualizaciones de Dependabot.
+- Definir política de contraseñas y bloqueo de cuentas.
+- Cobertura de notificaciones, invitaciones y correo.
+- Pruebas E2E con Playwright.
+
+## Sprint 2 — Colaboración
+
+- Enviar notificaciones por correo y preferencias.
+- Agregar adjuntos a tareas y comentarios.
+- Permitir editar y eliminar comentarios.
+- Autocompletar menciones `@`.
+- Paginar y archivar notificaciones.
+- Administrar invitaciones pendientes.
+
+## Sprint 3 — Planificación
+
+- Campos personalizados por proyecto.
+- Panel de épicas y jerarquía visual.
+- Ranking manual en backlog y tablero.
+- Swimlanes horizontales reales.
+
+## Sprint 4 — Productividad
+
+- Dependencias y bloqueos entre tareas.
+- Edición masiva de tareas.
+- Importar y exportar CSV.
+- Filtros tipo JQL y filtros compartidos.
+
+## Sprint 5 — Calidad y privacidad
+
+- Auditoría de accesibilidad y móvil.
+- Proyectos privados y roles viewer/commenter.
+- Plantillas de proyecto y tareas recurrentes.
+
+## Sprint 6 — Plataforma
+
+- Soporte para varios espacios de trabajo.
+
+## Épicas
+
+1. Endurecer Tum para producción.
+2. Completar colaboración.
+3. Acercar Tum a Jira.
+4. Calidad y mantenimiento.

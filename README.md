@@ -346,6 +346,8 @@ Las credenciales del administrador no están en el repositorio. En el servidor e
 
 La guía de operación está en [`deploy/README.md`](deploy/README.md).
 
+El plan de ejecución cargado en Tum está en [`PLAN-EJECUCION.md`](PLAN-EJECUCION.md).
+
 ## GitHub Actions
 
 - **CI**: compila frontend, ejecuta pruebas del backend y valida las migraciones V1–V8 en PostgreSQL 17.
