@@ -379,7 +379,8 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - Las versiones agrupan tareas para el roadmap; una tarea puede quedar sin versión.
 - Los tickets SSE son de un uso y duran 60 segundos; viajan por la URL porque `EventSource` no envía cabeceras. En producción conviene HTTPS y, si hay varias instancias, un bus compartido.
 - Rate limiting por IP y ruta en login, recuperación e invitaciones; bloqueo de 15 minutos tras 5 intentos fallidos.
-- Respaldos diarios de TUM con retención de 14 días y prueba semanal de restauración.
+- Respaldos diarios de TUM: 14 días en el servidor y 30 días en el bucket OCI `sirve-sih-respaldos/tum/base`.
+- Prueba semanal de restauración y guardia diaria que verifica también la copia del bucket.
 - Healthcheck del contenedor, vigilancia cada 5 minutos y reinicio automático tras 3 fallos consecutivos.
 - El `JWT_SECRET`, la contraseña de la base y la contraseña de demostración deben cambiarse antes de exponer la aplicación.
 - El SMTP es el mismo del SIH; invitaciones y recuperación envían correo real. La API no devuelve el enlace de desarrollo.

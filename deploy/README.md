@@ -145,10 +145,28 @@ Cron instalado en el servidor:
 */5 * * * *  vigilancia de salud y sitio público
 ```
 
-- Respaldos: `/opt/tum/respaldos/`
-- Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`
+- Respaldos locales: `/opt/tum/respaldos/`, retención **14 días**.
+- Copia fuera del servidor: bucket OCI `sirve-sih-respaldos`, prefijo **`tum/base/`**, retención **30 días**.
+- La autenticación del bucket usa la identidad de la instancia (`instance_principal`); no hay claves en disco.
+- La guardia comprueba que el respaldo local exista, sea legible y **también esté en el bucket**.
+- Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`.
 - El monitor reinicia Tum tras 3 fallos consecutivos.
 - El contenedor tiene healthcheck contra `/api/health`.
+
+## Restaurar desde el bucket
+
+Si el servidor se perdió, el respaldo está en OCI:
+
+```bash
+OCI=/home/ubuntu/oci-venv/bin/oci
+$OCI os object get --auth instance_principal --region mx-queretaro-1 \
+  --bucket-name sirve-sih-respaldos \
+  --name tum/base/TUM-20261129-210002.dump \
+  --file /tmp/TUM-restaurar.dump
+```
+
+Después se copia a un servidor nuevo y se restaura en una base temporal con
+`restore-tum-test.sh`.
 
 ## Seguridad de acceso
 

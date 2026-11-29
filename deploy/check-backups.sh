@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Comprueba que el respaldo más reciente de TUM existe, es reciente y es legible.
+# Comprueba que el respaldo más reciente de TUM existe, es reciente, es legible
+# y también está en el bucket de OCI.
 set -euo pipefail
 
 MAX_HORAS="${1:-48}"
 BACKUP_DIR=/opt/tum/respaldos
+OCI=/home/ubuntu/oci-venv/bin/oci
+REGION=mx-queretaro-1
+BUCKET=sirve-sih-respaldos
+PREFIX=tum/base
 LATEST="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'TUM-*.dump' | sort | tail -1)"
 
 if [ -z "$LATEST" ]; then
@@ -28,4 +33,16 @@ docker cp "$LATEST" sih-ia-db-1:/tmp/tum-guard.dump >/dev/null
 docker exec sih-ia-db-1 pg_restore --list /tmp/tum-guard.dump >/dev/null
 docker exec sih-ia-db-1 rm -f /tmp/tum-guard.dump
 
-echo "OK respaldo=$LATEST edad=${AGE_HOURS}h bytes=$SIZE"
+REMOTE="$PREFIX/$(basename "$LATEST")"
+if [ ! -x "$OCI" ]; then
+  echo "No existe el CLI de OCI; no se puede comprobar el bucket" >&2
+  exit 1
+fi
+if ! timeout 60 "$OCI" os object head --auth instance_principal --region "$REGION" \
+      --bucket-name "$BUCKET" --name "$REMOTE" >/dev/null 2>&1; then
+  echo "El respaldo no está en el bucket: $REMOTE" >&2
+  exit 1
+fi
+
+echo "OK respaldo=$LATEST edad=${AGE_HOURS}h bytes=$SIZE bucket=$REMOTE"
+
