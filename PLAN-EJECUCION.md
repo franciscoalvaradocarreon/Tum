@@ -23,7 +23,10 @@ cuando empiece el 1 de diciembre.
   Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
   `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
   base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
-- Sprint 1 sigue en estado futuro; se inicia el 1 de diciembre.
+- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 5/5 pruebas en local:
+  login, tarea, tablero, invitación/aceptación, notificación y recuperación.
+- Sprint 1: **2 de 8 tareas completadas**, 7 de 25 puntos. Sigue en estado futuro;
+  se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
 
