@@ -17,6 +17,13 @@ cuando empiece el 1 de diciembre.
 
 **Total:** 26 tareas, **121 puntos**. Hay 4 épicas que agrupan el trabajo.
 
+## Estado
+
+- **29 nov 2026:** TUM-7 *Probar restauración completa desde el bucket OCI* completada.
+  Se restauró `tum/base/TUM-20261129-231211.dump` en una base temporal y se compararon
+  22 tablas contra producción: todas coincidieron. La base temporal se eliminó.
+- Sprint 1 sigue en estado futuro; se inicia el 1 de diciembre.
+
 ## Sprint 1 — Endurecer Tum
 
 - Implementar refresh token y revocación de sesiones.
