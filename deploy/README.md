@@ -96,11 +96,33 @@ cd /opt/tum && docker compose restart app
 cd /opt/tum && docker compose pull && docker compose up -d
 ```
 
-## Respaldo de la base TUM
+## Respaldo y monitoreo
+
+Cron instalado en el servidor:
+
+```text
+15 2 * * *   respaldo diario de TUM, retención 14 días
+30 2 * * 0   prueba de restauración semanal en base temporal
+*/5 * * * *  vigilancia de salud y sitio público
+```
+
+- Respaldos: `/opt/tum/respaldos/`
+- Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`
+- El monitor reinicia Tum tras 3 fallos consecutivos.
+- El contenedor tiene healthcheck contra `/api/health`.
+
+## Seguridad de acceso
+
+- Login limitado a 10 solicitudes por minuto por IP y ruta.
+- Recuperación: 5 por minuto.
+- Invitaciones: 10 por minuto.
+- Tras 5 intentos fallidos, el correo/IP queda bloqueado 15 minutos.
+- El registro público está cerrado.
+
+El correo del administrador se cambia con:
 
 ```bash
-docker exec -e PGPASSWORD="$(grep '^DATABASE_PASSWORD=' /opt/tum/.env | cut -d= -f2-)" \
-  sih-ia-db-1 pg_dump -U tum_app -d TUM -Fc > /opt/tum/TUM-$(date +%Y%m%d-%H%M).dump
+cd /opt/tum && ./change-admin-email.sh correo@dominio.com
 ```
 
 No ejecutes `docker compose down -v` en el proyecto del SIH: borraría también la base de Tum.
