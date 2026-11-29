@@ -18,7 +18,7 @@ RUN mvn -B -q dependency:go-offline
 COPY BackendJava/src ./src
 RUN mvn -B -q -DskipTests package
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 ARG APP_VERSION=dev
 ARG GIT_COMMIT=desconocido
