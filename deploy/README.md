@@ -1,19 +1,19 @@
-# Despliegue de Tum en el servidor compartido
+﻿# Despliegue de Tum en el servidor compartido
 
 Servidor: `159.54.142.97`  
 Dominio: `https://tum.159.54.142.97.sslip.io`  
-Modo: **staging público con registro cerrado**. Se entra directamente al login de Tum,
+Modo: **staging pÃºblico con registro cerrado**. Se entra directamente al login de Tum,
 como en SIH y SIRVE.
 
 ## Arquitectura
 
 ```text
 Caddy :80/:443
-  ├── SIH
-  ├── SIRVE
-  └── tum.159.54.142.97.sslip.io
-        └── tum-app :8080
-              └── sih-ia-db-1 / base TUM / esquema tum
+  â”œâ”€â”€ SIH
+  â”œâ”€â”€ SIRVE
+  â””â”€â”€ tum.159.54.142.97.sslip.io
+        â””â”€â”€ tum-app :8080
+              â””â”€â”€ sih-ia-db-1 / base TUM / esquema tum
 ```
 
 No se crea otro PostgreSQL ni otro proxy. Tum reutiliza el contenedor de base del SIH con una base separada y se conecta a la red `sih-ia_default`.
@@ -21,10 +21,10 @@ No se crea otro PostgreSQL ni otro proxy. Tum reutiliza el contenedor de base de
 ## Archivos
 
 - `Dockerfile`: JRE 21 + jar + frontend compilado.
-- `docker-compose.yml`: contenedor `tum-app`, red externa del SIH, límite de 300 MB.
+- `docker-compose.yml`: contenedor `tum-app`, red externa del SIH, lÃ­mite de 300 MB.
 - `.env.example`: variables que deben copiarse a `/opt/tum/.env`.
 
-## Construcción local
+## ConstrucciÃ³n local
 
 La imagen se construye en GitHub Actions al publicar un tag `v*`. Para construirla a mano:
 
@@ -32,10 +32,10 @@ La imagen se construye en GitHub Actions al publicar un tag `v*`. Para construir
 docker build -t tum:local .
 ```
 
-## Publicación
+## PublicaciÃ³n
 
 ```powershell
-git tag -a v0.1.0 -m "Primera versión desplegable"
+git tag -a v0.1.0 -m "Primera versiÃ³n desplegable"
 git push origin v0.1.0
 ```
 
@@ -54,9 +54,9 @@ docker compose up -d
 
 No hay basic auth. Se llega directo a la pantalla de login de Tum.
 
-- El **registro público está cerrado**: las cuentas nuevas entran por invitación.
-- Los enlaces de recuperación no se devuelven en la API porque todavía no hay SMTP.
-- Las credenciales del administrador están en `/opt/tum/credenciales.txt` (modo `600`).
+- El **registro pÃºblico estÃ¡ cerrado**: las cuentas nuevas entran por invitaciÃ³n.
+- Los enlaces de recuperaciÃ³n no se devuelven en la API porque todavÃ­a no hay SMTP.
+- Las credenciales del administrador estÃ¡n en `/opt/tum/credenciales.txt` (modo `600`).
 
 ## Archivos que viven en el servidor
 
@@ -64,46 +64,46 @@ Solo lo necesario para operar:
 
 ```text
 /opt/tum/
-├── .env                 configuración y secretos (600)
-├── .secrets             credenciales de administración (600)
-├── credenciales.txt     acceso del administrador (600)
-├── docker-compose.yml
-├── backup-tum.sh        respaldo diario
-├── restore-tum-test.sh  prueba semanal de restauración
-├── check-backups.sh     guardia de respaldos
-├── monitor-tum.sh       vigilancia cada 5 minutos
-├── monitor.log
-├── monitor.state
-└── respaldos/
+â”œâ”€â”€ .env                 configuraciÃ³n y secretos (600)
+â”œâ”€â”€ .secrets             credenciales de administraciÃ³n (600)
+â”œâ”€â”€ credenciales.txt     acceso del administrador (600)
+â”œâ”€â”€ docker-compose.yml
+â”œâ”€â”€ backup-tum.sh        respaldo diario
+â”œâ”€â”€ restore-tum-test.sh  prueba semanal de restauraciÃ³n
+â”œâ”€â”€ check-backups.sh     guardia de respaldos
+â”œâ”€â”€ monitor-tum.sh       vigilancia cada 5 minutos
+â”œâ”€â”€ monitor.log
+â”œâ”€â”€ monitor.state
+â””â”€â”€ respaldos/
 ```
 
 Los scripts `change-admin-email.sh`, `reset-admin-password.sh` y `update-caddy.sh` viven en el
-repositorio; se suben solo cuando se van a usar y se retiran después. No son parte de la
-aplicación ni del despliegue automático.
+repositorio; se suben solo cuando se van a usar y se retiran despuÃ©s. No son parte de la
+aplicaciÃ³n ni del despliegue automÃ¡tico.
 
 ## Caddy
 
 `update-caddy.sh` reconstruye el bloque de Tum tomando como base SIH + SIRVE desde el
 contenedor y recarga Caddy por su API administrativa, sin recrear el contenedor.
 
-No uses `docker cp` sobre `/etc/caddy/Caddyfile`: el archivo está montado como `:ro` y Docker
+No uses `docker cp` sobre `/etc/caddy/Caddyfile`: el archivo estÃ¡ montado como `:ro` y Docker
 falla con `device or resource busy`.
 
 ## Datos iniciales
 
-El despliegue arranca con `SEED_DEMO=false`. No crea usuarios ni proyectos de demostración.
+El despliegue arranca con `SEED_DEMO=false`. No crea usuarios ni proyectos de demostraciÃ³n.
 El espacio `estudio-norte` y el administrador se crean una sola vez; las credenciales quedan en
 `/opt/tum/credenciales.txt` con permisos `600`.
 
 ## Correo
 
-Tum usa el mismo SMTP que el SIH. La configuración se copia desde `/opt/sih/.env` con
+Tum usa el mismo SMTP que el SIH. La configuraciÃ³n se copia desde `/opt/sih/.env` con
 `copy-mail-config.sh` y no se imprime en pantalla.
 
-El correo real está activo: invitaciones y recuperación de contraseña envían un mensaje.
+El correo real estÃ¡ activo: invitaciones y recuperaciÃ³n de contraseÃ±a envÃ­an un mensaje.
 La API no devuelve enlaces de desarrollo (`APP_MAIL_EXPOSE_LINKS=false`).
 
-## Operación
+## OperaciÃ³n
 
 ```bash
 # estado
@@ -125,8 +125,8 @@ Workflows en `.github/workflows/`:
 
 - `ci.yml`: frontend, backend, QA de migraciones en PostgreSQL 17.
 - `release.yml`: imagen GHCR + JAR y llama a CD.
-- `cd.yml`: despliegue SSH, `docker compose pull/up` y verificación de `/api/version`.
-- `guardia-respaldos.yml`: comprueba el último respaldo con `check-backups.sh`.
+- `cd.yml`: despliegue SSH, `docker compose pull/up` y verificaciÃ³n de `/api/version`.
+- `guardia-respaldos.yml`: comprueba el Ãºltimo respaldo con `check-backups.sh`.
 - `.github/dependabot.yml`: actualizaciones semanales.
 
 Secretos del repositorio:
@@ -140,22 +140,22 @@ Secretos del repositorio:
 Cron instalado en el servidor:
 
 ```text
-15 2 * * *   respaldo diario de TUM, retención 14 días
-30 2 * * 0   prueba de restauración semanal en base temporal
-*/5 * * * *  vigilancia de salud y sitio público
+15 2 * * *   respaldo diario de TUM, retenciÃ³n 14 dÃ­as
+30 2 * * 0   prueba de restauraciÃ³n semanal en base temporal
+*/5 * * * *  vigilancia de salud y sitio pÃºblico
 ```
 
-- Respaldos locales: `/opt/tum/respaldos/`, retención **14 días**.
-- Copia fuera del servidor: bucket OCI `sirve-sih-respaldos`, prefijo **`tum/base/`**, retención **30 días**.
-- La autenticación del bucket usa la identidad de la instancia (`instance_principal`); no hay claves en disco.
-- La guardia comprueba que el respaldo local exista, sea legible y **también esté en el bucket**.
+- Respaldos locales: `/opt/tum/respaldos/`, retenciÃ³n **14 dÃ­as**.
+- Copia fuera del servidor: bucket OCI `sirve-sih-respaldos`, prefijo **`tum/base/`**, retenciÃ³n **30 dÃ­as**.
+- La autenticaciÃ³n del bucket usa la identidad de la instancia (`instance_principal`); no hay claves en disco.
+- La guardia comprueba que el respaldo local exista, sea legible y **tambiÃ©n estÃ© en el bucket**.
 - Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`.
 - El monitor reinicia Tum tras 3 fallos consecutivos.
 - El contenedor tiene healthcheck contra `/api/health`.
 
 ## Restaurar desde el bucket
 
-Si el servidor se perdió, el respaldo está en OCI:
+Si el servidor se perdiÃ³, el respaldo estÃ¡ en OCI:
 
 ```bash
 OCI=/home/ubuntu/oci-venv/bin/oci
@@ -165,16 +165,16 @@ $OCI os object get --auth instance_principal --region mx-queretaro-1 \
   --file /tmp/TUM-restaurar.dump
 ```
 
-Después se copia a un servidor nuevo y se restaura en una base temporal con
+DespuÃ©s se copia a un servidor nuevo y se restaura en una base temporal con
 `restore-tum-test.sh`.
 
 ## Seguridad de acceso
 
 - Login limitado a 10 solicitudes por minuto por IP y ruta.
-- Recuperación: 5 por minuto.
+- RecuperaciÃ³n: 5 por minuto.
 - Invitaciones: 10 por minuto.
 - Tras 5 intentos fallidos, el correo/IP queda bloqueado 15 minutos.
-- El registro público está cerrado.
+- El registro pÃºblico estÃ¡ cerrado.
 
 El correo del administrador se cambia con el script del repositorio:
 
@@ -183,4 +183,5 @@ scp -i $env:USERPROFILE\.ssh\sih_oracle_ed25519 deploy\change-admin-email.sh ubu
 ssh -i $env:USERPROFILE\.ssh\sih_oracle_ed25519 ubuntu@159.54.142.97 "cd /opt/tum && ./change-admin-email.sh correo@dominio.com && rm -f change-admin-email.sh"
 ```
 
-No ejecutes `docker compose down -v` en el proyecto del SIH: borraría también la base de Tum.
+No ejecutes `docker compose down -v` en el proyecto del SIH: borrarÃ­a tambiÃ©n la base de Tum.
+
