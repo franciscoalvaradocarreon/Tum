@@ -146,11 +146,11 @@ jobs:
     needs: [frontend, backend, esquema, guardia-secretos]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: FrontendReact/dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: tum-jar
           path: BackendJava/target
