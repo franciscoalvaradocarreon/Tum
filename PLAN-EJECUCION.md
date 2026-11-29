@@ -20,8 +20,9 @@ cuando empiece el 1 de diciembre.
 ## Estado
 
 - **29 nov 2026:** TUM-7 *Probar restauración completa desde el bucket OCI* completada.
-  Se restauró `tum/base/TUM-20261129-231211.dump` en una base temporal y se compararon
-  22 tablas contra producción: todas coincidieron. La base temporal se eliminó.
+  Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
+  `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
+  base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
 - Sprint 1 sigue en estado futuro; se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
