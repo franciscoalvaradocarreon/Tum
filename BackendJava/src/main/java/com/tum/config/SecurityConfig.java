@@ -58,7 +58,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/", "/index.html", "/favicon.svg", "/favicon.ico", "/assets/**"
                         ).permitAll()
-                        .requestMatchers("/api/auth/**", "/api/health", "/api/events", "/api/invitations/**").permitAll()
+                        .requestMatchers("/api/auth/**", "/api/health", "/api/version", "/api/events", "/api/invitations/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(handler -> handler.authenticationEntryPoint((request, response, error) -> {

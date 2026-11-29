@@ -1,0 +1,159 @@
+name: CI (compilar, QA del esquema, empaquetar)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  guardia-secretos:
+    name: Guardia de secretos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buscar credenciales en archivos versionados
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          P_PRIVADA='-----BEGIN [A-Z ]*PRIVATE KEY-----'
+          P_JWT='eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}'
+          P_URL='[a-z]+://[A-Za-z0-9._-]+:[^@[:space:]]{6,}@'
+          P_BCRYPT='[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{50,}'
+          P_TOKENS='(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})'
+
+          fallos=0
+          for patron in "$P_PRIVADA" "$P_JWT" "$P_URL" "$P_BCRYPT" "$P_TOKENS"; do
+            hallazgos="$(git grep -nI -E "$patron" -- . \
+              ':!*.example' ':!*.ejemplo' ':!**/application-test.yml' \
+              ':!package-lock.json' ':!*.lock' ':!*.min.js' \
+              | cut -d: -f1,2 || true)"
+            if [ -n "$hallazgos" ]; then
+              echo "::error::Posible credencial versionada (patron: $patron)"
+              echo "$hallazgos"
+              fallos=1
+            fi
+          done
+
+          if [ "$fallos" -ne 0 ]; then
+            exit 1
+          fi
+          echo "OK: sin patrones de credenciales."
+
+  frontend:
+    name: Front (React + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FrontendReact
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: FrontendReact/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: FrontendReact/dist
+
+  backend:
+    name: Backend (Spring Boot + pruebas)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: BackendJava
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar y correr pruebas
+        run: mvn -B clean verify
+      - name: Exigir que las pruebas se ejecutaron
+        run: |
+          DIR=target/surefire-reports
+          if [ ! -d "$DIR" ] || [ -z "$(ls -A "$DIR"/*.xml 2>/dev/null)" ]; then
+            echo "::error::No hay reportes de Surefire."
+            exit 1
+          fi
+          TOTAL=$(grep -ho 'tests="[0-9]*"' "$DIR"/*.xml | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
+          FALLOS=$(grep -ho 'failures="[0-9]*"' "$DIR"/*.xml | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
+          echo "Pruebas: $TOTAL | Fallidas: $FALLOS"
+          if [ "$TOTAL" -eq 0 ] || [ "$FALLOS" -ne 0 ]; then
+            exit 1
+          fi
+      - name: Empaquetar
+        run: mvn -B package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tum-jar
+          path: BackendJava/target/tum-api-0.1.0.jar
+
+  esquema:
+    name: QA del esquema (Postgres 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: TUM
+        ports: [ '5432:5432' ]
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar todas las migraciones
+        run: |
+          set -e
+          psql -h localhost -U postgres -d TUM -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA tum;'
+          for f in BackendJava/src/main/resources/db/migration/V*.sql; do
+            echo "Aplicando $f"
+            PGOPTIONS='-c search_path=tum' psql -h localhost -U postgres -d TUM -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Verificar tablas y columnas clave
+        run: |
+          set -e
+          for t in users workspaces workspace_members projects sprints issues comments labels issue_labels issue_links issue_history project_members project_statuses project_status_transitions project_versions project_components project_issue_types issue_watchers notifications workspace_invitations password_reset_tokens; do
+            EXISTS="$(psql -h localhost -U postgres -d TUM -tAc "select to_regclass('tum.$t') is not null")"
+            if [ "$EXISTS" != "t" ]; then
+              echo "::error::Falta la tabla tum.$t"
+              exit 1
+            fi
+          done
+
+          COLUMNS="$(psql -h localhost -U postgres -d TUM -tAc "select count(*) from information_schema.columns where table_schema='tum' and table_name='issues' and column_name in ('column_id','version_id','component_id','issue_type_id')")"
+          if [ "$COLUMNS" != "4" ]; then
+            echo "::error::Faltan columnas nuevas en tum.issues"
+            exit 1
+          fi
+          echo "OK -> esquema Tum listo"
+
+  paquete:
+    name: Paquete de artefactos
+    runs-on: ubuntu-latest
+    needs: [frontend, backend, esquema, guardia-secretos]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: FrontendReact/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: tum-jar
+          path: BackendJava/target
+      - name: Resumen
+        run: |
+          echo "Tum compilado; frontend y jar listos."

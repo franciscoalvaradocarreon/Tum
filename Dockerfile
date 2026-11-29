@@ -20,6 +20,10 @@ RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 
+ARG APP_VERSION=dev
+ARG GIT_COMMIT=desconocido
+ARG BUILD_DATE=desconocido
+
 WORKDIR /app
 
 RUN addgroup -S tum && adduser -S tum -G tum
@@ -29,6 +33,9 @@ COPY --from=backend /src/target/tum-api-0.1.0.jar app.jar
 COPY --from=frontend /src/dist/ static/
 
 ENV SPRING_WEB_RESOURCES_STATIC_LOCATIONS=file:/app/static/
+ENV APP_VERSION=${APP_VERSION}
+ENV GIT_COMMIT=${GIT_COMMIT}
+ENV BUILD_DATE=${BUILD_DATE}
 ENV TZ=America/Mexico_City
 
 USER tum
