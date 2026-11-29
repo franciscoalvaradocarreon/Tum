@@ -346,6 +346,27 @@ Las credenciales del administrador no están en el repositorio. En el servidor e
 
 La guía de operación está en [`deploy/README.md`](deploy/README.md).
 
+## GitHub Actions
+
+- **CI**: compila frontend, ejecuta pruebas del backend y valida las migraciones V1–V8 en PostgreSQL 17.
+- **Release**: publica la imagen `ghcr.io/franciscoalvaradocarreon/tum` y adjunta el JAR ejecutable.
+- **CD**: despliega el tag en `/opt/tum` y verifica `/api/version`.
+- **Guardia de respaldos**: revisa cada día que el último respaldo de TUM exista, sea reciente y se pueda leer.
+- **Dependabot**: actualizaciones semanales de Maven, npm, Docker y acciones.
+
+Para que CD y la guardia funcionen, el repositorio necesita los secretos:
+
+- `SSH_KEY`: clave privada con acceso a `ubuntu@159.54.142.97`;
+- `SSH_HOST`: `159.54.142.97`;
+- `SSH_USER`: `ubuntu`.
+
+El tag se publica con:
+
+```powershell
+git tag -a v0.1.6 -m "Descripción"
+git push origin v0.1.6
+```
+
 ## Seguridad y alcance
 
 Esta versión es una base funcional multiusuario, no un producto listo para producción:

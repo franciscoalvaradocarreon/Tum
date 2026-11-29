@@ -96,6 +96,22 @@ cd /opt/tum && docker compose restart app
 cd /opt/tum && docker compose pull && docker compose up -d
 ```
 
+## CI/CD
+
+Workflows en `.github/workflows/`:
+
+- `ci.yml`: frontend, backend, QA de migraciones en PostgreSQL 17.
+- `release.yml`: imagen GHCR + JAR y llama a CD.
+- `cd.yml`: despliegue SSH, `docker compose pull/up` y verificación de `/api/version`.
+- `guardia-respaldos.yml`: comprueba el último respaldo con `check-backups.sh`.
+- `.github/dependabot.yml`: actualizaciones semanales.
+
+Secretos del repositorio:
+
+- `SSH_KEY` (clave privada)
+- `SSH_HOST`
+- `SSH_USER`
+
 ## Respaldo y monitoreo
 
 Cron instalado en el servidor:
