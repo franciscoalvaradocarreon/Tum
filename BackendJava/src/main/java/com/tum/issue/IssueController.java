@@ -98,6 +98,31 @@ public class IssueController {
         return new CreateCommentResponse(commentId, data);
     }
 
+    @PutMapping("/{id}/comments/{commentId}")
+    public BootstrapDto editComment(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @PathVariable UUID commentId,
+            @Valid @RequestBody IssueDtos.CommentRequest request
+    ) {
+        issueService.editComment(principal, id, commentId, request.body());
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
+    @DeleteMapping("/{id}/comments/{commentId}")
+    public BootstrapDto deleteComment(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @PathVariable UUID commentId
+    ) {
+        issueService.deleteComment(principal, id, commentId);
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
     @DeleteMapping("/{id}")
     public BootstrapDto delete(
             @AuthenticationPrincipal AuthPrincipal principal,

@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface AttachmentRepository extends JpaRepository<Attachment, UUID> {
 
     List<Attachment> findAllByIssueIdOrderByCreatedAtAsc(UUID issueId);
+
+    List<Attachment> findAllByCommentId(UUID commentId);
 }

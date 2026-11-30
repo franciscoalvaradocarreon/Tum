@@ -4,6 +4,7 @@ import com.tum.auth.AuthPrincipal;
 import com.tum.common.ApiException;
 import com.tum.common.Text;
 import com.tum.notification.NotificationService;
+import com.tum.attachment.AttachmentService;
 import com.tum.project.BoardType;
 import com.tum.project.Project;
 import com.tum.project.ProjectAccessService;
@@ -14,6 +15,7 @@ import com.tum.project.ProjectIssueTypeRepository;
 import com.tum.project.ProjectRepository;
 import com.tum.project.ProjectStatus;
 import com.tum.project.ProjectStatusRepository;
+import com.tum.project.ProjectRole;
 import com.tum.project.ProjectStatusTransitionRepository;
 import com.tum.project.ProjectVersion;
 import com.tum.project.ProjectVersionRepository;
@@ -52,6 +54,7 @@ public class IssueService {
     private final ProjectComponentRepository projectComponentRepository;
     private final ProjectIssueTypeRepository projectIssueTypeRepository;
     private final NotificationService notificationService;
+    private final AttachmentService attachmentService;
 
     public IssueService(
             IssueRepository issueRepository,
@@ -68,7 +71,8 @@ public class IssueService {
             ProjectVersionRepository projectVersionRepository,
             ProjectComponentRepository projectComponentRepository,
             ProjectIssueTypeRepository projectIssueTypeRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            AttachmentService attachmentService
     ) {
         this.issueRepository = issueRepository;
         this.historyRepository = historyRepository;
@@ -85,6 +89,7 @@ public class IssueService {
         this.projectComponentRepository = projectComponentRepository;
         this.projectIssueTypeRepository = projectIssueTypeRepository;
         this.notificationService = notificationService;
+        this.attachmentService = attachmentService;
     }
 
     @Transactional
@@ -363,6 +368,43 @@ public class IssueService {
 
         issue.setUpdatedAt(now);
         return comment.getId();
+    }
+
+    @Transactional
+    public void editComment(AuthPrincipal principal, UUID issueId, UUID commentId, String body) {
+        Issue issue = requireIssue(principal, issueId);
+        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        Comment comment = comment(issueId, commentId);
+        if (!comment.getAuthor().getId().equals(principal.userId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo quien escribió el comentario puede editarlo.");
+        }
+        comment.setBody(body.trim());
+        comment.setEditedAt(Instant.now());
+        issue.setUpdatedAt(Instant.now());
+    }
+
+    @Transactional
+    public void deleteComment(AuthPrincipal principal, UUID issueId, UUID commentId) {
+        Issue issue = requireIssue(principal, issueId);
+        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        Comment comment = comment(issueId, commentId);
+        boolean isAuthor = comment.getAuthor().getId().equals(principal.userId());
+        boolean isManager = projectAccess.role(issue.getProject().getId(), principal.userId()) == ProjectRole.manager;
+        if (!isAuthor && !isManager) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo quien escribió el comentario o un manager puede eliminarlo.");
+        }
+        attachmentService.deleteForComment(commentId);
+        commentRepository.delete(comment);
+        issue.setUpdatedAt(Instant.now());
+    }
+
+    private Comment comment(UUID issueId, UUID commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El comentario no existe."));
+        if (!comment.getIssue().getId().equals(issueId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "El comentario no existe.");
+        }
+        return comment;
     }
 
     @Transactional

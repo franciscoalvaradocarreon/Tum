@@ -349,7 +349,8 @@ public class SnapshotService {
                 comment.getId(),
                 comment.getAuthor().getId(),
                 comment.getBody(),
-                comment.getCreatedAt()
+                comment.getCreatedAt(),
+                comment.getEditedAt()
         );
     }
 

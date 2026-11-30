@@ -1,6 +1,6 @@
 import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Attachment, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
+import type { Attachment, Comment, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canEditProject, epics, memberById, projectSprints } from '../lib/selectors'
@@ -63,6 +63,9 @@ export function IssueDrawer({
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [uploading, setUploading] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [commentDraft, setCommentDraft] = useState('')
+  const [commentToDelete, setCommentToDelete] = useState<Comment | null>(null)
   const issueFileInput = useRef<HTMLInputElement>(null)
   const commentFileInput = useRef<HTMLInputElement>(null)
   const [addingLabel, setAddingLabel] = useState(false)
@@ -215,6 +218,23 @@ export function IssueDrawer({
       setPendingFiles([])
     }
     setComment('')
+  }
+
+  async function saveComment(commentId: string) {
+    if (!commentDraft.trim() || !issue.id) return
+    if (await actions.updateComment(issue.id, commentId, commentDraft)) {
+      setEditingCommentId(null)
+      setCommentDraft('')
+      notify('Comentario actualizado')
+    }
+  }
+
+  async function removeComment() {
+    if (!commentToDelete) return
+    if (await actions.deleteComment(issue.id, commentToDelete.id)) {
+      notify('Comentario eliminado')
+      setCommentToDelete(null)
+    }
   }
 
   async function submitLabel() {
@@ -570,15 +590,81 @@ export function IssueDrawer({
               <div className="comment-list">
                 {issue.comments.map((item) => {
                   const author = memberById(data, item.authorId)
+                  const canEdit = !readOnly && item.authorId === data.currentUserId
+                  const canDelete = !readOnly && (item.authorId === data.currentUserId || project.role === 'manager')
                   return (
                     <div className="comment" key={item.id}>
                       <Avatar member={author} size="md" />
                       <div className="comment__body">
                         <div className="comment__head">
                           <span className="comment__author">{author?.name ?? 'Alguien'}</span>
-                          <span className="comment__time">{formatRelative(item.createdAt)}</span>
+                          <span className="comment__time">
+                            {formatRelative(item.createdAt)}
+                            {item.editedAt ? ' · editado' : ''}
+                          </span>
+                          {(canEdit || canDelete) && (
+                            <span className="comment__actions">
+                              {canEdit && (
+                                <button
+                                  type="button"
+                                  className="icon-btn icon-btn--sm"
+                                  aria-label="Editar comentario"
+                                  title="Editar comentario"
+                                  onClick={() => {
+                                    setEditingCommentId(item.id)
+                                    setCommentDraft(item.body)
+                                  }}
+                                >
+                                  <SquarePen size={13} strokeWidth={1.8} />
+                                </button>
+                              )}
+                              {canDelete && (
+                                <button
+                                  type="button"
+                                  className="icon-btn icon-btn--sm"
+                                  aria-label="Eliminar comentario"
+                                  title="Eliminar comentario"
+                                  onClick={() => setCommentToDelete(item)}
+                                >
+                                  <Trash2 size={13} strokeWidth={1.8} />
+                                </button>
+                              )}
+                            </span>
+                          )}
                         </div>
-                        <p className="comment__text">{item.body}</p>
+                        {editingCommentId === item.id ? (
+                          <div className="comment__edit">
+                            <textarea
+                              className="textarea textarea--composer"
+                              value={commentDraft}
+                              onChange={(event) => setCommentDraft(event.target.value)}
+                              aria-label="Editar comentario"
+                              autoFocus
+                            />
+                            <div className="comment__edit-actions">
+                              <button
+                                type="button"
+                                className="btn btn--quiet btn--sm"
+                                onClick={() => {
+                                  setEditingCommentId(null)
+                                  setCommentDraft('')
+                                }}
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn--primary btn--sm"
+                                disabled={!commentDraft.trim()}
+                                onClick={() => void saveComment(item.id)}
+                              >
+                                Guardar
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="comment__text">{item.body}</p>
+                        )}
                         {attachments.filter((attachment) => attachment.commentId === item.id).length > 0 && (
                           <div className="comment__attachments">
                             {attachments.filter((attachment) => attachment.commentId === item.id).map((attachment) => (
@@ -1091,6 +1177,32 @@ export function IssueDrawer({
           </p>
         </Modal>
       )}
+      {commentToDelete && (
+        <Modal
+          title="Eliminar comentario"
+          description={commentExcerpt(commentToDelete)}
+          onClose={() => setCommentToDelete(null)}
+          width={440}
+          footer={
+            <>
+              <button type="button" className="btn btn--secondary" onClick={() => setCommentToDelete(null)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn btn--primary" onClick={() => void removeComment()}>
+                Eliminar comentario
+              </button>
+            </>
+          }
+        >
+          <p className="dialog-text">
+            Se eliminará el comentario y sus adjuntos. Esta acción no se puede deshacer.
+          </p>
+        </Modal>
+      )}
     </div>
   )
+}
+
+function commentExcerpt(comment: Comment) {
+  return comment.body.length > 120 ? `${comment.body.slice(0, 120)}…` : comment.body
 }

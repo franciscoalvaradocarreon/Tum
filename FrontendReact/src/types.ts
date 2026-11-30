@@ -93,6 +93,7 @@ export interface Comment {
   authorId: string
   body: string
   createdAt: string
+  editedAt: string | null
 }
 
 export interface Issue {

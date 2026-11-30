@@ -325,6 +325,17 @@ export const api = {
     })
   },
 
+  updateComment(issueId: string, commentId: string, body: string) {
+    return request<BootstrapResponse>(`/issues/${issueId}/comments/${commentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ body }),
+    })
+  },
+
+  deleteComment(issueId: string, commentId: string) {
+    return request<BootstrapResponse>(`/issues/${issueId}/comments/${commentId}`, { method: 'DELETE' })
+  },
+
   issueAttachments(issueId: string) {
     return request<Attachment[]>(`/issues/${issueId}/attachments`)
   },

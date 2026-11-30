@@ -127,6 +127,13 @@ public class AttachmentService {
         storage.delete(attachment.getStorageKey());
     }
 
+    @Transactional
+    public void deleteForComment(UUID commentId) {
+        List<Attachment> attachments = attachmentRepository.findAllByCommentId(commentId);
+        attachments.forEach(attachment -> storage.delete(attachment.getStorageKey()));
+        attachmentRepository.deleteAll(attachments);
+    }
+
     private Issue issue(AuthPrincipal principal, UUID issueId) {
         return issueRepository.findInWorkspace(issueId, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La tarea no existe."));

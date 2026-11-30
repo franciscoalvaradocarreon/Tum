@@ -138,6 +138,16 @@ test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
   await page.getByRole('button', { name: 'Comentar', exact: true }).click()
   await expect(page.getByText('Comentario con archivo')).toBeVisible()
   await expect(page.getByText('adjunto-comentario.png')).toBeVisible()
+
+  await page.getByLabel('Editar comentario').click()
+  await page.locator('textarea[aria-label="Editar comentario"]').fill('Comentario editado')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText('Comentario editado')).toBeVisible()
+
+  await page.getByLabel('Eliminar comentario').click()
+  const confirm = page.locator('.modal').last()
+  await confirm.getByRole('button', { name: 'Eliminar comentario', exact: true }).click()
+  await expect(page.getByText('Comentario editado')).toBeHidden()
 })
 
 test('renueva la sesión con el refresh token', async ({ page }) => {

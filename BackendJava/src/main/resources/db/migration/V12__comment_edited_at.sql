@@ -1,0 +1,3 @@
+-- Fecha de edición de comentarios.
+
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;

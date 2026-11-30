@@ -1553,3 +1553,23 @@
   color: var(--ink-3);
   cursor: pointer;
 }
+
+.comment__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.comment__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.comment__edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}

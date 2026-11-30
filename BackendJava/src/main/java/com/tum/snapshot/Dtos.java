@@ -122,7 +122,8 @@ public final class Dtos {
             UUID id,
             UUID authorId,
             String body,
-            Instant createdAt
+            Instant createdAt,
+            Instant editedAt
     ) {
     }
 

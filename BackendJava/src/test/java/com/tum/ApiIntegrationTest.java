@@ -552,6 +552,49 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void commentsCanBeEditedAndDeleted() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        JsonNode created = postJson(
+                "/api/issues",
+                token,
+                issueBody(project.path("id").asText(), "Comentarios editables", "task"),
+                201
+        );
+        String issueKey = created.path("issueKey").asText();
+        JsonNode issue = issue(created, issueKey);
+        String issueId = issue.path("id").asText();
+
+        JsonNode comment = postJson(
+                "/api/issues/" + issueId + "/comments",
+                token,
+                Map.of("body", "Texto original"),
+                200
+        );
+        String commentId = comment.path("commentId").asText();
+
+        JsonNode edited = putJson(
+                "/api/issues/" + issueId + "/comments/" + commentId,
+                token,
+                Map.of("body", "Texto editado")
+        );
+        JsonNode editedIssue = issue(edited, issueKey);
+        JsonNode editedComment = null;
+        for (JsonNode item : editedIssue.path("comments")) {
+            if (commentId.equals(item.path("id").asText())) editedComment = item;
+        }
+        assertThat(editedComment).isNotNull();
+        assertThat(editedComment.path("body").asText()).isEqualTo("Texto editado");
+        assertThat(editedComment.path("editedAt").isNull()).isFalse();
+
+        JsonNode deleted = read(mockMvc.perform(delete("/api/issues/" + issueId + "/comments/" + commentId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(issue(deleted, issueKey).path("comments").size()).isZero();
+    }
+
+    @Test
     void notificationPreferencesCanBeReadAndUpdated() throws Exception {
         String token = login("lucia@estudionorte.mx", "tum2026");
         JsonNode defaults = getJson("/api/notification-preferences", token);

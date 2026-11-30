@@ -27,6 +27,8 @@ interface StoreActions {
   readNotification: (id: string) => Promise<boolean>
   readAllNotifications: () => Promise<boolean>
   addComment: (id: string, body: string) => Promise<string | null>
+  updateComment: (issueId: string, commentId: string, body: string) => Promise<boolean>
+  deleteComment: (issueId: string, commentId: string) => Promise<boolean>
   deleteIssue: (id: string) => Promise<boolean>
   createSprint: (projectId: string, activate?: boolean) => Promise<boolean>
   startSprint: (id: string) => Promise<boolean>
@@ -368,6 +370,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!result) return null
       commit(result.data)
       return result.commentId
+    },
+    [run, commit],
+  )
+
+  const updateComment = useCallback(
+    async (issueId: string, commentId: string, body: string): Promise<boolean> => {
+      const result = await run(() => api.updateComment(issueId, commentId, body))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
+  const deleteComment = useCallback(
+    async (issueId: string, commentId: string): Promise<boolean> => {
+      const result = await run(() => api.deleteComment(issueId, commentId))
+      if (!result) return false
+      commit(result)
+      return true
     },
     [run, commit],
   )
@@ -762,6 +784,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readNotification,
       readAllNotifications,
       addComment,
+      updateComment,
+      deleteComment,
       deleteIssue,
       createSprint,
       startSprint,
@@ -801,6 +825,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readNotification,
       readAllNotifications,
       addComment,
+      updateComment,
+      deleteComment,
       deleteIssue,
       createSprint,
       startSprint,
