@@ -32,7 +32,7 @@ La aplicación está separada en dos carpetas:
 - Swimlanes por épica o responsable dentro de cada columna.
 - Versiones e hitos con fechas de inicio y entrega, y componentes por proyecto.
 - Tipos de incidencia personalizados por proyecto, con un comportamiento base (`epic`, `story`, `task`, `bug`, `subtask`).
-- Seguidores por tarea, menciones con `@Nombre` o `@correo` y campana de notificaciones con pendientes.
+- Seguidores por tarea, menciones con `@Nombre` o `@correo`, campana de notificaciones y avisos por correo configurables.
 - Invitaciones por correo para incorporar personas al proyecto y recuperación de contraseña mediante enlace temporal.
 - Vista **Roadmap** con entregas, progreso y tareas sin versión.
 - Filtros de tablero persistidos por proyecto y usuario en el navegador.
@@ -373,8 +373,9 @@ git push origin v0.1.6
 
 ## Pruebas E2E
 
-La suite de Playwright cubre login, creación de tarea, tablero, invitación y aceptación,
-notificación al responsable, renovación de sesión, recuperación y cambio de contraseña.
+La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
+invitación y aceptación, notificación al responsable, renovación de sesión, recuperación
+y cambio de contraseña.
 
 ```powershell
 cd FrontendReact
@@ -405,7 +406,7 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - El SMTP es el mismo del SIH; invitaciones y recuperación envían correo real. La API no devuelve el enlace de desarrollo.
 - El registro público está cerrado; las altas nuevas entran por invitación.
 - Las invitaciones caducan a los 7 días y los enlaces de recuperación a la hora.
-- Las notificaciones son internas de la aplicación; no se envían por correo.
+- Las notificaciones internas pueden enviarse también por correo; cada persona elige asignaciones, menciones, comentarios y cambios de estado desde **Preferencias de correo**.
 - Las acciones masivas se aplican de una en una desde el cliente; si una falla, el resto puede haberse aplicado.
 
 Para producción: cambia secretos, mantén el registro cerrado, sirve el frontend bajo HTTPS detrás de un proxy que enrute `/api`, configura SMTP propio si no quieres compartir el del SIH, y revisa CORS, respaldos y límites de peticiones.
@@ -428,7 +429,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 13 pruebas (11 de integración en H2 + 2 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, invitaciones, recuperación y EmailService.
+- `mvn test`: 15 pruebas (12 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, preferencias de correo, invitaciones, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

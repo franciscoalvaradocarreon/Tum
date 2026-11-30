@@ -5,6 +5,7 @@ import type {
   IssuePatch,
   Issue,
   IssueLinkType,
+  NotificationPreferences,
   ProjectRole,
   Status,
 } from '../types'
@@ -296,6 +297,17 @@ export const api = {
 
   readAllNotifications() {
     return request<BootstrapResponse>('/notifications/read-all', { method: 'POST' })
+  },
+
+  notificationPreferences() {
+    return request<NotificationPreferences>('/notification-preferences')
+  },
+
+  updateNotificationPreferences(preferences: NotificationPreferences) {
+    return request<NotificationPreferences>('/notification-preferences', {
+      method: 'PUT',
+      body: JSON.stringify(preferences),
+    })
   },
 
   moveIssue(id: string, sprintId: string | null, status?: Status, columnId?: string) {

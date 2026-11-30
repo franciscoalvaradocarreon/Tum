@@ -30,19 +30,25 @@ public class NotificationService {
     private final IssueRepository issueRepository;
     private final UserRepository userRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final NotificationPreferenceService preferenceService;
+    private final NotificationEmailService emailService;
 
     public NotificationService(
             NotificationRepository notificationRepository,
             IssueWatcherRepository watcherRepository,
             IssueRepository issueRepository,
             UserRepository userRepository,
-            WorkspaceMemberRepository workspaceMemberRepository
+            WorkspaceMemberRepository workspaceMemberRepository,
+            NotificationPreferenceService preferenceService,
+            NotificationEmailService emailService
     ) {
         this.notificationRepository = notificationRepository;
         this.watcherRepository = watcherRepository;
         this.issueRepository = issueRepository;
         this.userRepository = userRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
+        this.preferenceService = preferenceService;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -159,5 +165,19 @@ public class NotificationService {
         notification.setMessage(message.length() > 500 ? message.substring(0, 500) : message);
         notification.setCreatedAt(Instant.now());
         notificationRepository.save(notification);
+
+        if (preferenceService.allowsEmail(recipient, type)) {
+            emailService.send(
+                    recipient.getEmail(),
+                    recipient.getName(),
+                    actor.getName(),
+                    issue.getProject().getKey(),
+                    issue.getProject().getName(),
+                    issue.getKey(),
+                    issue.getTitle(),
+                    type,
+                    notification.getMessage()
+            );
+        }
     }
 }

@@ -187,6 +187,14 @@ export interface AuthResponse {
   data: BootstrapResponse
 }
 
+export interface NotificationPreferences {
+  emailEnabled: boolean
+  emailAssigned: boolean
+  emailMentioned: boolean
+  emailComments: boolean
+  emailStatus: boolean
+}
+
 export interface IssueDraft {
   title: string
   description: string

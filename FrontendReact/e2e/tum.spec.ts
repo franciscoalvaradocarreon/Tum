@@ -51,6 +51,25 @@ test('login y carga del espacio', async ({ page }) => {
   await expect(page.locator('.topbar')).toContainText('Atlas')
 })
 
+test('configura las preferencias de correo', async ({ page }) => {
+  await login(page)
+  await page.getByLabel('Preferencias de correo').click()
+  let modal = page.locator('.modal').last()
+  const master = modal.locator('.preference-row').filter({ hasText: 'Recibir avisos por correo' }).locator('input')
+  if (!(await master.isChecked())) await master.check()
+  const comments = modal.locator('.preference-row').filter({ hasText: 'Comentarios en tareas que sigo' }).locator('input')
+  if (!(await comments.isChecked())) await comments.check()
+  await modal.getByRole('button', { name: 'Guardar preferencias' }).click()
+  await expect(modal).toBeHidden()
+
+  await page.getByLabel('Preferencias de correo').click()
+  modal = page.locator('.modal').last()
+  await expect(
+    modal.locator('.preference-row').filter({ hasText: 'Comentarios en tareas que sigo' }).locator('input')
+  ).toBeChecked()
+  await modal.getByRole('button', { name: 'Cancelar' }).click()
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)

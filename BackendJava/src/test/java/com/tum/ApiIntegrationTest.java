@@ -487,6 +487,39 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void notificationPreferencesCanBeReadAndUpdated() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode defaults = getJson("/api/notification-preferences", token);
+        assertThat(defaults.path("emailEnabled").asBoolean()).isTrue();
+        assertThat(defaults.path("emailAssigned").asBoolean()).isTrue();
+        assertThat(defaults.path("emailMentioned").asBoolean()).isTrue();
+        assertThat(defaults.path("emailComments").asBoolean()).isFalse();
+        assertThat(defaults.path("emailStatus").asBoolean()).isFalse();
+
+        JsonNode updated = putJson("/api/notification-preferences", token, Map.of(
+                "emailEnabled", true,
+                "emailAssigned", false,
+                "emailMentioned", true,
+                "emailComments", true,
+                "emailStatus", true
+        ));
+        assertThat(updated.path("emailAssigned").asBoolean()).isFalse();
+        assertThat(updated.path("emailComments").asBoolean()).isTrue();
+
+        JsonNode reread = getJson("/api/notification-preferences", token);
+        assertThat(reread.path("emailAssigned").asBoolean()).isFalse();
+        assertThat(reread.path("emailStatus").asBoolean()).isTrue();
+
+        putJson("/api/notification-preferences", token, Map.of(
+                "emailEnabled", true,
+                "emailAssigned", true,
+                "emailMentioned", true,
+                "emailComments", false,
+                "emailStatus", false
+        ));
+    }
+
+    @Test
     void notificationsInvitationsAndEmailAreCovered() throws Exception {
         String luciaToken = login("lucia@estudionorte.mx", "tum2026");
         String anaToken = login("ana@estudionorte.mx", "tum2026");

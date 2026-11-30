@@ -1,4 +1,4 @@
-import { Archive, ChartNoAxesColumn, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Map, Moon, Plus, Sun } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, Sun } from 'lucide-react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
@@ -26,6 +26,7 @@ export function Sidebar({
   onCreateProject,
   onOpenArchived,
   onChangePassword,
+  onNotificationPreferences,
 }: {
   view: View
   onNavigate: (view: View) => void
@@ -36,6 +37,7 @@ export function Sidebar({
   onCreateProject: () => void
   onOpenArchived: () => void
   onChangePassword: () => void
+  onNotificationPreferences: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
@@ -145,6 +147,15 @@ export function Sidebar({
             <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
             <span className="user-chip__role">{currentUser?.role ?? ''}</span>
           </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onNotificationPreferences}
+            aria-label="Preferencias de correo"
+            title="Preferencias de correo"
+          >
+            <Mail size={15} strokeWidth={1.8} />
+          </button>
           <button
             type="button"
             className="icon-btn"

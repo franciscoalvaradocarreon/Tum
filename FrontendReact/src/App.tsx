@@ -19,6 +19,7 @@ import { WorkflowModal } from './components/WorkflowModal'
 import { TransitionsModal } from './components/TransitionsModal'
 import { IssueTypesModal } from './components/IssueTypesModal'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
+import { NotificationPreferencesModal } from './components/NotificationPreferencesModal'
 import { AuthScreen, LoadingScreen } from './components/AuthScreen'
 import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
 import { ToastProvider } from './components/ui'
@@ -114,6 +115,7 @@ function Shell() {
   const [membersOpen, setMembersOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [projectModal, setProjectModal] = useState<
     'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | null
   >(null)
@@ -158,6 +160,7 @@ function Shell() {
         onCreateProject={() => setProjectModal('create')}
         onOpenArchived={() => setProjectModal('archived')}
         onChangePassword={() => setPasswordOpen(true)}
+        onNotificationPreferences={() => setPreferencesOpen(true)}
       />
       {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
@@ -247,6 +250,7 @@ function Shell() {
       )}
 
       {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
+      {preferencesOpen && <NotificationPreferencesModal onClose={() => setPreferencesOpen(false)} />}
 
       {projectModal === 'create' && <ProjectModal onClose={() => setProjectModal(null)} />}
       {projectModal === 'edit' && (
