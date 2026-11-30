@@ -27,7 +27,8 @@ cuando empiece el 1 de diciembre.
   login, tarea, tablero, invitación/aceptación, notificación y recuperación.
 - **29 nov 2026:** TUM-6 *Configurar alertas externas de monitoreo* completada. El monitor
   envía correo al administrador al primer fallo, a la recuperación, al reinicio automático
-  y si el disco supera el 85 %.
+  y si el disco supera el 85 %. Además, GitHub comprueba el health público cada 15 minutos
+  desde fuera del servidor.
 - Sprint 1: **3 de 8 tareas completadas**, 10 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
 

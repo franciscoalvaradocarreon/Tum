@@ -152,6 +152,7 @@ Cron instalado en el servidor:
 - Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`.
 - El monitor reinicia Tum tras 3 fallos consecutivos.
 - El monitor envía correo al administrador al primer fallo, al recuperarse, al reiniciar y si el disco supera el 85 %.
+- **Uptime Tum** en GitHub comprueba cada 15 minutos el health público desde fuera del servidor; si falla, GitHub notifica al propietario del repositorio.
 - El contenedor tiene healthcheck contra `/api/health`.
 
 ## Restaurar desde el bucket

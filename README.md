@@ -397,7 +397,7 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - Rate limiting por IP y ruta en login, recuperación e invitaciones; bloqueo de 15 minutos tras 5 intentos fallidos.
 - Respaldos diarios de TUM: 14 días en el servidor y 30 días en el bucket OCI `sirve-sih-respaldos/tum/base`.
 - Prueba semanal de restauración y guardia diaria que verifica también la copia del bucket.
-- Healthcheck del contenedor, vigilancia cada 5 minutos con alerta por correo y reinicio automático tras 3 fallos consecutivos.
+- Healthcheck del contenedor, vigilancia cada 5 minutos con alerta por correo, reinicio automático tras 3 fallos y comprobación externa desde GitHub cada 15 minutos.
 - El `JWT_SECRET`, la contraseña de la base y la contraseña de demostración deben cambiarse antes de exponer la aplicación.
 - El SMTP es el mismo del SIH; invitaciones y recuperación envían correo real. La API no devuelve el enlace de desarrollo.
 - El registro público está cerrado; las altas nuevas entran por invitación.
