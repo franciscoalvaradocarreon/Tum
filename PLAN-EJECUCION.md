@@ -32,7 +32,10 @@ cuando empiece el 1 de diciembre.
 - **30 nov 2026:** TUM-10 *Definir política de contraseñas y bloqueo de cuentas* completada.
   Mínimo 10 caracteres con letra y número, bloqueo tras 5 fallos y cambio de contraseña
   desde la cuenta.
-- Sprint 1: **4 de 8 tareas completadas**, 12 de 25 puntos. Sigue en estado futuro;
+- **30 nov 2026:** TUM-28 *Cobertura de notificaciones, invitaciones y correo* completada.
+  12 pruebas backend: notificaciones (asignación, lectura, lectura masiva, watch/unwatch),
+  invitaciones (válida, token inválido, ya usada, permiso denegado) y correo con/sin SMTP.
+- Sprint 1: **5 de 8 tareas completadas**, 15 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum

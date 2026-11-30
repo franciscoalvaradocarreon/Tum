@@ -426,7 +426,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 9 pruebas de integración en H2 para autenticación, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, invitaciones y recuperación.
+- `mvn test`: 12 pruebas (10 de integración en H2 + 2 unitarias de correo) para autenticación, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, invitaciones, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

@@ -449,6 +449,102 @@ class ApiIntegrationTest {
         login(email, "cambiada2026");
     }
 
+    @Test
+    void notificationsInvitationsAndEmailAreCovered() throws Exception {
+        String luciaToken = login("lucia@estudionorte.mx", "tum2026");
+        String anaToken = login("ana@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", luciaToken);
+        JsonNode project = project(data, "ATL");
+        JsonNode ana = getJson("/api/bootstrap", anaToken).path("user");
+
+        Map<String, Object> issueBody = issueBody(project.path("id").asText(), "Cobertura de avisos", "task");
+        issueBody.put("assigneeId", ana.path("id").asText());
+        JsonNode created = postJson("/api/issues", luciaToken, issueBody, 201);
+        JsonNode issue = issue(created, created.path("issueKey").asText());
+
+        JsonNode anaData = getJson("/api/bootstrap", anaToken);
+        JsonNode notification = null;
+        for (JsonNode item : anaData.path("notifications")) {
+            if (issue.path("id").asText().equals(item.path("issueId").asText())) {
+                notification = item;
+                break;
+            }
+        }
+        assertThat(notification).isNotNull();
+        assertThat(notification.path("type").asText()).isEqualTo("assigned");
+
+        JsonNode readData = postJson(
+                "/api/notifications/" + notification.path("id").asText() + "/read",
+                anaToken,
+                null,
+                200
+        );
+        JsonNode readNotification = null;
+        for (JsonNode item : readData.path("notifications")) {
+            if (notification.path("id").asText().equals(item.path("id").asText())) {
+                readNotification = item;
+            }
+        }
+        assertThat(readNotification).isNotNull();
+        assertThat(readNotification.path("readAt").isNull()).isFalse();
+
+        JsonNode allRead = postJson("/api/notifications/read-all", anaToken, null, 200);
+        for (JsonNode item : allRead.path("notifications")) {
+            assertThat(item.path("readAt").isNull()).isFalse();
+        }
+
+        JsonNode watched = postJson(
+                "/api/issues/" + issue.path("id").asText() + "/watch",
+                luciaToken,
+                null,
+                200
+        );
+        assertThat(issue(watched, issue.path("key").asText()).path("watching").asBoolean()).isTrue();
+        JsonNode unwatched = read(mockMvc.perform(delete("/api/issues/" + issue.path("id").asText() + "/watch")
+                        .header("Authorization", bearer(luciaToken)))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(issue(unwatched, issue.path("key").asText()).path("watching").asBoolean()).isFalse();
+
+        String invitedEmail = "cobertura." + System.nanoTime() + "@estudionorte.mx";
+        JsonNode invitation = postJson(
+                "/api/projects/" + project.path("id").asText() + "/invitations",
+                luciaToken,
+                Map.of("email", invitedEmail, "role", "member"),
+                201
+        );
+        String link = invitation.path("link").asText();
+        String inviteToken = link.substring(link.indexOf("/invite/") + 8);
+
+        JsonNode preview = read(mockMvc.perform(get("/api/invitations/" + inviteToken))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(preview.path("email").asText()).isEqualTo(invitedEmail);
+
+        JsonNode accepted = read(mockMvc.perform(post("/api/invitations/" + inviteToken + "/accept")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Cobertura Invitación",
+                                "password", "invitacion2026x"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(accepted.path("data").path("projects").toString()).contains("ATL");
+
+        mockMvc.perform(get("/api/invitations/" + inviteToken))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/invitations/token-invalido"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/projects/" + project.path("id").asText() + "/invitations")
+                        .header("Authorization", bearer(anaToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "sin.permiso." + System.nanoTime() + "@estudionorte.mx",
+                                "role", "member"
+                        ))))
+                .andExpect(status().isForbidden());
+    }
+
     private JsonNode column(JsonNode project, String name) {
         for (JsonNode status : project.path("statuses")) {
             if (name.equals(status.path("name").asText())) return status;
@@ -483,7 +579,8 @@ class ApiIntegrationTest {
     }
 
     private JsonNode issue(JsonNode response, String key) {
-        for (JsonNode issue : response.path("data").path("issues")) {
+        JsonNode issues = response.has("data") ? response.path("data").path("issues") : response.path("issues");
+        for (JsonNode issue : issues) {
             if (key.equals(issue.path("key").asText())) return issue;
         }
         throw new AssertionError("No existe la incidencia " + key);
