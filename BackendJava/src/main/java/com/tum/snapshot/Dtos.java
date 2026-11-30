@@ -187,7 +187,7 @@ public final class Dtos {
     ) {
     }
 
-    public record AuthResponse(String token, BootstrapDto data) {
+    public record AuthResponse(String token, String refreshToken, BootstrapDto data) {
     }
 
     public record CreateIssueResponse(String issueKey, BootstrapDto data) {

@@ -40,6 +40,8 @@ app:
   jwt:
     secret: ${JWT_SECRET:tum-local-development-secret-change-before-production-2026}
     ttl-hours: ${JWT_TTL_HOURS:12}
+  refresh-token:
+    ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
   cors-origin: ${CORS_ORIGIN:http://127.0.0.1:5180}
   seed-demo: ${SEED_DEMO:true}
   demo-password: ${DEMO_PASSWORD:tum2026}

@@ -12,7 +12,7 @@ La aplicación está separada en dos carpetas:
 
 ## Qué incluye
 
-- Acceso con correo y contraseña y sesión con JWT. Las cuentas nuevas entran por invitación; no hay alta pública desde el login.
+- Acceso con correo y contraseña, JWT de acceso y refresh token rotativo con revocación de sesiones. Las cuentas nuevas entran por invitación; no hay alta pública desde el login.
 - Resumen del sprint: avance, puntos, trabajo personal, carga del equipo y actividad.
 - Tablero con arrastrar y soltar, filtros, alta rápida y cierre de sprint.
 - Backlog por sprint futuro y backlog general, con arrastre entre grupos e inicio de sprint.
@@ -239,7 +239,8 @@ Todas las rutas requieren `Authorization: Bearer <token>`, salvo autenticación,
 | `GET` | `/api/health` | Estado del backend |
 | `POST` | `/api/auth/register` | Crear cuenta (cerrado en el despliegue actual) |
 | `POST` | `/api/auth/login` | Iniciar sesión |
-| `POST` | `/api/auth/logout` | Cierre lógico del cliente |
+| `POST` | `/api/auth/refresh` | Rotar el refresh token |
+| `POST` | `/api/auth/logout` | Revocar la sesión y el refresh token |
 | `GET` | `/api/bootstrap` | Espacio completo: usuario, miembros, proyectos, sprints, tareas, enlaces e historial |
 | `POST` | `/api/projects` | Crear proyecto |
 | `PATCH` | `/api/projects/{id}` | Editar nombre, descripción y responsable |
@@ -307,6 +308,7 @@ El archivo [`tum.properties.example`](BackendJava/config/tum.properties.example)
 | `PORT` | `4000` |
 | `JWT_SECRET` | secreto de desarrollo (cámbialo fuera de local) |
 | `JWT_TTL_HOURS` | `12` |
+| `REFRESH_TOKEN_TTL_DAYS` | `30` |
 | `CORS_ORIGIN` | `http://127.0.0.1:5180` |
 | `SEED_DEMO` | `true` |
 | `DEMO_PASSWORD` | `tum2026` |
@@ -372,7 +374,7 @@ git push origin v0.1.6
 ## Pruebas E2E
 
 La suite de Playwright cubre login, creación de tarea, tablero, invitación y aceptación,
-notificación al responsable y recuperación de contraseña.
+notificación al responsable, renovación de sesión, recuperación y cambio de contraseña.
 
 ```powershell
 cd FrontendReact
@@ -387,7 +389,7 @@ en el workflow **E2E (Playwright)**. No se ejecuta contra producción.
 
 Esta versión es una base funcional multiusuario, no un producto listo para producción:
 
-- El JWT se guarda en `sessionStorage`; al cerrar la pestaña hay que iniciar sesión de nuevo. No hay refresh token.
+- El JWT de acceso se guarda en `sessionStorage`; el refresh token también, y se rota en cada uso. Al cerrar sesión se incrementa la versión de sesión y se revocan todos los refresh tokens del usuario.
 - El registro público está cerrado en el despliegue; las cuentas nuevas entran por invitación. En local se puede abrir con `APP_REGISTRATION_OPEN=true`.
 - Todos los miembros del espacio pueden **ver** todos los proyectos; solo los miembros del proyecto pueden editarlo. Los managers gestionan el equipo; nadie puede dejar el proyecto sin manager.
 - Las columnas se pueden mover libremente si no hay reglas; con reglas, el backend rechaza las transiciones no marcadas.
@@ -426,7 +428,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 12 pruebas (10 de integración en H2 + 2 unitarias de correo) para autenticación, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, invitaciones, recuperación y EmailService.
+- `mvn test`: 13 pruebas (11 de integración en H2 + 2 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, invitaciones, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

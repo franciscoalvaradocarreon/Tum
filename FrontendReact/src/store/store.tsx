@@ -10,7 +10,7 @@ import type {
   Status,
   WorkspaceData,
 } from '../types'
-import { ApiError, api, getToken, setToken } from '../lib/api'
+import { ApiError, api, clearSession, getToken, setSession } from '../lib/api'
 import { useToast } from '../components/ui'
 
 export type AuthAttempt = { ok: true } | { ok: false; message: string }
@@ -150,7 +150,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(PROJECT_KEY, next.currentProjectId)
     } catch {
-      // La selección de proyecto es una preferencia, no un requisito.
+      // La selecciÃ³n de proyecto es una preferencia, no un requisito.
     }
   }, [])
 
@@ -158,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (error: unknown) => {
       if (error instanceof ApiError) {
         if (error.status === 401) {
-          setToken(null)
+          clearSession()
           dataRef.current = null
           setData(null)
           return
@@ -205,7 +205,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (cancelled) return
         if (error instanceof ApiError && error.status === 401) {
-          setToken(null)
+          clearSession()
         } else {
           setBootError('No se pudo cargar el espacio de trabajo.')
         }
@@ -223,7 +223,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<AuthAttempt> => {
       try {
         const result = await api.login(email, password)
-        setToken(result.token)
+        setSession(result.token, result.refreshToken)
         commit(result.data)
         setBootError(null)
         return { ok: true }
@@ -239,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (name: string, email: string, password: string): Promise<AuthAttempt> => {
       try {
         const result = await api.register(name, email, password)
-        setToken(result.token)
+        setSession(result.token, result.refreshToken)
         commit(result.data)
         setBootError(null)
         return { ok: true }
@@ -252,7 +252,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(() => {
-    setToken(null)
+    void api.logout().catch(() => undefined)
+    clearSession()
     dataRef.current = null
     setData(null)
     setBootError(null)
@@ -685,7 +686,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .then((snapshot) => commit(snapshot))
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 401) {
-          setToken(null)
+          clearSession()
           dataRef.current = null
           setData(null)
         }
@@ -856,3 +857,4 @@ export function useWorkspace() {
   if (!store.data) throw new Error('No hay un espacio de trabajo cargado')
   return { ...store, data: store.data }
 }
+

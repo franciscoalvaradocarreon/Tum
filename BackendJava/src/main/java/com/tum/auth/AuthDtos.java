@@ -61,4 +61,10 @@ public final class AuthDtos {
             String newPassword
     ) {
     }
+
+    public record RefreshRequest(
+            @NotBlank(message = "Falta el token de sesión.")
+            String refreshToken
+    ) {
+    }
 }

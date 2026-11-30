@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api } from '../lib/api'
+import { api, setSession } from '../lib/api'
 import { Logo } from './Logo'
 
 export function InvitationScreen({ token }: { token: string }) {
@@ -28,7 +28,7 @@ export function InvitationScreen({ token }: { token: string }) {
     setError(null)
     try {
       const response = await api.acceptInvitation(token, name.trim(), password)
-      sessionStorage.setItem('tum.token', response.token)
+      setSession(response.token, response.refreshToken)
       window.location.hash = '#/'
       window.location.reload()
     } catch (error) {

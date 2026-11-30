@@ -28,11 +28,17 @@ public class JwtService {
     }
 
     public String issue(UUID userId, UUID workspaceId, String email) {
+        return issue(userId, workspaceId, email, 0);
+    }
+
+    public String issue(UUID userId, UUID workspaceId, String email, int sessionVersion) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(userId.toString())
                 .claim("workspaceId", workspaceId.toString())
                 .claim("email", email)
+                .claim("ver", sessionVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(ttl)))
                 .signWith(key)

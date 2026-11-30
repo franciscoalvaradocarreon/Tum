@@ -57,8 +57,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 User user = userRepository.findById(userId).orElse(null);
                 boolean member = workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, userId);
+                Integer tokenVersion = claims.get("ver", Integer.class);
 
-                if (user != null && member) {
+                if (user != null && member && (tokenVersion == null || tokenVersion == user.getSessionVersion())) {
                     AuthPrincipal principal = new AuthPrincipal(userId, workspaceId, user.getEmail(), user.getName());
                     var authentication = new UsernamePasswordAuthenticationToken(
                             principal,

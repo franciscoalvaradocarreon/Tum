@@ -10,6 +10,7 @@ import type {
 } from '../types'
 
 const TOKEN_KEY = 'tum.token'
+const REFRESH_KEY = 'tum.refresh'
 
 export class ApiError extends Error {
   readonly status: number
@@ -22,11 +23,14 @@ export class ApiError extends Error {
 }
 
 let token: string | null = null
+let refreshToken: string | null = null
 
 try {
   token = sessionStorage.getItem(TOKEN_KEY)
+  refreshToken = sessionStorage.getItem(REFRESH_KEY)
 } catch {
   token = null
+  refreshToken = null
 }
 
 export function getToken(): string | null {
@@ -43,14 +47,76 @@ export function setToken(value: string | null) {
   }
 }
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+export function setRefreshToken(value: string | null) {
+  refreshToken = value
+  try {
+    if (value) sessionStorage.setItem(REFRESH_KEY, value)
+    else sessionStorage.removeItem(REFRESH_KEY)
+  } catch {
+    // La sesión sigue viva en memoria aunque el navegador bloquee el almacenamiento.
+  }
+}
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export function setSession(accessToken: string, nextRefreshToken: string) {
+  setToken(accessToken)
+  setRefreshToken(nextRefreshToken)
+}
+
+export function clearSession() {
+  setToken(null)
+  setRefreshToken(null)
+}
+
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+let refreshInFlight: Promise<boolean> | null = null
+
+async function refreshSession(): Promise<boolean> {
+  if (!refreshToken) return false
+  if (refreshInFlight) return refreshInFlight
+
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+      if (!response.ok) {
+        clearSession()
+        return false
+      }
+      const result = (await response.json()) as AuthResponse
+      setSession(result.token, result.refreshToken)
+      return true
+    } catch {
+      return false
+    }
+  })().finally(() => {
+    refreshInFlight = null
+  })
+
+  return refreshInFlight
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const response = await fetch(`${API_BASE}/api${path}`, { ...init, headers })
+
+  if (
+    response.status === 401 &&
+    !retried &&
+    refreshToken &&
+    path !== '/auth/login' &&
+    path !== '/auth/register' &&
+    path !== '/auth/forgot-password' &&
+    path !== '/auth/reset-password' &&
+    path !== '/auth/refresh'
+  ) {
+    if (await refreshSession()) return request<T>(path, init, true)
+  }
 
   if (response.status === 204) return undefined as T
 
@@ -122,6 +188,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
+  },
+
+  logout() {
+    return request<void>('/auth/logout', { method: 'POST' })
   },
 
   forgotPassword(email: string) {

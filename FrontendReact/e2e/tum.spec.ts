@@ -94,6 +94,14 @@ test('asigna una tarea y el responsable recibe la notificación', async ({ page,
   await anaContext.close()
 })
 
+test('renueva la sesión con el refresh token', async ({ page }) => {
+  await login(page)
+  await page.evaluate(() => sessionStorage.setItem('tum.token', 'token-expirado'))
+  await page.reload()
+  await page.waitForSelector('.app-main')
+  await expect(page.locator('.topbar')).toContainText('Atlas')
+})
+
 test('recupera la contraseña desde el enlace de desarrollo', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
@@ -126,7 +134,6 @@ test('cambia la contraseña desde la cuenta', async ({ page }) => {
   await modal.getByLabel('Repite la nueva contraseña', { exact: true }).fill(finalPassword)
   await modal.getByRole('button', { name: 'Guardar contraseña' }).click()
   await expect(modal).toBeHidden()
-  await page.getByLabel('Cerrar sesión').click()
 
   await page.getByLabel('Correo').fill(invitedEmail)
   await page.locator('input[aria-label="Contraseña"]').fill(finalPassword)

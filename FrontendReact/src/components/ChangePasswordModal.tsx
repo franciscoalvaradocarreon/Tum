@@ -1,10 +1,12 @@
 import { KeyRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
+import { useWorkspace } from '../store/store'
 import { Modal, useToast } from './ui'
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const notify = useToast()
+  const { signOut } = useWorkspace()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -26,8 +28,8 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     setError(null)
     try {
       await api.changePassword(currentPassword, newPassword)
-      notify('Contraseña actualizada')
-      onClose()
+      notify('Contraseña actualizada. Vuelve a entrar.')
+      signOut()
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'No se pudo cambiar la contraseña.')
     } finally {

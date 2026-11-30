@@ -58,6 +58,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/", "/index.html", "/favicon.svg", "/favicon.ico", "/assets/**"
                         ).permitAll()
+                        .requestMatchers("/api/auth/logout", "/api/auth/change-password").authenticated()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/version", "/api/events", "/api/invitations/**").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -183,6 +183,7 @@ export interface BootstrapResponse {
 
 export interface AuthResponse {
   token: string
+  refreshToken: string
   data: BootstrapResponse
 }
 

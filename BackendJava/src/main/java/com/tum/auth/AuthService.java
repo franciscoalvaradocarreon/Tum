@@ -31,6 +31,7 @@ public class AuthService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
     private final SnapshotService snapshotService;
     private final boolean registrationOpen;
 
@@ -40,6 +41,7 @@ public class AuthService {
             WorkspaceMemberRepository workspaceMemberRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            RefreshTokenService refreshTokenService,
             SnapshotService snapshotService,
             @org.springframework.beans.factory.annotation.Value("${app.registration-open:true}") boolean registrationOpen
     ) {
@@ -48,6 +50,7 @@ public class AuthService {
         this.workspaceMemberRepository = workspaceMemberRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.snapshotService = snapshotService;
         this.registrationOpen = registrationOpen;
     }
@@ -89,12 +92,13 @@ public class AuthService {
         workspaceMemberRepository.save(member);
 
         AuthPrincipal principal = new AuthPrincipal(user.getId(), workspace.getId(), email, user.getName());
-        String token = jwtService.issue(user.getId(), workspace.getId(), email);
+        String token = jwtService.issue(user.getId(), workspace.getId(), email, user.getSessionVersion());
+        String refreshToken = refreshTokenService.issue(user);
         BootstrapDto data = snapshotService.bootstrap(principal);
-        return new AuthResponse(token, data);
+        return new AuthResponse(token, refreshToken, data);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(AuthDtos.LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmailIgnoreCase(email)
@@ -108,11 +112,35 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta no pertenece a un espacio de trabajo."));
 
         UUID workspaceId = membership.getWorkspace().getId();
-        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail());
+        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
+        String refreshToken = refreshTokenService.issue(user);
         BootstrapDto data = snapshotService.bootstrap(
                 new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName())
         );
-        return new AuthResponse(token, data);
+        return new AuthResponse(token, refreshToken, data);
+    }
+
+    @Transactional
+    public AuthResponse refresh(String rawRefreshToken) {
+        RefreshTokenService.Rotated rotated = refreshTokenService.rotate(rawRefreshToken);
+        User user = rotated.user();
+        WorkspaceMember membership = workspaceMemberRepository.findFirstByUserId(user.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta no pertenece a un espacio de trabajo."));
+
+        UUID workspaceId = membership.getWorkspace().getId();
+        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
+        AuthPrincipal principal = new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName());
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        return new AuthResponse(token, rotated.token(), data);
+    }
+
+    @Transactional
+    public void logout(AuthPrincipal principal) {
+        if (principal == null) return;
+        User user = userRepository.findById(principal.userId()).orElse(null);
+        if (user == null) return;
+        user.setSessionVersion(user.getSessionVersion() + 1);
+        refreshTokenService.revokeAll(user);
     }
 
     @Transactional
@@ -124,5 +152,7 @@ public class AuthService {
         }
         PasswordPolicy.validate(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setSessionVersion(user.getSessionVersion() + 1);
+        refreshTokenService.revokeAll(user);
     }
 }

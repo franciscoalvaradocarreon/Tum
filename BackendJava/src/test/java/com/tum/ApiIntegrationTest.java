@@ -450,6 +450,43 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void refreshRotatesAndLogoutRevokesAllSessions() throws Exception {
+        JsonNode login = read(mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "lucia@estudionorte.mx",
+                                "password", "tum2026"
+                        ))))
+                .andExpect(status().isOk())
+                .andReturn());
+        String access = login.path("token").asText();
+        String refresh = login.path("refreshToken").asText();
+        assertThat(refresh).isNotBlank();
+
+        JsonNode rotated = postJson("/api/auth/refresh", null, Map.of("refreshToken", refresh), 200);
+        String newAccess = rotated.path("token").asText();
+        String newRefresh = rotated.path("refreshToken").asText();
+        assertThat(newAccess).isNotEqualTo(access);
+        assertThat(newRefresh).isNotEqualTo(refresh);
+
+        mockMvc.perform(get("/api/bootstrap").header("Authorization", bearer(newAccess)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("refreshToken", refresh))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", bearer(newAccess)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/bootstrap").header("Authorization", bearer(newAccess)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("refreshToken", newRefresh))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void notificationsInvitationsAndEmailAreCovered() throws Exception {
         String luciaToken = login("lucia@estudionorte.mx", "tum2026");
         String anaToken = login("ana@estudionorte.mx", "tum2026");

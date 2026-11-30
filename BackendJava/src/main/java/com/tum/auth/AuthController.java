@@ -68,8 +68,14 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(@AuthenticationPrincipal AuthPrincipal principal) {
+        authService.logout(principal);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody AuthDtos.RefreshRequest request) {
+        return authService.refresh(request.refreshToken());
     }
 
     @PostMapping("/forgot-password")
@@ -90,7 +96,7 @@ public class AuthController {
 
     @PostMapping("/change-password")
     public ResponseEntity<Void> changePassword(
-            @AuthenticationPrincipal com.tum.auth.AuthPrincipal principal,
+            @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody AuthDtos.ChangePasswordRequest request
     ) {
         authService.changePassword(principal, request.currentPassword(), request.newPassword());
