@@ -57,7 +57,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o IdentitiesOnly=yes \
             deploy/docker-compose.yml "$USUARIO@$HOST:/opt/tum/docker-compose.yml"
 
-          ssh_tum "mkdir -p /opt/tum/adjuntos && chown 100:101 /opt/tum/adjuntos && chmod 750 /opt/tum/adjuntos"
+          ssh_tum "mkdir -p /opt/tum/adjuntos && chmod 750 /opt/tum/adjuntos"
 
           for intento in 1 2 3; do
             if ssh_tum "cd /opt/tum && IMAGEN_APP='$IMAGEN' docker compose pull app"; then break; fi

@@ -26,7 +26,7 @@ ARG BUILD_DATE=desconocido
 
 WORKDIR /app
 
-RUN addgroup -S tum && adduser -S tum -G tum
+RUN addgroup -g 1001 -S tum && adduser -u 1001 -S -G tum tum
 RUN apk add --no-cache curl
 RUN mkdir -p /app/attachments && chown tum:tum /app/attachments
 
