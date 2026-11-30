@@ -151,6 +151,7 @@ Cron instalado en el servidor:
 - La guardia comprueba que el respaldo local exista, sea legible y **también esté en el bucket**.
 - Logs: `/opt/tum/respaldos/backup.log`, `restore-test.log` y `/opt/tum/monitor.log`.
 - El monitor reinicia Tum tras 3 fallos consecutivos.
+- El monitor envía correo al administrador al primer fallo, al recuperarse, al reiniciar y si el disco supera el 85 %.
 - El contenedor tiene healthcheck contra `/api/health`.
 
 ## Restaurar desde el bucket
