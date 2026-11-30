@@ -347,7 +347,7 @@ public class IssueService {
     }
 
     @Transactional
-    public void addComment(AuthPrincipal principal, UUID issueId, String body) {
+    public UUID addComment(AuthPrincipal principal, UUID issueId, String body) {
         Issue issue = requireIssue(principal, issueId);
         projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
         User author = currentUser(principal);
@@ -362,6 +362,7 @@ public class IssueService {
         notificationService.notifyComment(author, issue, body);
 
         issue.setUpdatedAt(now);
+        return comment.getId();
     }
 
     @Transactional

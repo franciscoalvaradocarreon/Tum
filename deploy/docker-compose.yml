@@ -12,6 +12,10 @@ services:
       - "127.0.0.1:18080:8080"
     security_opt:
       - no-new-privileges:true
+    environment:
+      ATTACHMENTS_DIR: /app/attachments
+    volumes:
+      - /opt/tum/adjuntos:/app/attachments
     tmpfs:
       - /tmp
     logging:

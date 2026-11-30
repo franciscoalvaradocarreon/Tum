@@ -195,6 +195,18 @@ export interface NotificationPreferences {
   emailStatus: boolean
 }
 
+export interface Attachment {
+  id: string
+  issueId: string
+  commentId: string | null
+  uploadedById: string
+  uploadedByName: string
+  name: string
+  contentType: string
+  size: number
+  createdAt: string
+}
+
 export interface IssueDraft {
   title: string
   description: string

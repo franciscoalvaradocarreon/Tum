@@ -3,6 +3,7 @@ package com.tum.issue;
 import com.tum.auth.AuthPrincipal;
 import com.tum.events.WorkspaceEventsService;
 import com.tum.snapshot.Dtos.BootstrapDto;
+import com.tum.snapshot.Dtos.CreateCommentResponse;
 import com.tum.snapshot.Dtos.CreateIssueResponse;
 import com.tum.snapshot.SnapshotService;
 import jakarta.validation.Valid;
@@ -86,15 +87,15 @@ public class IssueController {
     }
 
     @PostMapping("/{id}/comments")
-    public BootstrapDto comment(
+    public CreateCommentResponse comment(
             @AuthenticationPrincipal AuthPrincipal principal,
             @PathVariable UUID id,
             @Valid @RequestBody IssueDtos.CommentRequest request
     ) {
-        issueService.addComment(principal, id, request.body());
+        UUID commentId = issueService.addComment(principal, id, request.body());
         BootstrapDto data = snapshotService.bootstrap(principal);
         eventsService.publish(principal.workspaceId());
-        return data;
+        return new CreateCommentResponse(commentId, data);
     }
 
     @DeleteMapping("/{id}")

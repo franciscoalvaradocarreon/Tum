@@ -26,7 +26,7 @@ interface StoreActions {
   watchIssue: (issueId: string, watching: boolean) => Promise<boolean>
   readNotification: (id: string) => Promise<boolean>
   readAllNotifications: () => Promise<boolean>
-  addComment: (id: string, body: string) => Promise<boolean>
+  addComment: (id: string, body: string) => Promise<string | null>
   deleteIssue: (id: string) => Promise<boolean>
   createSprint: (projectId: string, activate?: boolean) => Promise<boolean>
   startSprint: (id: string) => Promise<boolean>
@@ -363,11 +363,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [run, commit])
 
   const addComment = useCallback(
-    async (id: string, body: string): Promise<boolean> => {
+    async (id: string, body: string): Promise<string | null> => {
       const result = await run(() => api.addComment(id, body))
-      if (!result) return false
-      commit(result)
-      return true
+      if (!result) return null
+      commit(result.data)
+      return result.commentId
     },
     [run, commit],
   )

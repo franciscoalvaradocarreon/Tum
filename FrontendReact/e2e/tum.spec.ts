@@ -113,6 +113,33 @@ test('asigna una tarea y el responsable recibe la notificación', async ({ page,
   await anaContext.close()
 })
 
+test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
+  const attachmentTask = `E2E adjuntos ${stamp}`
+  await login(page)
+  await createTask(page, attachmentTask)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.getByText(attachmentTask).first().click()
+  await expect(page.locator('.drawer')).toBeVisible()
+
+  const files = page.locator('input[type="file"]')
+  await files.nth(0).setInputFiles({
+    name: 'adjunto-tarea.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from([1, 2, 3, 4]),
+  })
+  await expect(page.getByText('adjunto-tarea.png')).toBeVisible()
+
+  await page.getByLabel('Comentario').fill('Comentario con archivo')
+  await files.nth(1).setInputFiles({
+    name: 'adjunto-comentario.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from([5, 6, 7]),
+  })
+  await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+  await expect(page.getByText('Comentario con archivo')).toBeVisible()
+  await expect(page.getByText('adjunto-comentario.png')).toBeVisible()
+})
+
 test('renueva la sesión con el refresh token', async ({ page }) => {
   await login(page)
   await page.evaluate(() => sessionStorage.setItem('tum.token', 'token-expirado'))

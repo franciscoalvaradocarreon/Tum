@@ -28,6 +28,7 @@ WORKDIR /app
 
 RUN addgroup -S tum && adduser -S tum -G tum
 RUN apk add --no-cache curl
+RUN mkdir -p /app/attachments && chown tum:tum /app/attachments
 
 COPY --from=backend /src/target/tum-api-0.1.0.jar app.jar
 COPY --from=frontend /src/dist/ static/

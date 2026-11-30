@@ -6,6 +6,7 @@ set -euo pipefail
 
 cd /opt/tum
 BACKUP_DIR=/opt/tum/respaldos
+ATTACH_DIR=/opt/tum/adjuntos
 OCI=/home/ubuntu/oci-venv/bin/oci
 REGION=mx-queretaro-1
 BUCKET=sirve-sih-respaldos
@@ -25,6 +26,13 @@ docker exec sih-ia-db-1 pg_restore --list /tmp/tum-backup-check.dump >/dev/null
 docker exec sih-ia-db-1 rm -f /tmp/tum-backup-check.dump
 chmod 600 "$OUT"
 
+ATTACH_OUT=""
+if [ -d "$ATTACH_DIR" ] && [ -n "$(find "$ATTACH_DIR" -type f -print -quit)" ]; then
+  ATTACH_OUT="$BACKUP_DIR/TUM-adjuntos-$STAMP.tgz"
+  tar -czf "$ATTACH_OUT" -C /opt/tum adjuntos
+  chmod 600 "$ATTACH_OUT"
+fi
+
 FALLOS=0
 if [ -x "$OCI" ]; then
   REMOTE="${PREFIX}/$(basename "$OUT")"
@@ -34,6 +42,17 @@ if [ -x "$OCI" ]; then
   else
     echo "$(date -Is) ERROR: no se pudo subir $REMOTE al bucket" >&2
     FALLOS=$((FALLOS + 1))
+  fi
+
+  if [ -n "$ATTACH_OUT" ]; then
+    ATTACH_REMOTE="${PREFIX}/$(basename "$ATTACH_OUT")"
+    if timeout 300 "$OCI" os object put --auth instance_principal --region "$REGION" \
+        --bucket-name "$BUCKET" --file "$ATTACH_OUT" --force --name "$ATTACH_REMOTE" >/dev/null 2>&1; then
+      echo "$(date -Is) adjuntos al bucket: $ATTACH_REMOTE"
+    else
+      echo "$(date -Is) ERROR: no se pudieron subir los adjuntos al bucket" >&2
+      FALLOS=$((FALLOS + 1))
+    fi
   fi
 
   LIMITE="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)"
@@ -51,6 +70,7 @@ else
 fi
 
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'TUM-*.dump' -mtime +14 -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'TUM-adjuntos-*.tgz' -mtime +14 -delete
 
-echo "$(date -Is) respaldo=$OUT bytes=$(stat -c%s "$OUT")"
+echo "$(date -Is) respaldo=$OUT bytes=$(stat -c%s "$OUT") adjuntos=${ATTACH_OUT:-sin-adjuntos}"
 exit "$FALLOS"

@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -484,6 +486,69 @@ class ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("refreshToken", newRefresh))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void attachmentsCanBeUploadedListedDownloadedAndDeleted() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        JsonNode project = project(data, "ATL");
+        JsonNode created = postJson(
+                "/api/issues",
+                token,
+                issueBody(project.path("id").asText(), "Adjuntos de prueba", "task"),
+                201
+        );
+        String issueId = created.path("data").path("issues").findValues("id").get(0).asText();
+        String issueKey = created.path("issueKey").asText();
+        for (JsonNode issue : created.path("data").path("issues")) {
+            if (issueKey.equals(issue.path("key").asText())) {
+                issueId = issue.path("id").asText();
+            }
+        }
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "nota.png", "image/png", new byte[] {1, 2, 3, 4}
+        );
+        JsonNode uploaded = read(mockMvc.perform(multipart("/api/issues/" + issueId + "/attachments")
+                        .file(file)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isCreated())
+                .andReturn());
+        String attachmentId = uploaded.path("id").asText();
+        assertThat(uploaded.path("name").asText()).isEqualTo("nota.png");
+        assertThat(uploaded.path("commentId").isNull()).isTrue();
+
+        JsonNode comment = postJson(
+                "/api/issues/" + issueId + "/comments",
+                token,
+                Map.of("body", "Comentario con adjunto"),
+                200
+        );
+        String commentId = comment.path("commentId").asText();
+        MockMultipartFile commentFile = new MockMultipartFile(
+                "file", "comentario.png", "image/png", new byte[] {5, 6, 7}
+        );
+        JsonNode commentAttachment = read(mockMvc.perform(multipart("/api/issues/" + issueId + "/attachments")
+                        .file(commentFile)
+                        .param("commentId", commentId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isCreated())
+                .andReturn());
+        assertThat(commentAttachment.path("commentId").asText()).isEqualTo(commentId);
+
+        JsonNode list = getJson("/api/issues/" + issueId + "/attachments", token);
+        assertThat(list.size()).isEqualTo(2);
+
+        mockMvc.perform(get("/api/attachments/" + attachmentId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray())
+                        .containsExactly(1, 2, 3, 4));
+
+        mockMvc.perform(delete("/api/attachments/" + attachmentId).header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/attachments/" + attachmentId).header("Authorization", bearer(token)))
+                .andExpect(status().isNotFound());
     }
 
     @Test

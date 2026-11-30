@@ -6,6 +6,7 @@ FrontendReact/.vite-temp/
 FrontendReact/test-results/
 FrontendReact/playwright-report/
 BackendJava/target/
+BackendJava/adjuntos/
 BackendJava/nbproject/private/
 BackendJava/build/
 BackendJava/config/*.properties

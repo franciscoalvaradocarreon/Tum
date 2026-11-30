@@ -1,4 +1,5 @@
 import type {
+  Attachment,
   AuthResponse,
   BootstrapResponse,
   IssueDraft,
@@ -101,7 +102,7 @@ async function refreshSession(): Promise<boolean> {
 
 async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body) headers.set('Content-Type', 'application/json')
+  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   const response = await fetch(`${API_BASE}/api${path}`, { ...init, headers })
@@ -318,10 +319,42 @@ export const api = {
   },
 
   addComment(id: string, body: string) {
-    return request<BootstrapResponse>(`/issues/${id}/comments`, {
+    return request<{ commentId: string; data: BootstrapResponse }>(`/issues/${id}/comments`, {
       method: 'POST',
       body: JSON.stringify({ body }),
     })
+  },
+
+  issueAttachments(issueId: string) {
+    return request<Attachment[]>(`/issues/${issueId}/attachments`)
+  },
+
+  uploadAttachment(issueId: string, file: File, commentId?: string) {
+    const form = new FormData()
+    form.append('file', file)
+    const query = commentId ? `?commentId=${encodeURIComponent(commentId)}` : ''
+    return request<Attachment>(`/issues/${issueId}/attachments${query}`, {
+      method: 'POST',
+      body: form,
+    })
+  },
+
+  deleteAttachment(id: string) {
+    return request<void>(`/attachments/${id}`, { method: 'DELETE' })
+  },
+
+  async downloadAttachment(id: string, name: string) {
+    const headers = new Headers()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    const response = await fetch(`${API_BASE}/api/attachments/${id}`, { headers })
+    if (!response.ok) throw new ApiError('No se pudo descargar el archivo.', response.status)
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = name
+    anchor.click()
+    URL.revokeObjectURL(url)
   },
 
   deleteIssue(id: string) {

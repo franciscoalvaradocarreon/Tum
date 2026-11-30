@@ -16,6 +16,8 @@ spring:
 app:
   seed-demo: true
   demo-password: tum2026
+  attachments:
+    dir: target/test-adjuntos
   rate-limit:
     enabled: false
   jwt:

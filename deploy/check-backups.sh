@@ -10,6 +10,7 @@ REGION=mx-queretaro-1
 BUCKET=sirve-sih-respaldos
 PREFIX=tum/base
 LATEST="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'TUM-*.dump' | sort | tail -1)"
+LATEST_ATTACH="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'TUM-adjuntos-*.tgz' | sort | tail -1)"
 
 if [ -z "$LATEST" ]; then
   echo "No hay respaldos en $BACKUP_DIR" >&2
@@ -45,4 +46,23 @@ if ! timeout 60 "$OCI" os object head --auth instance_principal --region "$REGIO
 fi
 
 echo "OK respaldo=$LATEST edad=${AGE_HOURS}h bytes=$SIZE bucket=$REMOTE"
+
+if [ -d /opt/tum/adjuntos ] && [ -n "$(find /opt/tum/adjuntos -type f -print -quit)" ]; then
+  if [ -z "$LATEST_ATTACH" ]; then
+    echo "Hay adjuntos pero no existe un respaldo de adjuntos" >&2
+    exit 1
+  fi
+  ATTACH_AGE=$(( ( $(date +%s) - $(stat -c %Y "$LATEST_ATTACH") ) / 3600 ))
+  if [ "$ATTACH_AGE" -gt "$MAX_HORAS" ]; then
+    echo "El respaldo de adjuntos tiene $ATTACH_AGE h (mÃ¡ximo $MAX_HORAS h): $LATEST_ATTACH" >&2
+    exit 1
+  fi
+  ATTACH_REMOTE="$PREFIX/$(basename "$LATEST_ATTACH")"
+  if ! timeout 60 "$OCI" os object head --auth instance_principal --region "$REGION" \
+        --bucket-name "$BUCKET" --name "$ATTACH_REMOTE" >/dev/null 2>&1; then
+    echo "El respaldo de adjuntos no estÃ¡ en el bucket: $ATTACH_REMOTE" >&2
+    exit 1
+  fi
+  echo "OK adjuntos=$LATEST_ATTACH edad=${ATTACH_AGE}h bucket=$ATTACH_REMOTE"
+fi
 

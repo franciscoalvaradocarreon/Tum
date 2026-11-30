@@ -99,6 +99,8 @@ El espacio `estudio-norte` y el administrador se crean una sola vez; las credenc
 Tum usa el mismo SMTP que el SIH. La configuración se copia desde `/opt/sih/.env` con
 `copy-mail-config.sh` y no se imprime en pantalla. Las notificaciones de asignación,
 mención, comentario y cambio de estado se envían según las preferencias de cada usuario.
+Los adjuntos se guardan en `/opt/tum/adjuntos` (montado en `/app/attachments`) y se incluyen
+en el respaldo diario como `TUM-adjuntos-*.tgz`.
 
 El correo real está activo: invitaciones y recuperación de contraseña envían un mensaje.
 La API no devuelve enlaces de desarrollo (`APP_MAIL_EXPOSE_LINKS=false`).

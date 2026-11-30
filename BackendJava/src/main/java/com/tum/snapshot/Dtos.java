@@ -192,4 +192,7 @@ public final class Dtos {
 
     public record CreateIssueResponse(String issueKey, BootstrapDto data) {
     }
+
+    public record CreateCommentResponse(UUID commentId, BootstrapDto data) {
+    }
 }

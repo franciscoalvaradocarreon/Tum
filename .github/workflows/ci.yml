@@ -125,7 +125,7 @@ jobs:
       - name: Verificar tablas y columnas clave
         run: |
           set -e
-          for t in users workspaces workspace_members projects sprints issues comments labels issue_labels issue_links issue_history project_members project_statuses project_status_transitions project_versions project_components project_issue_types issue_watchers notifications workspace_invitations password_reset_tokens refresh_tokens notification_preferences; do
+          for t in users workspaces workspace_members projects sprints issues comments labels issue_labels issue_links issue_history project_members project_statuses project_status_transitions project_versions project_components project_issue_types issue_watchers notifications workspace_invitations password_reset_tokens refresh_tokens notification_preferences attachments; do
             EXISTS="$(psql -h localhost -U postgres -d TUM -tAc "select to_regclass('tum.$t') is not null")"
             if [ "$EXISTS" != "t" ]; then
               echo "::error::Falta la tabla tum.$t"

@@ -1,10 +1,11 @@
-import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
+import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
+import type { Attachment, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canEditProject, epics, memberById, projectSprints } from '../lib/selectors'
 import { formatDay, formatRelative } from '../lib/date'
+import { api } from '../lib/api'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, TypeIcon, useToast } from './ui'
 
 const POINT_STEPS = [1, 2, 3, 5, 8, 13]
@@ -59,6 +60,11 @@ export function IssueDrawer({
   const [titleDraft, setTitleDraft] = useState(issue.title)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [comment, setComment] = useState('')
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [uploading, setUploading] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const issueFileInput = useRef<HTMLInputElement>(null)
+  const commentFileInput = useRef<HTMLInputElement>(null)
   const [addingLabel, setAddingLabel] = useState(false)
   const [labelDraft, setLabelDraft] = useState('')
   const [linkType, setLinkType] = useState<IssueLinkType>('relates')
@@ -140,9 +146,75 @@ export function IssueDrawer({
       icon: <StatusDot status={status.legacyStatus} />,
     }))
 
+  useEffect(() => {
+    let active = true
+    api.issueAttachments(issue.id)
+      .then((items) => {
+        if (active) setAttachments(items)
+      })
+      .catch(() => {
+        if (active) setAttachments([])
+      })
+    return () => {
+      active = false
+    }
+  }, [issue.id])
+
+  async function refreshAttachments() {
+    try {
+      setAttachments(await api.issueAttachments(issue.id))
+    } catch {
+      // La lista se mantiene si falla una recarga.
+    }
+  }
+
+  async function uploadFiles(files: File[], commentId?: string) {
+    if (!files.length) return
+    setUploading(true)
+    try {
+      for (const file of files) await api.uploadAttachment(issue.id, file, commentId)
+      await refreshAttachments()
+      notify(files.length === 1 ? 'Archivo adjuntado' : 'Archivos adjuntados')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo adjuntar el archivo.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function removeAttachment(attachment: Attachment) {
+    try {
+      await api.deleteAttachment(attachment.id)
+      setAttachments((current) => current.filter((item) => item.id !== attachment.id))
+      notify('Adjunto eliminado')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo eliminar el adjunto.')
+    }
+  }
+
+  async function downloadAttachment(attachment: Attachment) {
+    try {
+      await api.downloadAttachment(attachment.id, attachment.name)
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo descargar el archivo.')
+    }
+  }
+
+  function formatSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
   async function submitComment() {
-    if (!comment.trim()) return
-    if (await actions.addComment(issue.id, comment)) setComment('')
+    if (!comment.trim() || uploading) return
+    const commentId = await actions.addComment(issue.id, comment)
+    if (!commentId) return
+    if (pendingFiles.length) {
+      await uploadFiles(pendingFiles, commentId)
+      setPendingFiles([])
+    }
+    setComment('')
   }
 
   async function submitLabel() {
@@ -362,6 +434,61 @@ export function IssueDrawer({
               )}
             </section>
 
+            <section className="drawer__section">
+              <div className="drawer__section-head">
+                <h3>Adjuntos <span className="count">{attachments.filter((item) => !item.commentId).length}</span></h3>
+                {!readOnly && (
+                  <>
+                    <input
+                      ref={issueFileInput}
+                      type="file"
+                      className="visually-hidden"
+                      multiple
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? [])
+                        event.target.value = ''
+                        void uploadFiles(files)
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn--quiet btn--sm"
+                      disabled={uploading}
+                      onClick={() => issueFileInput.current?.click()}
+                    >
+                      <Paperclip size={13} strokeWidth={2} aria-hidden="true" />
+                      {uploading ? 'Subiendo…' : 'Adjuntar'}
+                    </button>
+                  </>
+                )}
+              </div>
+              {attachments.filter((item) => !item.commentId).length > 0 ? (
+                <div className="attachment-list">
+                  {attachments.filter((item) => !item.commentId).map((attachment) => (
+                    <div className="attachment-row" key={attachment.id}>
+                      <Paperclip size={14} strokeWidth={1.8} aria-hidden="true" />
+                      <button type="button" className="attachment-row__name" onClick={() => void downloadAttachment(attachment)}>
+                        {attachment.name}
+                      </button>
+                      <span className="attachment-row__size">{formatSize(attachment.size)}</span>
+                      {!readOnly && attachment.uploadedById === data.currentUserId && (
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn--sm"
+                          aria-label={`Eliminar ${attachment.name}`}
+                          onClick={() => void removeAttachment(attachment)}
+                        >
+                          <Trash2 size={13} strokeWidth={1.8} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="comment-empty">Sin adjuntos. Puedes subir imágenes, PDF, texto u hojas de cálculo.</p>
+              )}
+            </section>
+
             {issue.type === 'subtask' ? (
               <section className="drawer__section">
                 <div className="drawer__section-head">
@@ -452,6 +579,29 @@ export function IssueDrawer({
                           <span className="comment__time">{formatRelative(item.createdAt)}</span>
                         </div>
                         <p className="comment__text">{item.body}</p>
+                        {attachments.filter((attachment) => attachment.commentId === item.id).length > 0 && (
+                          <div className="comment__attachments">
+                            {attachments.filter((attachment) => attachment.commentId === item.id).map((attachment) => (
+                              <div className="attachment-row attachment-row--compact" key={attachment.id}>
+                                <Paperclip size={13} strokeWidth={1.8} aria-hidden="true" />
+                                <button type="button" className="attachment-row__name" onClick={() => void downloadAttachment(attachment)}>
+                                  {attachment.name}
+                                </button>
+                                <span className="attachment-row__size">{formatSize(attachment.size)}</span>
+                                {!readOnly && attachment.uploadedById === data.currentUserId && (
+                                  <button
+                                    type="button"
+                                    className="icon-btn icon-btn--sm"
+                                    aria-label={`Eliminar ${attachment.name}`}
+                                    onClick={() => void removeAttachment(attachment)}
+                                  >
+                                    <Trash2 size={13} strokeWidth={1.8} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )
@@ -486,10 +636,47 @@ export function IssueDrawer({
                     />
                     <div className="composer__actions">
                       <span className="composer__hint">Ctrl Enter para enviar</span>
-                      <button type="submit" className="btn btn--primary btn--sm" disabled={!comment.trim()}>
-                        Comentar
+                      <input
+                        ref={commentFileInput}
+                        type="file"
+                        className="visually-hidden"
+                        multiple
+                        onChange={(event) => {
+                          const files = Array.from(event.target.files ?? [])
+                          event.target.value = ''
+                          setPendingFiles((current) => [...current, ...files])
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn--quiet btn--sm"
+                        onClick={() => commentFileInput.current?.click()}
+                        disabled={uploading}
+                      >
+                        <Paperclip size={13} strokeWidth={2} aria-hidden="true" />
+                        Adjuntar
+                      </button>
+                      <button type="submit" className="btn btn--primary btn--sm" disabled={!comment.trim() || uploading}>
+                        {uploading ? 'Subiendo…' : 'Comentar'}
                       </button>
                     </div>
+                    {pendingFiles.length > 0 && (
+                      <div className="composer__files">
+                        {pendingFiles.map((file, index) => (
+                          <span className="composer__file" key={`${file.name}-${index}`}>
+                            <Paperclip size={12} strokeWidth={1.8} aria-hidden="true" />
+                            {file.name}
+                            <button
+                              type="button"
+                              aria-label={`Quitar ${file.name}`}
+                              onClick={() => setPendingFiles((current) => current.filter((_, position) => position !== index))}
+                            >
+                              <X size={12} strokeWidth={2} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </form>
               )}
