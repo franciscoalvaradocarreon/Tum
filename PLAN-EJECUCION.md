@@ -40,7 +40,12 @@ cuando empiece el 1 de diciembre.
 - **30 nov 2026:** TUM-5 *Implementar refresh token y revocación de sesiones* completada.
   Access JWT con versión de sesión, refresh token de 30 días rotativo y con hash, refresh
   automático en el frontend, logout y cambio de contraseña con revocación total; migración V9.
-- Sprint 1: **6 de 8 tareas completadas**, 20 de 25 puntos. Sigue en estado futuro;
+- **30 nov 2026:** TUM-9 *Revisar y resolver las actualizaciones de Dependabot* completada.
+  8 PR fusionados con CI verde (lucide, jjwt, checkout, setup-node, upload/download-artifact,
+  build-push, login-action y grupo de actions setup-java/buildx/metadata). Se difirieron
+  Spring Boot 4, temurin 25, node 26 y maven 26; Dependabot agrupa acciones/imágenes e ignora
+  esos majors.
+- Sprint 1: **7 de 8 tareas completadas**, 22 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
