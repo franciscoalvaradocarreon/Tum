@@ -58,7 +58,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: FrontendReact/dist
@@ -93,7 +93,7 @@ jobs:
           fi
       - name: Empaquetar
         run: mvn -B package -DskipTests
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tum-jar
           path: BackendJava/target/tum-api-0.1.0.jar
