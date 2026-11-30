@@ -19,6 +19,9 @@ updates:
         patterns:
           - "org.junit*"
           - "org.mockito*"
+    ignore:
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /FrontendReact
@@ -51,6 +54,10 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: "chore(ci)"
+    groups:
+      acciones:
+        patterns:
+          - "*"
 
   - package-ecosystem: docker
     directory: /
@@ -62,3 +69,14 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: "chore(docker)"
+    groups:
+      imagenes:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
