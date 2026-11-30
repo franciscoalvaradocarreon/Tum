@@ -45,8 +45,12 @@ cuando empiece el 1 de diciembre.
   build-push, login-action y grupo de actions setup-java/buildx/metadata). Se difirieron
   Spring Boot 4, temurin 25, node 26 y maven 26; Dependabot agrupa acciones/imágenes e ignora
   esos majors.
+- **30 nov 2026:** TUM-11 *Enviar notificaciones por correo y preferencias* completada.
+  Correo asíncrono para asignaciones, menciones, comentarios y cambios de estado, con
+  preferencias por usuario (interruptor general y cuatro tipos) y migración V10.
 - Sprint 1: **7 de 8 tareas completadas**, 22 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
+- Sprint 2: **1 de 6 tareas completadas**, 5 de 23 puntos. Se inicia el 15 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
 
