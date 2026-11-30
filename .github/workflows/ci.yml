@@ -118,14 +118,14 @@ jobs:
         run: |
           set -e
           psql -h localhost -U postgres -d TUM -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA tum;'
-          for f in BackendJava/src/main/resources/db/migration/V*.sql; do
+          for f in $(printf '%s\n' BackendJava/src/main/resources/db/migration/V*.sql | sort -V); do
             echo "Aplicando $f"
             PGOPTIONS='-c search_path=tum' psql -h localhost -U postgres -d TUM -v ON_ERROR_STOP=1 -q -f "$f"
           done
       - name: Verificar tablas y columnas clave
         run: |
           set -e
-          for t in users workspaces workspace_members projects sprints issues comments labels issue_labels issue_links issue_history project_members project_statuses project_status_transitions project_versions project_components project_issue_types issue_watchers notifications workspace_invitations password_reset_tokens; do
+          for t in users workspaces workspace_members projects sprints issues comments labels issue_labels issue_links issue_history project_members project_statuses project_status_transitions project_versions project_components project_issue_types issue_watchers notifications workspace_invitations password_reset_tokens refresh_tokens notification_preferences; do
             EXISTS="$(psql -h localhost -U postgres -d TUM -tAc "select to_regclass('tum.$t') is not null")"
             if [ "$EXISTS" != "t" ]; then
               echo "::error::Falta la tabla tum.$t"
