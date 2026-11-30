@@ -23,8 +23,9 @@ cuando empiece el 1 de diciembre.
   Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
   `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
   base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
-- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 6/6 pruebas en local:
-  login, tarea, tablero, invitación/aceptación, notificación, recuperación y cambio de contraseña.
+- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 7/7 pruebas en local:
+  login, tarea, tablero, invitación/aceptación, notificación, renovación de sesión,
+  recuperación y cambio de contraseña.
 - **29 nov 2026:** TUM-6 *Configurar alertas externas de monitoreo* completada. El monitor
   envía correo al administrador al primer fallo, a la recuperación, al reinicio automático
   y si el disco supera el 85 %. Además, GitHub comprueba el health público cada 15 minutos
@@ -33,9 +34,13 @@ cuando empiece el 1 de diciembre.
   Mínimo 10 caracteres con letra y número, bloqueo tras 5 fallos y cambio de contraseña
   desde la cuenta.
 - **30 nov 2026:** TUM-28 *Cobertura de notificaciones, invitaciones y correo* completada.
-  12 pruebas backend: notificaciones (asignación, lectura, lectura masiva, watch/unwatch),
-  invitaciones (válida, token inválido, ya usada, permiso denegado) y correo con/sin SMTP.
-- Sprint 1: **5 de 8 tareas completadas**, 15 de 25 puntos. Sigue en estado futuro;
+  13 pruebas backend: notificaciones (asignación, lectura, lectura masiva, watch/unwatch),
+  invitaciones (válida, token inválido, ya usada, permiso denegado), correo con/sin SMTP
+  y refresh/revocación de sesiones.
+- **30 nov 2026:** TUM-5 *Implementar refresh token y revocación de sesiones* completada.
+  Access JWT con versión de sesión, refresh token de 30 días rotativo y con hash, refresh
+  automático en el frontend, logout y cambio de contraseña con revocación total; migración V9.
+- Sprint 1: **6 de 8 tareas completadas**, 20 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
