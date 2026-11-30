@@ -63,9 +63,7 @@ public class PasswordResetService {
 
     @Transactional
     public void reset(String rawToken, String newPassword) {
-        if (newPassword == null || newPassword.length() < 8) {
-            throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 8 caracteres.");
-        }
+        com.tum.auth.PasswordPolicy.validate(newPassword);
         PasswordResetToken token = tokenRepository.findByTokenHash(SecureTokens.hash(rawToken))
                 .orElseThrow(() -> new ApiException(org.springframework.http.HttpStatus.NOT_FOUND, "El enlace no es válido."));
         if (token.getUsedAt() != null) {

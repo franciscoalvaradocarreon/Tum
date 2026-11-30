@@ -177,6 +177,8 @@ Después se copia a un servidor nuevo y se restaura en una base temporal con
 - Invitaciones: 10 por minuto.
 - Tras 5 intentos fallidos, el correo/IP queda bloqueado 15 minutos.
 - El registro público está cerrado.
+- Las contraseñas nuevas requieren 10 caracteres, letra y número.
+- El cambio de contraseña está en el botón de llave del pie de la barra lateral.
 
 El correo del administrador se cambia con el script del repositorio:
 

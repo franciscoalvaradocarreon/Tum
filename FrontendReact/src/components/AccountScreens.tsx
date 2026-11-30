@@ -70,7 +70,7 @@ export function InvitationScreen({ token }: { token: string }) {
                     type="password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Al menos 8 si eres nuevo"
+                    placeholder="Al menos 10 si eres nuevo"
                     minLength={1}
                     required
                   />
@@ -101,7 +101,7 @@ export function ResetPasswordScreen({ token }: { token: string }) {
     event.preventDefault()
     if (busy) return
     if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.')
+      setError('La contraseña debe tener al menos 10 caracteres.')
       return
     }
     if (password !== confirm) {
@@ -138,11 +138,11 @@ export function ResetPasswordScreen({ token }: { token: string }) {
             <form className="auth__form" onSubmit={(event) => void submit(event)}>
               <label className="form-field">
                 <span className="field__label">Contraseña</span>
-                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} aria-label="Nueva contraseña" />
+                <input className="input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} aria-label="Nueva contraseña" />
               </label>
               <label className="form-field">
                 <span className="field__label">Repite la contraseña</span>
-                <input className="input" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required minLength={8} aria-label="Repetir contraseña" />
+                <input className="input" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required minLength={10} aria-label="Repetir contraseña" />
               </label>
               {error && <div className="form-alert form-alert--danger">{error}</div>}
               <button type="submit" className="btn btn--primary auth__submit" disabled={busy}>

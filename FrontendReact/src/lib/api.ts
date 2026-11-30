@@ -138,6 +138,13 @@ export const api = {
     })
   },
 
+  changePassword(currentPassword: string, newPassword: string) {
+    return request<void>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    })
+  },
+
   invitationPreview(token: string) {
     return request<{
       email: string

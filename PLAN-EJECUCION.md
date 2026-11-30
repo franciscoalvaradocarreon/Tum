@@ -23,13 +23,16 @@ cuando empiece el 1 de diciembre.
   Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
   `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
   base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
-- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 5/5 pruebas en local:
-  login, tarea, tablero, invitación/aceptación, notificación y recuperación.
+- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 6/6 pruebas en local:
+  login, tarea, tablero, invitación/aceptación, notificación, recuperación y cambio de contraseña.
 - **29 nov 2026:** TUM-6 *Configurar alertas externas de monitoreo* completada. El monitor
   envía correo al administrador al primer fallo, a la recuperación, al reinicio automático
   y si el disco supera el 85 %. Además, GitHub comprueba el health público cada 15 minutos
   desde fuera del servidor.
-- Sprint 1: **3 de 8 tareas completadas**, 10 de 25 puntos. Sigue en estado futuro;
+- **30 nov 2026:** TUM-10 *Definir política de contraseñas y bloqueo de cuentas* completada.
+  Mínimo 10 caracteres con letra y número, bloqueo tras 5 fallos y cambio de contraseña
+  desde la cuenta.
+- Sprint 1: **4 de 8 tareas completadas**, 12 de 25 puntos. Sigue en estado futuro;
   se inicia el 1 de diciembre.
 
 ## Sprint 1 — Endurecer Tum

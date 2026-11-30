@@ -426,7 +426,7 @@ class ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "name", "Nueva Persona",
-                                "password", "nueva2026"
+                                "password", "nueva2026x"
                         ))))
                 .andExpect(status().isOk())
                 .andReturn());

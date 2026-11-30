@@ -60,6 +60,7 @@ public class AuthService {
                     "El registro está cerrado. Pide una invitación al equipo."
             );
         }
+        PasswordPolicy.validate(request.password());
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Ya existe una cuenta con ese correo.");
@@ -112,5 +113,16 @@ public class AuthService {
                 new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName())
         );
         return new AuthResponse(token, data);
+    }
+
+    @Transactional
+    public void changePassword(AuthPrincipal principal, String currentPassword, String newPassword) {
+        User user = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "La contraseña actual no es correcta.");
+        }
+        PasswordPolicy.validate(newPassword);
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
     }
 }

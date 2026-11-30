@@ -395,6 +395,7 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - Las versiones agrupan tareas para el roadmap; una tarea puede quedar sin versión.
 - Los tickets SSE son de un uso y duran 60 segundos; viajan por la URL porque `EventSource` no envía cabeceras. En producción conviene HTTPS y, si hay varias instancias, un bus compartido.
 - Rate limiting por IP y ruta en login, recuperación e invitaciones; bloqueo de 15 minutos tras 5 intentos fallidos.
+- Las contraseñas nuevas requieren al menos 10 caracteres, una letra y un número; el cambio se hace desde el botón de llave del pie de la barra lateral.
 - Respaldos diarios de TUM: 14 días en el servidor y 30 días en el bucket OCI `sirve-sih-respaldos/tum/base`.
 - Prueba semanal de restauración y guardia diaria que verifica también la copia del bucket.
 - Healthcheck del contenedor, vigilancia cada 5 minutos con alerta por correo, reinicio automático tras 3 fallos y comprobación externa desde GitHub cada 15 minutos.

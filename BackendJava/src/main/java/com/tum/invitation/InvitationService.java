@@ -127,9 +127,10 @@ public class InvitationService {
             if (name == null || name.isBlank()) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Escribe tu nombre.");
             }
-            if (password == null || password.length() < 8) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 8 caracteres.");
+            if (password == null || password.length() < 10) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 10 caracteres.");
             }
+            com.tum.auth.PasswordPolicy.validate(password);
             user = new User();
             user.setName(name.trim());
             user.setEmail(email);

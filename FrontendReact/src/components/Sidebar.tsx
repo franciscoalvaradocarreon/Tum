@@ -1,4 +1,4 @@
-import { Archive, ChartNoAxesColumn, Columns3, LayoutGrid, ListTodo, LogOut, Map, Moon, Plus, Sun } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Map, Moon, Plus, Sun } from 'lucide-react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
@@ -25,6 +25,7 @@ export function Sidebar({
   onClose,
   onCreateProject,
   onOpenArchived,
+  onChangePassword,
 }: {
   view: View
   onNavigate: (view: View) => void
@@ -34,6 +35,7 @@ export function Sidebar({
   onClose: () => void
   onCreateProject: () => void
   onOpenArchived: () => void
+  onChangePassword: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
@@ -143,6 +145,15 @@ export function Sidebar({
             <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
             <span className="user-chip__role">{currentUser?.role ?? ''}</span>
           </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onChangePassword}
+            aria-label="Cambiar contraseña"
+            title="Cambiar contraseña"
+          >
+            <KeyRound size={15} strokeWidth={1.8} />
+          </button>
           <button
             type="button"
             className="icon-btn"

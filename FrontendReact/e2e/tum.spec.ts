@@ -11,7 +11,7 @@ const ANA = {
 }
 const stamp = Date.now()
 const invitedEmail = `e2e-${stamp}@example.com`
-const invitedPassword = 'e2e2026x'
+const invitedPassword = 'e2e2026xxx'
 const newPassword = 'e2e2026-nueva'
 const taskTitle = `E2E tablero ${stamp}`
 const assignedTitle = `E2E notificación ${stamp}`
@@ -114,4 +114,22 @@ test('recupera la contraseña desde el enlace de desarrollo', async ({ page }) =
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.waitForSelector('.app-main')
   await expect(page.locator('.topbar')).toContainText('Atlas')
+})
+
+test('cambia la contraseña desde la cuenta', async ({ page }) => {
+  const finalPassword = 'e2e2026-final'
+  await login(page, invitedEmail, newPassword)
+  await page.getByLabel('Cambiar contraseña').click()
+  const modal = page.locator('.modal').last()
+  await modal.getByLabel('Contraseña actual').fill(newPassword)
+  await modal.getByLabel('Nueva contraseña', { exact: true }).fill(finalPassword)
+  await modal.getByLabel('Repite la nueva contraseña', { exact: true }).fill(finalPassword)
+  await modal.getByRole('button', { name: 'Guardar contraseña' }).click()
+  await expect(modal).toBeHidden()
+  await page.getByLabel('Cerrar sesión').click()
+
+  await page.getByLabel('Correo').fill(invitedEmail)
+  await page.locator('input[aria-label="Contraseña"]').fill(finalPassword)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await page.waitForSelector('.app-main')
 })
