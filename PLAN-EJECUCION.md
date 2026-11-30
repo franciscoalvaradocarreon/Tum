@@ -51,9 +51,12 @@ cuando empiece el 1 de diciembre.
 - **30 nov 2026:** TUM-12 *Agregar adjuntos a tareas y comentarios* completada.
   Archivos hasta 10 MB, descarga autenticada, eliminación por autor o manager, volumen
   persistente, respaldo `TUM-adjuntos-*.tgz` y pruebas backend/E2E.
+- **30 nov 2026:** TUM-13 *Permitir editar y eliminar comentarios* completada.
+  Edición por autor, eliminación por autor o manager, marca de edición, limpieza de
+  adjuntos del comentario y validación de permisos.
 - Sprint 1: **7 de 7 tareas completadas**, 22 de 22 puntos. TUM-8 *Rotación de secretos*
   se trasladó al Sprint 7.
-- Sprint 2: **2 de 6 tareas completadas**, 13 de 23 puntos. Se inicia el 15 de diciembre.
+- Sprint 2: **3 de 6 tareas completadas**, 16 de 23 puntos. Se inicia el 15 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
 
