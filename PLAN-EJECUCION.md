@@ -23,9 +23,9 @@ cuando empiece el 1 de diciembre.
   Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
   `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
   base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
-- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 7/7 pruebas en local:
-  login, tarea, tablero, invitación/aceptación, notificación, renovación de sesión,
-  recuperación y cambio de contraseña.
+- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 9/9 pruebas en local:
+  login, preferencias, tarea, tablero, invitación/aceptación, notificación, adjuntos,
+  renovación de sesión, recuperación y cambio de contraseña.
 - **29 nov 2026:** TUM-6 *Configurar alertas externas de monitoreo* completada. El monitor
   envía correo al administrador al primer fallo, a la recuperación, al reinicio automático
   y si el disco supera el 85 %. Además, GitHub comprueba el health público cada 15 minutos
@@ -48,9 +48,12 @@ cuando empiece el 1 de diciembre.
 - **30 nov 2026:** TUM-11 *Enviar notificaciones por correo y preferencias* completada.
   Correo asíncrono para asignaciones, menciones, comentarios y cambios de estado, con
   preferencias por usuario (interruptor general y cuatro tipos) y migración V10.
-- Sprint 1: **7 de 8 tareas completadas**, 22 de 25 puntos. Sigue en estado futuro;
-  se inicia el 1 de diciembre.
-- Sprint 2: **1 de 6 tareas completadas**, 5 de 23 puntos. Se inicia el 15 de diciembre.
+- **30 nov 2026:** TUM-12 *Agregar adjuntos a tareas y comentarios* completada.
+  Archivos hasta 10 MB, descarga autenticada, eliminación por autor o manager, volumen
+  persistente, respaldo `TUM-adjuntos-*.tgz` y pruebas backend/E2E.
+- Sprint 1: **7 de 7 tareas completadas**, 22 de 22 puntos. TUM-8 *Rotación de secretos*
+  se trasladó al Sprint 7.
+- Sprint 2: **2 de 6 tareas completadas**, 13 de 23 puntos. Se inicia el 15 de diciembre.
 
 ## Sprint 1 — Endurecer Tum
 
