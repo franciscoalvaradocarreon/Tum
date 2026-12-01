@@ -26,6 +26,8 @@ interface StoreActions {
   watchIssue: (issueId: string, watching: boolean) => Promise<boolean>
   readNotification: (id: string) => Promise<boolean>
   readAllNotifications: () => Promise<boolean>
+  archiveNotification: (id: string) => Promise<boolean>
+  archiveAllNotifications: () => Promise<boolean>
   addComment: (id: string, body: string) => Promise<string | null>
   updateComment: (issueId: string, commentId: string, body: string) => Promise<boolean>
   deleteComment: (issueId: string, commentId: string) => Promise<boolean>
@@ -359,6 +361,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const readAllNotifications = useCallback(async (): Promise<boolean> => {
     const result = await run(() => api.readAllNotifications())
+    if (!result) return false
+    commit(result)
+    return true
+  }, [run, commit])
+
+  const archiveNotification = useCallback(async (id: string): Promise<boolean> => {
+    const result = await run(() => api.archiveNotification(id))
+    if (!result) return false
+    commit(result)
+    return true
+  }, [run, commit])
+
+  const archiveAllNotifications = useCallback(async (): Promise<boolean> => {
+    const result = await run(() => api.archiveAllNotifications())
     if (!result) return false
     commit(result)
     return true
@@ -783,6 +799,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       watchIssue,
       readNotification,
       readAllNotifications,
+      archiveNotification,
+      archiveAllNotifications,
       addComment,
       updateComment,
       deleteComment,
@@ -824,6 +842,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       watchIssue,
       readNotification,
       readAllNotifications,
+      archiveNotification,
+      archiveAllNotifications,
       addComment,
       updateComment,
       deleteComment,

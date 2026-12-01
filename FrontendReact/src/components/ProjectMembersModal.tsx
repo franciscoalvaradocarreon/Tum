@@ -1,7 +1,8 @@
 import { Plus, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { Project, ProjectRole } from '../types'
+import type { PendingInvitation, Project, ProjectRole } from '../types'
 import { canManageProject, memberById } from '../lib/selectors'
+import { formatDay } from '../lib/date'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
 import { Avatar, Modal, SelectMenu, useToast } from './ui'
@@ -30,6 +31,20 @@ export function ProjectMembersModal({
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [inviting, setInviting] = useState(false)
+  const [pending, setPending] = useState<PendingInvitation[]>([])
+
+  async function loadPending() {
+    try {
+      setPending(await api.pendingInvitations(project.id))
+    } catch {
+      setPending([])
+    }
+  }
+
+  useEffect(() => {
+    if (canManage) void loadPending()
+    else setPending([])
+  }, [canManage, project.id])
 
   useEffect(() => {
     if (!available.some((member) => member.id === selectedUser)) {
@@ -74,6 +89,17 @@ export function ProjectMembersModal({
       notify(error instanceof Error ? error.message : 'No se pudo invitar')
     } finally {
       setInviting(false)
+    }
+    await loadPending()
+  }
+
+  async function revokeInvitation(invitation: PendingInvitation) {
+    try {
+      await api.revokeInvitation(invitation.id)
+      setPending((current) => current.filter((item) => item.id !== invitation.id))
+      notify('Invitación revocada')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo revocar la invitación')
     }
   }
 
@@ -241,6 +267,41 @@ export function ProjectMembersModal({
               <p className="members__hint">
                 Enlace de invitación: <a className="link-inline" href={inviteLink}>{inviteLink}</a>
               </p>
+            )}
+          </div>
+        )}
+
+        {canManage && (
+          <div className="members__invite">
+            <div className="members__add-head">
+              <h3>Invitaciones pendientes</h3>
+              <span>{pending.length} {pending.length === 1 ? 'invitación' : 'invitaciones'}</span>
+            </div>
+            {pending.length === 0 ? (
+              <p className="members__hint">No hay invitaciones pendientes.</p>
+            ) : (
+              <div className="pending-list">
+                {pending.map((invitation) => (
+                  <div className="pending-row" key={invitation.id}>
+                    <span className="pending-row__identity">
+                      <span className="pending-row__email">{invitation.email}</span>
+                      <span className="pending-row__meta">
+                        {ROLE_LABEL[invitation.role]} · vence {formatDay(invitation.expiresAt)}
+                        {invitation.expired ? ' · vencida' : ''}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Revocar invitación de ${invitation.email}`}
+                      title="Revocar invitación"
+                      onClick={() => void revokeInvitation(invitation)}
+                    >
+                      <Trash2 size={15} strokeWidth={1.8} />
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}

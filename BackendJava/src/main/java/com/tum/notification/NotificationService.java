@@ -154,6 +154,31 @@ public class NotificationService {
         }
     }
 
+    @Transactional
+    public void archive(AuthPrincipal principal, UUID notificationId) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La notificación no existe."));
+        if (!notification.getUser().getId().equals(principal.userId())
+                || !notification.getWorkspace().getId().equals(principal.workspaceId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "La notificación no existe.");
+        }
+        if (notification.getArchivedAt() == null) {
+            notification.setArchivedAt(Instant.now());
+            notification.setReadAt(notification.getReadAt() == null ? Instant.now() : notification.getReadAt());
+        }
+    }
+
+    @Transactional
+    public void archiveAll(AuthPrincipal principal) {
+        Instant now = Instant.now();
+        for (Notification notification : notificationRepository.findAllByUserId(principal.userId())) {
+            if (notification.getWorkspace().getId().equals(principal.workspaceId())) {
+                notification.setArchivedAt(now);
+                if (notification.getReadAt() == null) notification.setReadAt(now);
+            }
+        }
+    }
+
     private void create(Issue issue, User recipient, User actor, String type, String message) {
         if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) return;
         Notification notification = new Notification();

@@ -35,6 +35,9 @@ La aplicación está separada en dos carpetas:
 - Seguidores por tarea, menciones con `@Nombre` o `@correo`, campana de notificaciones y avisos por correo configurables.
 - Adjuntos en tareas y comentarios: imágenes, PDF, texto, ZIP y documentos de Office, con límite de 10 MB por archivo.
 - Edición y eliminación de comentarios por su autor; los managers también pueden eliminar comentarios.
+- Autocompletado de menciones con `@` en el compositor de comentarios.
+- Bandeja de notificaciones paginada, con archivo individual y archivo completo.
+- Invitaciones pendientes visibles y revocables por managers.
 - Invitaciones por correo para incorporar personas al proyecto y recuperación de contraseña mediante enlace temporal.
 - Vista **Roadmap** con entregas, progreso y tareas sin versión.
 - Filtros de tablero persistidos por proyecto y usuario en el navegador.
@@ -377,7 +380,8 @@ git push origin v0.1.6
 
 La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
 invitación y aceptación, notificación al responsable, adjuntos, edición y eliminación de
-comentarios, renovación de sesión, recuperación y cambio de contraseña.
+comentarios, autocompletado de menciones, archivo de notificaciones, renovación de sesión,
+recuperación y cambio de contraseña.
 
 ```powershell
 cd FrontendReact
@@ -431,7 +435,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 17 pruebas (14 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones, recuperación y EmailService.
+- `mvn test`: 18 pruebas (15 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

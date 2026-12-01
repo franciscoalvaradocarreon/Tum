@@ -12,4 +12,6 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     long countByUserIdAndReadAtIsNull(UUID userId);
 
     List<Notification> findAllByUserIdAndReadAtIsNull(UUID userId);
+
+    List<Notification> findAllByUserId(UUID userId);
 }

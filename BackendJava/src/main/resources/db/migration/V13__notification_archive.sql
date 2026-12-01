@@ -1,0 +1,3 @@
+-- Archivo de notificaciones.
+
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;

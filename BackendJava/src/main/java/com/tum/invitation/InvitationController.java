@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +38,23 @@ public class InvitationController {
             @Valid @RequestBody CreateInvitationRequest request
     ) {
         return invitationService.create(principal, projectId, request.email(), request.role());
+    }
+
+    @GetMapping("/projects/{projectId}/invitations")
+    public java.util.List<InvitationService.PendingInvitation> pending(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID projectId
+    ) {
+        return invitationService.pending(principal, projectId);
+    }
+
+    @DeleteMapping("/invitations/{invitationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void revoke(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID invitationId
+    ) {
+        invitationService.revoke(principal, invitationId);
     }
 
     @GetMapping("/invitations/{token}")

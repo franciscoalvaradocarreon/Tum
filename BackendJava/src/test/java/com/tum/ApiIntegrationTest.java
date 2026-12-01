@@ -628,6 +628,35 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void pendingInvitationsCanBeListedAndRevoked() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        String email = "pendiente." + System.nanoTime() + "@estudionorte.mx";
+        JsonNode created = postJson(
+                "/api/projects/" + project.path("id").asText() + "/invitations",
+                token,
+                Map.of("email", email, "role", "member"),
+                201
+        );
+        assertThat(created.path("link").asText()).contains("/#/invite/");
+
+        JsonNode pending = getJson("/api/projects/" + project.path("id").asText() + "/invitations", token);
+        String invitationId = null;
+        for (JsonNode invitation : pending) {
+            if (email.equals(invitation.path("email").asText())) invitationId = invitation.path("id").asText();
+        }
+        assertThat(invitationId).isNotNull();
+
+        mockMvc.perform(delete("/api/invitations/" + invitationId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
+        JsonNode after = getJson("/api/projects/" + project.path("id").asText() + "/invitations", token);
+        for (JsonNode invitation : after) {
+            assertThat(invitation.path("email").asText()).isNotEqualTo(email);
+        }
+    }
+
+    @Test
     void notificationsInvitationsAndEmailAreCovered() throws Exception {
         String luciaToken = login("lucia@estudionorte.mx", "tum2026");
         String anaToken = login("ana@estudionorte.mx", "tum2026");
@@ -669,6 +698,26 @@ class ApiIntegrationTest {
         JsonNode allRead = postJson("/api/notifications/read-all", anaToken, null, 200);
         for (JsonNode item : allRead.path("notifications")) {
             assertThat(item.path("readAt").isNull()).isFalse();
+        }
+
+        JsonNode archived = postJson(
+                "/api/notifications/" + notification.path("id").asText() + "/archive",
+                anaToken,
+                null,
+                200
+        );
+        JsonNode archivedNotification = null;
+        for (JsonNode item : archived.path("notifications")) {
+            if (notification.path("id").asText().equals(item.path("id").asText())) {
+                archivedNotification = item;
+            }
+        }
+        assertThat(archivedNotification).isNotNull();
+        assertThat(archivedNotification.path("archivedAt").isNull()).isFalse();
+
+        JsonNode allArchived = postJson("/api/notifications/archive-all", anaToken, null, 200);
+        for (JsonNode item : allArchived.path("notifications")) {
+            assertThat(item.path("archivedAt").isNull()).isFalse();
         }
 
         JsonNode watched = postJson(

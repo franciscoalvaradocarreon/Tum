@@ -150,6 +150,7 @@ export interface AppNotification {
   message: string
   createdAt: string
   readAt: string | null
+  archivedAt: string | null
 }
 
 export interface WorkspaceData {
@@ -194,6 +195,16 @@ export interface NotificationPreferences {
   emailMentioned: boolean
   emailComments: boolean
   emailStatus: boolean
+}
+
+export interface PendingInvitation {
+  id: string
+  email: string
+  role: ProjectRole
+  expiresAt: string
+  createdAt: string
+  expired: boolean
+  invitedByName: string | null
 }
 
 export interface Attachment {

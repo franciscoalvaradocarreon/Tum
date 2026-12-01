@@ -385,7 +385,8 @@ public class SnapshotService {
                 notification.getType(),
                 notification.getMessage(),
                 notification.getCreatedAt(),
-                notification.getReadAt()
+                notification.getReadAt(),
+                notification.getArchivedAt()
         );
     }
 }

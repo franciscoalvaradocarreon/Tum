@@ -66,6 +66,8 @@ export function IssueDrawer({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentToDelete, setCommentToDelete] = useState<Comment | null>(null)
+  const [mention, setMention] = useState<{ start: number; query: string; index: number } | null>(null)
+  const commentRef = useRef<HTMLTextAreaElement>(null)
   const issueFileInput = useRef<HTMLInputElement>(null)
   const commentFileInput = useRef<HTMLInputElement>(null)
   const [addingLabel, setAddingLabel] = useState(false)
@@ -207,6 +209,43 @@ export function IssueDrawer({
     if (bytes < 1024) return `${bytes} B`
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  function updateMention(value: string, caret: number) {
+    const before = value.slice(0, caret)
+    const at = before.lastIndexOf('@')
+    if (at < 0) {
+      setMention(null)
+      return
+    }
+    const query = before.slice(at + 1)
+    const boundary = at === 0 || /\s/.test(before.charAt(at - 1))
+    if (!boundary || !/^[\p{L}\p{N}._-]*$/u.test(query)) {
+      setMention(null)
+      return
+    }
+    setMention({ start: at, query, index: 0 })
+  }
+
+  function mentionMembers() {
+    if (!mention) return []
+    const query = mention.query.toLowerCase()
+    return data.members
+      .filter((member) => member.id !== data.currentUserId && member.name.toLowerCase().includes(query))
+      .slice(0, 6)
+  }
+
+  function chooseMention(name: string) {
+    if (!mention) return
+    const after = comment.slice(mention.start + mention.query.length + 1)
+    const next = `${comment.slice(0, mention.start)}@${name} ${after}`
+    const caret = mention.start + name.length + 2
+    setComment(next)
+    setMention(null)
+    requestAnimationFrame(() => {
+      commentRef.current?.focus()
+      commentRef.current?.setSelectionRange(caret, caret)
+    })
   }
 
   async function submitComment() {
@@ -708,18 +747,63 @@ export function IssueDrawer({
                   <Avatar member={currentUser} size="md" />
                   <div className="composer__main">
                     <textarea
+                      ref={commentRef}
                       className="textarea textarea--composer"
                       value={comment}
-                      onChange={(event) => setComment(event.target.value)}
+                      onChange={(event) => {
+                        setComment(event.target.value)
+                        updateMention(event.target.value, event.target.selectionStart)
+                      }}
                       placeholder="Escribe un comentario. Usa @Nombre para mencionar."
                       aria-label="Comentario"
+                      onBlur={() => window.setTimeout(() => setMention(null), 120)}
                       onKeyDown={(event) => {
+                        const suggestions = mentionMembers()
+                        if (mention && suggestions.length > 0) {
+                          if (event.key === 'ArrowDown') {
+                            event.preventDefault()
+                            setMention({ ...mention, index: (mention.index + 1) % suggestions.length })
+                            return
+                          }
+                          if (event.key === 'ArrowUp') {
+                            event.preventDefault()
+                            setMention({ ...mention, index: (mention.index - 1 + suggestions.length) % suggestions.length })
+                            return
+                          }
+                          if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
+                            event.preventDefault()
+                            chooseMention(suggestions[mention.index]?.name ?? suggestions[0].name)
+                            return
+                          }
+                          if (event.key === 'Escape') {
+                            setMention(null)
+                            return
+                          }
+                        }
                         if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
                           event.preventDefault()
                           submitComment()
                         }
                       }}
                     />
+                    {mention && mentionMembers().length > 0 && (
+                      <div className="mention-menu" role="listbox" aria-label="Menciones">
+                        {mentionMembers().map((member, index) => (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={index === mention.index}
+                            className={`mention-option ${index === mention.index ? 'mention-option--active' : ''}`}
+                            key={member.id}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => chooseMention(member.name)}
+                          >
+                            <span className="mention-option__name">{member.name}</span>
+                            <span className="mention-option__role">{member.role}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="composer__actions">
                       <span className="composer__hint">Ctrl Enter para enviar</span>
                       <input

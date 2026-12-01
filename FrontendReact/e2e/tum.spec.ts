@@ -110,7 +110,23 @@ test('asigna una tarea y el responsable recibe la notificación', async ({ page,
   await login(anaPage, ANA.email, ANA.password)
   await anaPage.getByLabel('Notificaciones').click()
   await expect(anaPage.getByText(/te asignó/).first()).toBeVisible()
+  await anaPage.getByLabel('Archivar notificación').first().click()
+  await anaPage.getByRole('tab', { name: /Archivadas/ }).click()
+  await expect(anaPage.getByText(/te asignó/).first()).toBeVisible()
   await anaContext.close()
+})
+
+test('autocompleta menciones en comentarios', async ({ page }) => {
+  const mentionTask = `E2E menciones ${stamp}`
+  await login(page)
+  await createTask(page, mentionTask)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.getByText(mentionTask).first().click()
+  const composer = page.getByLabel('Comentario')
+  await composer.fill('@Ana')
+  await expect(page.getByRole('option', { name: /Ana Ortega/ })).toBeVisible()
+  await page.getByRole('option', { name: /Ana Ortega/ }).click()
+  await expect(composer).toHaveValue('@Ana Ortega ')
 })
 
 test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {

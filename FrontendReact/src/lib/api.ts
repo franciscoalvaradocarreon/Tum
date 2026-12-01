@@ -7,6 +7,7 @@ import type {
   Issue,
   IssueLinkType,
   NotificationPreferences,
+  PendingInvitation,
   ProjectRole,
   Status,
 } from '../types'
@@ -240,6 +241,14 @@ export const api = {
     )
   },
 
+  pendingInvitations(projectId: string) {
+    return request<PendingInvitation[]>(`/projects/${projectId}/invitations`)
+  },
+
+  revokeInvitation(invitationId: string) {
+    return request<void>(`/invitations/${invitationId}`, { method: 'DELETE' })
+  },
+
   register(name: string, email: string, password: string) {
     return request<AuthResponse>('/auth/register', {
       method: 'POST',
@@ -298,6 +307,14 @@ export const api = {
 
   readAllNotifications() {
     return request<BootstrapResponse>('/notifications/read-all', { method: 'POST' })
+  },
+
+  archiveNotification(id: string) {
+    return request<BootstrapResponse>(`/notifications/${id}/archive`, { method: 'POST' })
+  },
+
+  archiveAllNotifications() {
+    return request<BootstrapResponse>('/notifications/archive-all', { method: 'POST' })
   },
 
   notificationPreferences() {

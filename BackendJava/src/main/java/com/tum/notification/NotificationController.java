@@ -85,6 +85,23 @@ public class NotificationController {
         return snapshot(principal);
     }
 
+    @PostMapping("/notifications/{notificationId}/archive")
+    @Transactional
+    public BootstrapDto archive(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID notificationId
+    ) {
+        notificationService.archive(principal, notificationId);
+        return snapshot(principal);
+    }
+
+    @PostMapping("/notifications/archive-all")
+    @Transactional
+    public BootstrapDto archiveAll(@AuthenticationPrincipal AuthPrincipal principal) {
+        notificationService.archiveAll(principal);
+        return snapshot(principal);
+    }
+
     private Issue issue(AuthPrincipal principal, UUID issueId) {
         return issueRepository.findInWorkspace(issueId, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La tarea no existe."));

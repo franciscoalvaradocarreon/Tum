@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -118,6 +119,34 @@ public class InvitationService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public List<PendingInvitation> pending(AuthPrincipal principal, UUID projectId) {
+        projectAccess.requireManager(projectId, principal.userId());
+        return invitationRepository.findAllByProjectIdAndAcceptedAtIsNullOrderByCreatedAtDesc(projectId)
+                .stream()
+                .map(invitation -> new PendingInvitation(
+                        invitation.getId(),
+                        invitation.getEmail(),
+                        invitation.getRole(),
+                        invitation.getExpiresAt(),
+                        invitation.getCreatedAt(),
+                        invitation.getExpiresAt().isBefore(Instant.now()),
+                        invitation.getInvitedBy() == null ? null : invitation.getInvitedBy().getName()
+                ))
+                .toList();
+    }
+
+    @Transactional
+    public void revoke(AuthPrincipal principal, UUID invitationId) {
+        WorkspaceInvitation invitation = invitationRepository.findById(invitationId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La invitación no existe."));
+        if (!invitation.getWorkspace().getId().equals(principal.workspaceId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "La invitación no existe.");
+        }
+        projectAccess.requireManager(invitation.getProject().getId(), principal.userId());
+        invitationRepository.delete(invitation);
+    }
+
     @Transactional
     public AuthResponse accept(String token, String name, String password) {
         WorkspaceInvitation invitation = valid(token);
@@ -181,6 +210,17 @@ public class InvitationService {
     }
 
     public record CreatedInvitation(String email, String link, Instant expiresAt) {
+    }
+
+    public record PendingInvitation(
+            UUID id,
+            String email,
+            ProjectRole role,
+            Instant expiresAt,
+            Instant createdAt,
+            boolean expired,
+            String invitedByName
+    ) {
     }
 
     public record InvitationPreview(String email, String projectName, String projectKey, String workspaceName) {

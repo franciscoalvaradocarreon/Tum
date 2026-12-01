@@ -83,7 +83,8 @@ public final class Dtos {
             String type,
             String message,
             Instant createdAt,
-            Instant readAt
+            Instant readAt,
+            Instant archivedAt
     ) {
     }
 

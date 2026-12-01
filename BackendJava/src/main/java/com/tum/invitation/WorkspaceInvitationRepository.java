@@ -2,6 +2,7 @@ package com.tum.invitation;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,4 +11,6 @@ public interface WorkspaceInvitationRepository extends JpaRepository<WorkspaceIn
     Optional<WorkspaceInvitation> findByTokenHash(String tokenHash);
 
     boolean existsByProjectIdAndEmailIgnoreCaseAndAcceptedAtIsNull(UUID projectId, String email);
+
+    List<WorkspaceInvitation> findAllByProjectIdAndAcceptedAtIsNullOrderByCreatedAtDesc(UUID projectId);
 }
