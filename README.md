@@ -37,6 +37,7 @@ La aplicación está separada en dos carpetas:
 - Edición y eliminación de comentarios por su autor; los managers también pueden eliminar comentarios.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.
+- Panel de épicas en Roadmap con progreso, historias, subtareas y tareas sin épica.
 - Invitaciones pendientes visibles y revocables por managers.
 - Invitaciones por correo para incorporar personas al proyecto y recuperación de contraseña mediante enlace temporal.
 - Vista **Roadmap** con entregas, progreso y tareas sin versión.
@@ -379,7 +380,7 @@ git push origin v0.1.6
 ## Pruebas E2E
 
 La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
-invitación y aceptación, notificación y archivo, adjuntos, edición y eliminación de
+invitación y aceptación, notificación y archivo, adjuntos, épicas, edición y eliminación de
 comentarios, autocompletado de menciones, renovación de sesión, recuperación y cambio
 de contraseña.
 
