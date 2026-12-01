@@ -382,9 +382,9 @@ git push origin v0.1.6
 ## Pruebas E2E
 
 La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
-swimlanes, invitación y aceptación, notificación y archivo, adjuntos, épicas, edición y
-eliminación de comentarios, autocompletado de menciones, renovación de sesión, recuperación
-y cambio de contraseña.
+swimlanes, invitación y aceptación, notificación y archivo, adjuntos, épicas, campos
+personalizados, ranking, edición y eliminación de comentarios, autocompletado de menciones,
+renovación de sesión, recuperación y cambio de contraseña.
 
 ```powershell
 cd FrontendReact

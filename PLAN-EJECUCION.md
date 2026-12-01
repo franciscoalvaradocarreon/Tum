@@ -23,9 +23,10 @@ cuando empiece el 1 de diciembre.
   Se restauró `tum/base/TUM-20261129-231211.dump` y, tras el cierre, se repitió con
   `tum/base/TUM-20261129-231821.dump`. En ambas pruebas se restauraron 22 tablas en una
   base temporal y los conteos coincidieron con producción; la base temporal se eliminó.
-- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 11/11 pruebas en local:
-  login, preferencias, tarea, tablero, invitación/aceptación, notificación, menciones,
-  adjuntos, épicas, archivo de notificaciones, renovación de sesión, recuperación y cambio de clave.
+- **29 nov 2026:** TUM-26 *Pruebas E2E con Playwright* completada. 12/12 pruebas en local:
+  login, preferencias, tarea, tablero, swimlanes, invitación/aceptación, notificación,
+  menciones, adjuntos, épicas, archivo de notificaciones, renovación de sesión,
+  recuperación y cambio de clave.
 - **29 nov 2026:** TUM-6 *Configurar alertas externas de monitoreo* completada. El monitor
   envía correo al administrador al primer fallo, a la recuperación, al reinicio automático
   y si el disco supera el 85 %. Además, GitHub comprueba el health público cada 15 minutos
@@ -61,11 +62,14 @@ cuando empiece el 1 de diciembre.
 - **1 dic 2026:** TUM-18 *Panel de épicas y jerarquía visual* completada.
   Vista de épicas en Roadmap con progreso, historias, subtareas, puntos, estado,
   responsable y grupo de tareas sin épica.
+- **1 dic 2026:** TUM-17 *Campos personalizados por proyecto*, TUM-19 *Ranking manual
+  en backlog y tablero* y TUM-20 *Swimlanes horizontales reales* completadas.
+  Campos de texto/número/lista con valores por tarea; orden persistente editable desde
+  backlog y tablero; filas horizontales por épica o responsable.
 - Sprint 1: **7 de 7 tareas completadas**, 22 de 22 puntos. TUM-8 *Rotación de secretos*
   se trasladó al Sprint 7.
 - Sprint 2: **6 de 6 tareas completadas**, 23 de 23 puntos.
-- Sprint 3: **1 de 4 tareas completadas**, 5 de 21 puntos.
-  Pendientes: campos personalizados, ranking manual y swimlanes horizontales.
+- Sprint 3: **4 de 4 tareas completadas**, 21 de 21 puntos.
 
 ## Sprint 1 — Endurecer Tum
 
