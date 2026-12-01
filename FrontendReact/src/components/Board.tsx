@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { Priority, Project, ProjectStatus } from '../types'
+import type { Issue, Priority, Project, ProjectStatus } from '../types'
 import { PRIORITY_META } from '../types'
 import { useWorkspace } from '../store/store'
 import {
@@ -19,6 +19,7 @@ import { formatRange, daysRemaining } from '../lib/date'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, useToast } from './ui'
 import type { SelectOption } from './ui'
 import { IssueCard } from './IssueCard'
+import { SwimlaneBoard } from './SwimlaneBoard'
 
 type AssigneeFilter = 'all' | 'me' | 'none' | string
 type PriorityFilter = 'all' | Priority
@@ -44,12 +45,14 @@ export function Board({
   onConfigureWorkflow,
   onConfigureTransitions,
   onConfigureTypes,
+  onConfigureFields,
 }: {
   project: Project
   onOpenIssue: (key: string) => void
   onConfigureWorkflow: () => void
   onConfigureTransitions: () => void
   onConfigureTypes: () => void
+  onConfigureFields: () => void
 }) {
   const { data, actions } = useWorkspace()
   const notify = useToast()
@@ -135,8 +138,23 @@ export function Board({
     return statuses.find((status) => status.legacyStatus === issue.status)?.id ?? statuses[0]?.id ?? ''
   }
 
-  function laneGroups(items: typeof visible) {
-    if (lane === 'none') return [{ key: 'all', label: '', issues: items }]
+  async function moveRank(issue: Issue, groupIssues: Issue[], direction: -1 | 1) {
+    const sorted = [...groupIssues].sort((left, right) => left.rank - right.rank)
+    const index = sorted.findIndex((item) => item.id === issue.id)
+    if (index < 0) return
+    let beforeId: string | null = null
+    if (direction < 0) {
+      if (index === 0) return
+      beforeId = sorted[index - 1].id
+    } else {
+      const afterNext = sorted[index + 2]
+      if (!afterNext) return
+      beforeId = afterNext.id
+    }
+    await actions.rankIssue(issue.id, beforeId)
+  }
+
+  function laneGroups(items: typeof visible) {    if (lane === 'none') return [{ key: 'all', label: '', issues: items }]
     const groups = new Map<string, { key: string; label: string; issues: typeof items }>()
     for (const issue of items) {
       const key = lane === 'epic' ? issue.epicId ?? 'none' : issue.assigneeId ?? 'none'
@@ -369,6 +387,11 @@ export function Board({
             </button>
           )}
           {canManage && (
+            <button type="button" className="btn btn--quiet btn--sm" onClick={onConfigureFields}>
+              Campos
+            </button>
+          )}
+          {canManage && (
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => void switchBoardType()}>
               Cambiar a {isKanban ? 'Scrum' : 'Kanban'}
             </button>
@@ -379,7 +402,16 @@ export function Board({
         </div>
 
         <div className="board-columns">
-          {statuses.map((status) => {
+          {lane !== 'none' ? (
+            <SwimlaneBoard
+              project={project}
+              issues={visible}
+              statuses={statuses}
+              lane={lane}
+              onOpenIssue={onOpenIssue}
+            />
+          ) : (
+            statuses.map((status) => {
             const columnIssues = sortForBoard(visible.filter((issue) => issueColumn(issue) === status.id))
             const overLimit = status.wipLimit !== null && columnIssues.length > status.wipLimit
             return (
@@ -450,6 +482,8 @@ export function Board({
                             event.dataTransfer.effectAllowed = 'move'
                           }}
                           onDragEnd={() => setDragOver(null)}
+                          onRankUp={canEdit ? () => void moveRank(issue, group.issues, -1) : undefined}
+                          onRankDown={canEdit ? () => void moveRank(issue, group.issues, 1) : undefined}
                           draggable={canEdit}
                         />
                       ))}
@@ -511,7 +545,8 @@ export function Board({
                 </div>
               </section>
             )
-          })}
+          })
+          )}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Attachment, Comment, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
+import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canEditProject, epics, memberById, projectSprints } from '../lib/selectors'
@@ -66,6 +66,11 @@ export function IssueDrawer({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [commentDraft, setCommentDraft] = useState('')
   const [commentToDelete, setCommentToDelete] = useState<Comment | null>(null)
+  const [customFields, setCustomFields] = useState<CustomField[]>([])
+  const [customValues, setCustomValues] = useState<Record<string, string>>({})
+  const [customDraft, setCustomDraft] = useState<Record<string, string>>({})
+  const [customEditing, setCustomEditing] = useState(false)
+  const [customBusy, setCustomBusy] = useState(false)
   const [mention, setMention] = useState<{ start: number; query: string; index: number } | null>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
   const issueFileInput = useRef<HTMLInputElement>(null)
@@ -170,6 +175,39 @@ export function IssueDrawer({
       setAttachments(await api.issueAttachments(issue.id))
     } catch {
       // La lista se mantiene si falla una recarga.
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    Promise.all([api.customFields(project.id), api.issueCustomValues(issue.id)])
+      .then(([fields, values]) => {
+        if (!active) return
+        setCustomFields(fields)
+        setCustomValues(values)
+        setCustomDraft(values)
+      })
+      .catch(() => {
+        if (active) setCustomFields([])
+      })
+    return () => {
+      active = false
+    }
+  }, [issue.id, project.id])
+
+  async function saveCustomFields() {
+    if (customBusy) return
+    setCustomBusy(true)
+    try {
+      const saved = await api.updateIssueCustomValues(issue.id, customDraft)
+      setCustomValues(saved)
+      setCustomDraft(saved)
+      setCustomEditing(false)
+      notify('Campos guardados')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudieron guardar los campos')
+    } finally {
+      setCustomBusy(false)
     }
   }
 
@@ -547,6 +585,65 @@ export function IssueDrawer({
                 <p className="comment-empty">Sin adjuntos. Puedes subir imágenes, PDF, texto u hojas de cálculo.</p>
               )}
             </section>
+
+            {customFields.length > 0 && (
+              <section className="drawer__section">
+                <div className="drawer__section-head">
+                  <h3>Campos</h3>
+                  {!readOnly && !customEditing && (
+                    <button type="button" className="btn btn--quiet btn--sm" onClick={() => setCustomEditing(true)}>
+                      Editar
+                    </button>
+                  )}
+                </div>
+                <div className="custom-values">
+                  {customFields.map((field) => (
+                    <label className="custom-value" key={field.id}>
+                      <span className="custom-value__label">{field.name}</span>
+                      {customEditing && !readOnly ? (
+                        field.type === 'select' ? (
+                          <SelectMenu
+                            ariaLabel={field.name}
+                            value={customDraft[field.id] ?? ''}
+                            options={[{ value: '', label: 'Sin valor' }, ...field.options.map((option) => ({ value: option, label: option }))]}
+                            onChange={(value) => setCustomDraft((current) => ({ ...current, [field.id]: value }))}
+                          />
+                        ) : (
+                          <input
+                            className="input"
+                            type={field.type === 'number' ? 'number' : 'text'}
+                            value={customDraft[field.id] ?? ''}
+                            onChange={(event) => setCustomDraft((current) => ({ ...current, [field.id]: event.target.value }))}
+                            aria-label={field.name}
+                          />
+                        )
+                      ) : (
+                        <span className="custom-value__value">
+                          {customValues[field.id] || '—'}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+                {customEditing && !readOnly && (
+                  <div className="custom-values__actions">
+                    <button
+                      type="button"
+                      className="btn btn--quiet btn--sm"
+                      onClick={() => {
+                        setCustomDraft(customValues)
+                        setCustomEditing(false)
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button type="button" className="btn btn--primary btn--sm" disabled={customBusy} onClick={() => void saveCustomFields()}>
+                      {customBusy ? 'Guardando…' : 'Guardar campos'}
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
 
             {issue.type === 'subtask' ? (
               <section className="drawer__section">

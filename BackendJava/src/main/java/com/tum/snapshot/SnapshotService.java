@@ -336,6 +336,7 @@ public class SnapshotService {
                 issue.getAssignee() == null ? null : issue.getAssignee().getId(),
                 issue.getReporter().getId(),
                 issue.getPoints(),
+                issue.getRankPosition(),
                 labels,
                 issue.getCreatedAt(),
                 issue.getUpdatedAt(),

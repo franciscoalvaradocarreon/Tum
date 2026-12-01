@@ -1,4 +1,4 @@
-import { MessageSquare } from 'lucide-react'
+import { ChevronDown, ChevronUp, MessageSquare } from 'lucide-react'
 import type { DragEvent } from 'react'
 import type { Issue, Member } from '../types'
 import { Avatar, Points, PriorityIcon, TypeIcon } from './ui'
@@ -10,6 +10,8 @@ export function IssueCard({
   onOpen,
   onDragStart,
   onDragEnd,
+  onRankUp,
+  onRankDown,
   draggable = true,
 }: {
   issue: Issue
@@ -18,6 +20,8 @@ export function IssueCard({
   onOpen: () => void
   onDragStart: (event: DragEvent<HTMLElement>) => void
   onDragEnd: () => void
+  onRankUp?: () => void
+  onRankDown?: () => void
   draggable?: boolean
 }) {
   return (
@@ -42,6 +46,34 @@ export function IssueCard({
         <span className="card__key">
           <TypeIcon type={issue.type} />
           {issue.key}
+        </span>
+        <span className="card__rank">
+          {onRankUp && (
+            <button
+              type="button"
+              className="card__rank-btn"
+              aria-label={`Subir ${issue.key}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                onRankUp()
+              }}
+            >
+              <ChevronUp size={11} strokeWidth={2.2} />
+            </button>
+          )}
+          {onRankDown && (
+            <button
+              type="button"
+              className="card__rank-btn"
+              aria-label={`Bajar ${issue.key}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                onRankDown()
+              }}
+            >
+              <ChevronDown size={11} strokeWidth={2.2} />
+            </button>
+          )}
         </span>
         <PriorityIcon priority={issue.priority} />
       </div>

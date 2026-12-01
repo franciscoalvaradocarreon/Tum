@@ -88,6 +88,15 @@ test('muestra el panel de épicas y su jerarquía', async ({ page }) => {
   await expect(page.locator('.epic-card').filter({ hasText: epicTitle })).toBeVisible()
 })
 
+test('agrupa el tablero en swimlanes horizontales', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.getByLabel('Agrupar por swimlane').click()
+  await page.getByRole('option', { name: 'Por responsable', exact: true }).click()
+  await expect(page.locator('.swimlane-board')).toBeVisible()
+  await expect(page.locator('.swimlane').first()).toBeVisible()
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)

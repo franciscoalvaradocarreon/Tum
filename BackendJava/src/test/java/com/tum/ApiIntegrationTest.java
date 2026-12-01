@@ -657,6 +657,71 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void issuesCanBeRankedManually() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        String projectId = project.path("id").asText();
+        JsonNode first = postJson(
+                "/api/issues", token, issueBody(projectId, "Primera por rank", "task"), 201
+        );
+        JsonNode second = postJson(
+                "/api/issues", token, issueBody(projectId, "Segunda por rank", "task"), 201
+        );
+        String firstKey = first.path("issueKey").asText();
+        String secondKey = second.path("issueKey").asText();
+        long firstRank = issue(first, firstKey).path("rank").asLong();
+        long secondRank = issue(second, secondKey).path("rank").asLong();
+        assertThat(secondRank).isGreaterThan(firstRank);
+
+        JsonNode ranked = postJson(
+                "/api/issues/" + issue(second, secondKey).path("id").asText() + "/rank",
+                token,
+                Map.of("beforeId", issue(first, firstKey).path("id").asText()),
+                200
+        );
+        assertThat(issue(ranked, secondKey).path("rank").asLong())
+                .isLessThan(issue(ranked, firstKey).path("rank").asLong());
+    }
+
+    @Test
+    void customFieldsCanBeManagedAndFilled() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        JsonNode created = postJson(
+                "/api/issues",
+                token,
+                issueBody(project.path("id").asText(), "Campos personalizados", "task"),
+                201
+        );
+        String issueKey = created.path("issueKey").asText();
+        JsonNode issue = issue(created, issueKey);
+
+        JsonNode field = postJson(
+                "/api/projects/" + project.path("id").asText() + "/custom-fields",
+                token,
+                Map.of("name", "Cliente", "type", "select", "options", java.util.List.of("A", "B")),
+                201
+        );
+        String fieldId = field.path("id").asText();
+        assertThat(field.path("options").size()).isEqualTo(2);
+        assertThat(getJson("/api/projects/" + project.path("id").asText() + "/custom-fields", token).size())
+                .isGreaterThanOrEqualTo(1);
+
+        JsonNode values = putJson(
+                "/api/issues/" + issue.path("id").asText() + "/custom-values",
+                token,
+                Map.of("values", Map.of(fieldId, "B"))
+        );
+        assertThat(values.path(fieldId).asText()).isEqualTo("B");
+        assertThat(getJson("/api/issues/" + issue.path("id").asText() + "/custom-values", token)
+                .path(fieldId).asText()).isEqualTo("B");
+
+        mockMvc.perform(delete("/api/projects/" + project.path("id").asText() + "/custom-fields/" + fieldId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void notificationsInvitationsAndEmailAreCovered() throws Exception {
         String luciaToken = login("lucia@estudionorte.mx", "tum2026");
         String anaToken = login("ana@estudionorte.mx", "tum2026");

@@ -94,6 +94,7 @@ export function sprintTotals(data: WorkspaceData, sprintId: string) {
 
 export function sortForBoard(issues: Issue[]): Issue[] {
   return [...issues].sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank
     const priority = priorityRank(a) - priorityRank(b)
     if (priority !== 0) return priority
     return a.key.localeCompare(b.key, undefined, { numeric: true })

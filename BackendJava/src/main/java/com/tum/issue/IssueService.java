@@ -146,6 +146,7 @@ public class IssueService {
         issue.setAssignee(assignee);
         issue.setReporter(reporter);
         issue.setPoints(hierarchy.type() == IssueType.epic ? 0 : request.points() == null ? 1 : request.points());
+        issue.setRankPosition(issueRepository.maxRank(project.getId()) + 1024);
         issue.setCreatedAt(now);
         issue.setUpdatedAt(now);
         issue.setLabels(resolveLabels(project.getWorkspace(), request.labels()));
@@ -342,6 +343,7 @@ public class IssueService {
         copy.setAssignee(source.getAssignee());
         copy.setReporter(actor);
         copy.setPoints(source.getPoints());
+        copy.setRankPosition(issueRepository.maxRank(project.getId()) + 1024);
         copy.setLabels(new LinkedHashSet<>(source.getLabels()));
         copy.setCreatedAt(now);
         copy.setUpdatedAt(now);
@@ -349,6 +351,42 @@ public class IssueService {
         issueRepository.save(copy);
         record(copy, actor, "created", null, copy.getKey() + " · clonada de " + source.getKey(), now);
         return copy.getKey();
+    }
+
+    @Transactional
+    public void rank(AuthPrincipal principal, UUID issueId, UUID beforeId) {
+        Issue issue = requireIssue(principal, issueId);
+        Project project = issue.getProject();
+        projectAccess.requireEditor(project.getId(), principal.userId());
+        List<Issue> siblings = issueRepository.findAllInWorkspace(principal.workspaceId()).stream()
+                .filter(item -> item.getProject().getId().equals(project.getId()))
+                .filter(item -> !item.getId().equals(issueId))
+                .sorted(java.util.Comparator.comparingLong(Issue::getRankPosition))
+                .toList();
+
+        long rank;
+        if (beforeId == null) {
+            rank = siblings.stream().mapToLong(Issue::getRankPosition).max().orElse(0L) + 1024;
+        } else {
+            Issue before = siblings.stream().filter(item -> item.getId().equals(beforeId)).findFirst()
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "La tarea de referencia no pertenece al proyecto."));
+            long target = before.getRankPosition();
+            long previous = siblings.stream()
+                    .filter(item -> item.getRankPosition() < target)
+                    .mapToLong(Issue::getRankPosition)
+                    .max()
+                    .orElse(target - 2048);
+            rank = previous + (target - previous) / 2;
+            if (rank <= previous || rank >= target) {
+                int targetIndex = siblings.indexOf(before);
+                for (int index = 0; index < siblings.size(); index++) {
+                    siblings.get(index).setRankPosition((index + 2L) * 1024L);
+                }
+                issueRepository.saveAll(siblings);
+                rank = (targetIndex + 2L) * 1024L - 512L;
+            }
+        }
+        issue.setRankPosition(rank);
     }
 
     @Transactional

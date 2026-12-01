@@ -1708,3 +1708,135 @@
   color: var(--ink-3);
   font-size: 10px;
 }
+
+.custom-values {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.custom-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.custom-value__label {
+  width: 130px;
+  flex: none;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.custom-value__value {
+  flex: 1;
+  color: var(--ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.custom-value .input {
+  flex: 1;
+}
+
+.custom-values__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.custom-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.custom-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.custom-field-row__name {
+  flex: 1;
+  font-size: 12px;
+}
+
+.custom-field-row__type {
+  color: var(--ink-3);
+  font-size: 10px;
+}
+
+.custom-field-row__options {
+  max-width: 130px;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-field-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.custom-field-add h3 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.custom-field-add__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-field-add__row .input {
+  flex: 1;
+}
+
+
+.card__rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+
+.card__rank-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.card__rank-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.backlog-row__rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+

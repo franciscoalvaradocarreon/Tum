@@ -109,4 +109,7 @@ public final class IssueDtos {
             String body
     ) {
     }
+
+    public record RankRequest(UUID beforeId) {
+    }
 }

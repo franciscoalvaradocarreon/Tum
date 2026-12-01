@@ -148,6 +148,7 @@ public final class Dtos {
             UUID assigneeId,
             UUID reporterId,
             int points,
+            long rank,
             List<String> labels,
             Instant createdAt,
             Instant updatedAt,

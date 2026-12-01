@@ -29,4 +29,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
     long countBySprintIdAndColumnId(UUID sprintId, UUID columnId);
 
     long countBySprintIdAndStatusNot(UUID sprintId, Status status);
+
+    @Query("select coalesce(max(i.rankPosition), 0) from Issue i where i.project.id = :projectId")
+    long maxRank(@Param("projectId") UUID projectId);
 }

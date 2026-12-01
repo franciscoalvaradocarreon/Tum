@@ -123,6 +123,18 @@ public class IssueController {
         return data;
     }
 
+    @PostMapping("/{id}/rank")
+    public BootstrapDto rank(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @RequestBody IssueDtos.RankRequest request
+    ) {
+        issueService.rank(principal, id, request.beforeId());
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
     @DeleteMapping("/{id}")
     public BootstrapDto delete(
             @AuthenticationPrincipal AuthPrincipal principal,

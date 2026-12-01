@@ -116,6 +116,7 @@ export interface Issue {
   assigneeId: string | null
   reporterId: string
   points: number
+  rank: number
   labels: string[]
   createdAt: string
   updatedAt: string
@@ -217,6 +218,14 @@ export interface Attachment {
   contentType: string
   size: number
   createdAt: string
+}
+
+export interface CustomField {
+  id: string
+  name: string
+  type: 'text' | 'number' | 'select'
+  options: string[]
+  position: number
 }
 
 export interface IssueDraft {

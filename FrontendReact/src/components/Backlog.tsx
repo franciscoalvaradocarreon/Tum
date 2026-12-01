@@ -1,4 +1,4 @@
-import { Copy, GripVertical, Plus, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, GripVertical, Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Issue, Priority, Project } from '../types'
 import { PRIORITY_META } from '../types'
@@ -73,6 +73,22 @@ export function Backlog({
     if (!issueId || !canEdit) return
     setDragOver(null)
     await actions.moveIssue(issueId, sprintId)
+  }
+
+  async function moveRank(issue: Issue, groupIssues: Issue[], direction: -1 | 1) {
+    const sorted = [...groupIssues].sort((left, right) => left.rank - right.rank)
+    const index = sorted.findIndex((item) => item.id === issue.id)
+    if (index < 0) return
+    let beforeId: string | null = null
+    if (direction < 0) {
+      if (index === 0) return
+      beforeId = sorted[index - 1].id
+    } else {
+      const afterNext = sorted[index + 2]
+      if (!afterNext) return
+      beforeId = afterNext.id
+    }
+    await actions.rankIssue(issue.id, beforeId)
   }
 
   async function createSprint() {
@@ -156,7 +172,7 @@ export function Backlog({
     notify(`${removed} tareas eliminadas`)
   }
 
-  function renderRow(issue: Issue) {
+  function renderRow(issue: Issue, groupIssues: Issue[]) {
     const member = memberById(data, issue.assigneeId)
     return (
       <div
@@ -203,6 +219,32 @@ export function Backlog({
           ))}
         </span>
         <PriorityIcon priority={issue.priority} />
+        {canEdit && (
+          <span className="backlog-row__rank">
+            <button
+              type="button"
+              className="icon-btn icon-btn--sm"
+              aria-label={`Subir ${issue.key}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                void moveRank(issue, groupIssues, -1)
+              }}
+            >
+              <ChevronUp size={12} strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn--sm"
+              aria-label={`Bajar ${issue.key}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                void moveRank(issue, groupIssues, 1)
+              }}
+            >
+              <ChevronDown size={12} strokeWidth={2} />
+            </button>
+          </span>
+        )}
         <Points value={issue.points} />
         <Avatar member={member} size="sm" />
       </div>
@@ -458,7 +500,10 @@ export function Backlog({
                 </header>
 
                 <div className="backlog-rows">
-                  {group.issues.map(renderRow)}
+                  {group.issues
+                    .slice()
+                    .sort((left, right) => left.rank - right.rank)
+                    .map((issue) => renderRow(issue, group.issues))}
                   {group.issues.length === 0 && (
                     <p className="backlog-empty">
                       {group.sprint ? 'Sin tareas todavía. Arrastra trabajo aquí cuando toque.' : 'El backlog está vacío.'}

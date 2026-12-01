@@ -20,6 +20,7 @@ import { TransitionsModal } from './components/TransitionsModal'
 import { IssueTypesModal } from './components/IssueTypesModal'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { NotificationPreferencesModal } from './components/NotificationPreferencesModal'
+import { CustomFieldsModal } from './components/CustomFieldsModal'
 import { AuthScreen, LoadingScreen } from './components/AuthScreen'
 import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
 import { ToastProvider } from './components/ui'
@@ -117,7 +118,7 @@ function Shell() {
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [projectModal, setProjectModal] = useState<
-    'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | null
+    'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | 'fields' | null
   >(null)
 
   const project = projectById(data, data.currentProjectId)
@@ -200,6 +201,7 @@ function Shell() {
               onConfigureWorkflow={() => setProjectModal('workflow')}
               onConfigureTransitions={() => setProjectModal('transitions')}
               onConfigureTypes={() => setProjectModal('types')}
+              onConfigureFields={() => setProjectModal('fields')}
             />
           )}
           {current === 'backlog' && (
@@ -270,6 +272,9 @@ function Shell() {
       )}
       {projectModal === 'types' && (
         <IssueTypesModal project={project} onClose={() => setProjectModal(null)} />
+      )}
+      {projectModal === 'fields' && (
+        <CustomFieldsModal project={project} onClose={() => setProjectModal(null)} />
       )}
 
       {canEdit && createFor && (

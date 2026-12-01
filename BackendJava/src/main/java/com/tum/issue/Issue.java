@@ -121,6 +121,9 @@ public class Issue {
     @Column(nullable = false)
     private int points;
 
+    @Column(name = "rank_position", nullable = false)
+    private long rankPosition;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

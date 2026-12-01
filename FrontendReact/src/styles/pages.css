@@ -1430,3 +1430,73 @@
   font-size: 13px;
 }
 
+
+.swimlane-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.swimlane {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.swimlane__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.swimlane__label {
+  flex: 1;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.swimlane__count {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.swimlane__columns {
+  display: grid;
+  gap: 1px;
+  overflow-x: auto;
+  background: var(--line);
+}
+
+.swimlane__column {
+  display: flex;
+  min-width: 220px;
+  min-height: 120px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface);
+}
+
+.swimlane__column-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  color: var(--ink-3);
+  font-size: 10px;
+}
+
+.swimlane__column-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+

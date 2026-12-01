@@ -2,6 +2,7 @@ import type {
   Attachment,
   AuthResponse,
   BootstrapResponse,
+  CustomField,
   IssueDraft,
   IssuePatch,
   Issue,
@@ -335,6 +336,13 @@ export const api = {
     })
   },
 
+  rankIssue(id: string, beforeId: string | null) {
+    return request<BootstrapResponse>(`/issues/${id}/rank`, {
+      method: 'POST',
+      body: JSON.stringify({ beforeId }),
+    })
+  },
+
   addComment(id: string, body: string) {
     return request<{ commentId: string; data: BootstrapResponse }>(`/issues/${id}/comments`, {
       method: 'POST',
@@ -355,6 +363,32 @@ export const api = {
 
   issueAttachments(issueId: string) {
     return request<Attachment[]>(`/issues/${issueId}/attachments`)
+  },
+
+  customFields(projectId: string) {
+    return request<CustomField[]>(`/projects/${projectId}/custom-fields`)
+  },
+
+  createCustomField(projectId: string, input: { name: string; type: string; options: string[] }) {
+    return request<CustomField>(`/projects/${projectId}/custom-fields`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  deleteCustomField(projectId: string, fieldId: string) {
+    return request<void>(`/projects/${projectId}/custom-fields/${fieldId}`, { method: 'DELETE' })
+  },
+
+  issueCustomValues(issueId: string) {
+    return request<Record<string, string>>(`/issues/${issueId}/custom-values`)
+  },
+
+  updateIssueCustomValues(issueId: string, values: Record<string, string>) {
+    return request<Record<string, string>>(`/issues/${issueId}/custom-values`, {
+      method: 'PUT',
+      body: JSON.stringify({ values }),
+    })
   },
 
   uploadAttachment(issueId: string, file: File, commentId?: string) {
