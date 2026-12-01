@@ -190,7 +190,8 @@ test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
   await page.getByLabel('Eliminar comentario').click()
   const confirm = page.locator('.modal').last()
   await confirm.getByRole('button', { name: 'Eliminar comentario', exact: true }).click()
-  await expect(page.getByText('Comentario editado')).toBeHidden()
+  await expect(confirm).toBeHidden()
+  await expect(page.locator('.comment__text').filter({ hasText: 'Comentario editado' })).toHaveCount(0)
 })
 
 test('renueva la sesión con el refresh token', async ({ page }) => {
