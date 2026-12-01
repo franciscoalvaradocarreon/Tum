@@ -70,6 +70,24 @@ test('configura las preferencias de correo', async ({ page }) => {
   await modal.getByRole('button', { name: 'Cancelar' }).click()
 })
 
+test('muestra el panel de épicas y su jerarquía', async ({ page }) => {
+  const epicTitle = `E2E épica ${stamp}`
+  await login(page)
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByLabel('Tipo').click()
+  await page.getByRole('option', { name: /Épica/ }).click()
+  await modal.getByLabel('Título').fill(epicTitle)
+  await modal.getByRole('button', { name: /^Crear / }).click()
+  await expect(modal).toBeHidden()
+  if (await page.locator('.drawer').isVisible().catch(() => false)) {
+    await page.locator('.drawer').getByRole('button', { name: 'Cerrar' }).click()
+  }
+  await page.getByRole('button', { name: 'Roadmap', exact: true }).click()
+  await page.getByRole('button', { name: 'Épicas', exact: true }).click()
+  await expect(page.locator('.epic-card').filter({ hasText: epicTitle })).toBeVisible()
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)

@@ -1,11 +1,12 @@
-import { CalendarRange, Settings2 } from 'lucide-react'
+import { CalendarRange, Layers, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Project } from '../types'
 import { formatDateOnly } from '../lib/date'
-import { canManageProject, memberById, workItems } from '../lib/selectors'
+import { canManageProject, epics, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot } from './ui'
 import { PlanningModal } from './PlanningModal'
+import { EpicsPanel } from './EpicsPanel'
 
 export function Roadmap({
   project,
@@ -17,7 +18,9 @@ export function Roadmap({
   const { data } = useWorkspace()
   const canManage = canManageProject(project)
   const [planning, setPlanning] = useState(false)
+  const [mode, setMode] = useState<'deliveries' | 'epics'>('deliveries')
   const issues = workItems(data, project.id)
+  const epicsCount = epics(data, project.id).length
   const versions = [...project.versions].sort((left, right) => {
     if (left.position !== right.position) return left.position - right.position
     return (left.releaseDate ?? '').localeCompare(right.releaseDate ?? '')
@@ -34,19 +37,41 @@ export function Roadmap({
             </p>
             <h1>Roadmap</h1>
             <p className="page-head__sub">
-              {versions.length} {versions.length === 1 ? 'entrega' : 'entregas'} <span aria-hidden="true">·</span>{' '}
-              {issues.length} tareas
+              {mode === 'epics'
+                ? `${epicsCount} épicas · ${issues.length} tareas`
+                : `${versions.length} ${versions.length === 1 ? 'entrega' : 'entregas'} · ${issues.length} tareas`}
             </p>
           </div>
-          {canManage && (
-            <button type="button" className="btn btn--secondary" onClick={() => setPlanning(true)}>
-              <Settings2 size={14} strokeWidth={1.9} aria-hidden="true" />
-              Planificación
-            </button>
-          )}
+          <div className="page-head__actions">
+            <div className="view-switch" role="group" aria-label="Vista del roadmap">
+              <button
+                type="button"
+                className={mode === 'deliveries' ? 'active' : ''}
+                onClick={() => setMode('deliveries')}
+              >
+                Entregas
+              </button>
+              <button
+                type="button"
+                className={mode === 'epics' ? 'active' : ''}
+                onClick={() => setMode('epics')}
+              >
+                <Layers size={13} strokeWidth={1.8} aria-hidden="true" />
+                Épicas
+              </button>
+            </div>
+            {canManage && (
+              <button type="button" className="btn btn--secondary" onClick={() => setPlanning(true)}>
+                <Settings2 size={14} strokeWidth={1.9} aria-hidden="true" />
+                Planificación
+              </button>
+            )}
+          </div>
         </div>
 
-        {versions.length === 0 ? (
+        {mode === 'epics' ? (
+          <EpicsPanel project={project} onOpenIssue={onOpenIssue} />
+        ) : versions.length === 0 ? (
           <section className="panel panel--empty">
             <CalendarRange size={20} strokeWidth={1.6} aria-hidden="true" />
             <h2>Sin versiones todavía</h2>

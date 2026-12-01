@@ -1240,3 +1240,193 @@
     flex-wrap: wrap;
   }
 }
+
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.view-switch button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.epics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.epic-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.epic-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.epic-card__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.epic-card__key {
+  flex: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.epic-card__meta {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.epic-progress {
+  height: 3px;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+
+.epic-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.epic-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.epic-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.epic-child:hover {
+  background: var(--surface-2);
+}
+
+.epic-child__key {
+  flex: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.epic-child__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.epic-child__meta {
+  flex: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.epic-subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: 24px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.epic-subtask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.epic-subtask:hover {
+  background: var(--surface-2);
+}
+
+.epic-card__empty {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.epic-card--orphan {
+  background: var(--surface-2);
+}
+
+.epic-card--orphan .epic-card__title {
+  font-size: 13px;
+}
+
