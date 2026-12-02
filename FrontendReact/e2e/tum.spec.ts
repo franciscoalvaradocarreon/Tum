@@ -46,6 +46,22 @@ async function createTask(page: Page, title: string, assignee?: string) {
   }
 }
 
+test('rota las seis portadas por semana', async ({ page }) => {
+  const cases = [
+    ['2026-12-02T12:00:00', 'sprint'],
+    ['2026-12-07T12:00:00', 'flow'],
+    ['2026-12-14T12:00:00', 'route'],
+    ['2026-12-21T12:00:00', 'timeline'],
+    ['2026-12-28T12:00:00', 'paper'],
+    ['2027-01-04T12:00:00', 'recommended'],
+  ] as const
+  for (const [date, variant] of cases) {
+    await page.clock.install({ time: new Date(date) })
+    await page.goto('/')
+    await expect(page.locator('.auth__preview')).toHaveAttribute('data-variant', variant)
+  }
+})
+
 test('login y carga del espacio', async ({ page }) => {
   await login(page)
   await expect(page.locator('.topbar')).toContainText('Atlas')

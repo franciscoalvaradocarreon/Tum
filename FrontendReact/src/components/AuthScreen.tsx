@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import type { AuthAttempt } from '../store/store'
 import { api } from '../lib/api'
 import { Logo } from './Logo'
+import { AuthPreview } from './AuthPreview'
 
 type Mode = 'login' | 'forgot'
 
@@ -74,36 +75,7 @@ export function AuthScreen({
             comparten el mismo estado y el equipo entero ve lo mismo.
           </p>
 
-          <div className="auth__preview" aria-hidden="true">
-            <div className="auth__preview-head">
-              <span className="kicker">Sprint 14 / En curso</span>
-              <span className="mono auth__preview-count">18 / 36 pts</span>
-            </div>
-            <p className="auth__preview-title">Cierre de trimestre</p>
-            <div className="measure" style={{ marginTop: 12 }}>
-              <span className="measure__fill" style={{ width: '50%' }} />
-            </div>
-            <div className="auth__preview-rows">
-              <div className="auth__preview-row">
-                <span className="dot dot--progress" />
-                <span className="mono">ATL-226</span>
-                <span>Panel de flujo de caja</span>
-                <span className="auth__preview-points mono">5</span>
-              </div>
-              <div className="auth__preview-row">
-                <span className="dot dot--review" />
-                <span className="mono">ATL-224</span>
-                <span>Aprobación de gastos desde el móvil</span>
-                <span className="auth__preview-points mono">3</span>
-              </div>
-              <div className="auth__preview-row">
-                <span className="dot dot--done" />
-                <span className="mono">ATL-219</span>
-                <span>Cobro con tarjeta guardada</span>
-                <span className="auth__preview-points mono">5</span>
-              </div>
-            </div>
-          </div>
+          <AuthPreview />
         </div>
 
         <p className="auth__foot">Un espacio compartido para planificar, revisar y ejecutar.</p>

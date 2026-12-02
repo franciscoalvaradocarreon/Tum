@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tum · Seis direcciones para la portada</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --paper: #f3eee4;
+  --surface: #fbf9f4;
+  --surface-2: #f0eadf;
+  --surface-3: #e6ded0;
+  --ink: #221f19;
+  --ink-2: #544d42;
+  --ink-3: #756b5c;
+  --line: #ded5c6;
+  --line-strong: #c9bfae;
+  --accent: #a83d28;
+  --accent-soft: #efded5;
+  --on-accent: #fff8ee;
+  --ok: #476b4b;
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', monospace;
+  --ease: cubic-bezier(.2,.75,.25,1);
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  min-width: 1180px;
+  background:
+    linear-gradient(180deg, #eee7da 0%, var(--paper) 32%, #ece5d8 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+button { font: inherit; }
+
+.page { max-width: 1560px; margin: 0 auto; padding: 36px 36px 64px; }
+.masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line-strong); }
+.masthead__brand { display: flex; align-items: center; gap: 10px; }
+.mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; background: var(--accent); color: var(--on-accent); font: 600 17px/1 var(--font-sans); }
+.masthead__word { font-size: 18px; font-weight: 500; letter-spacing: -.01em; }
+.masthead__meta { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 11px; }
+.masthead__meta span { color: var(--line-strong); }
+.masthead__actions { display: flex; align-items: center; gap: 8px; }
+button.control { height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink-2); font-size: 11.5px; cursor: pointer; }
+button.control:hover { border-color: var(--line-strong); color: var(--ink); }
+button.control--primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+button.control--primary:hover { background: #923522; color: var(--on-accent); }
+
+.intro { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 40px; padding: 30px 0 28px; align-items: end; }
+.intro h1 { margin: 6px 0 0; max-width: 580px; font-size: 38px; line-height: 1.03; letter-spacing: -.035em; font-weight: 500; }
+.intro p { margin: 12px 0 0; max-width: 520px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+.intro__note { justify-self: end; max-width: 360px; padding-left: 18px; border-left: 1px solid var(--line-strong); color: var(--ink-3); font-size: 11px; line-height: 1.6; }
+
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.option { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 1px 0 rgba(34,31,25,.03); }
+.option__head { display: flex; align-items: baseline; gap: 10px; padding: 15px 17px 12px; }
+.option__number { color: var(--accent); font-family: var(--font-mono); font-size: 10px; }
+.option__title { flex: 1; font-size: 14px; font-weight: 500; }
+.option__tag { padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .02em; }
+.option__tag--rec { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.option__desc { margin: 0; padding: 0 17px 13px; color: var(--ink-3); font-size: 11px; line-height: 1.55; }
+
+.demo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, .8fr); min-height: 292px; border-top: 1px solid var(--line); background: var(--surface); }
+.demo__left { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 22px 22px 18px; overflow: hidden; border-right: 1px solid var(--line); }
+.demo__right { display: flex; flex-direction: column; justify-content: center; padding: 20px 17px; background: #f7f3ea; }
+.demo__brand { display: flex; align-items: center; gap: 7px; margin-bottom: 16px; color: var(--ink); font-size: 12px; font-weight: 500; }
+.demo__brand .mark { width: 20px; height: 20px; border-radius: 5px; font-size: 12px; }
+.kicker { margin: 0; color: var(--ink-3); font-size: 9px; letter-spacing: .015em; }
+.demo__headline { max-width: 300px; margin: 5px 0 0; font-size: 23px; font-weight: 500; line-height: 1.05; letter-spacing: -.025em; }
+.demo__lead { max-width: 290px; margin: 7px 0 0; color: var(--ink-3); font-size: 9.5px; line-height: 1.5; }
+.form-kicker { margin: 0 0 4px; color: var(--ink-3); font-size: 8px; }
+.form-title { margin: 0; font-size: 15px; font-weight: 500; }
+.form-sub { margin: 4px 0 12px; color: var(--ink-3); font-size: 8.5px; line-height: 1.4; }
+.fake-label { display: block; margin: 0 0 3px; color: var(--ink-3); font-size: 8px; }
+.fake-input { display: flex; align-items: center; height: 25px; margin-bottom: 8px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 8.5px; }
+.fake-input--password { letter-spacing: .12em; }
+.fake-button { display: grid; place-items: center; height: 27px; margin-top: 4px; border-radius: 5px; background: var(--accent); color: var(--on-accent); font-size: 8.5px; }
+.fake-note { margin: 9px 0 0; color: var(--ink-3); font-size: 7.5px; text-align: center; }
+
+/* Shared mini product language */
+.mini { position: relative; width: 100%; max-width: 320px; margin-top: 12px; padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #f8f4eb; }
+.mini__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini__title { margin: 2px 0 0; color: var(--ink); font-size: 11px; font-weight: 500; }
+.mono { color: var(--ink-3); font-family: var(--font-mono); font-size: 8px; font-weight: 400; }
+.row { display: grid; grid-template-columns: 6px 38px minmax(0,1fr) 13px; align-items: center; gap: 5px; min-height: 22px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 8.5px; }
+.row .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
+.row .dot--progress { background: #b57925; }
+.row .dot--done { background: var(--ok); }
+.row .pts { color: var(--ink-3); font-family: var(--font-mono); font-size: 7.5px; text-align: right; }
+.measure { height: 3px; margin-top: 7px; overflow: hidden; border-radius: 3px; background: var(--surface-3); }
+.measure > i { display: block; width: 50%; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* 1. Sprint que avanza */
+.v1 .measure > i { animation: v1-bar 11s var(--ease) infinite; }
+.v1 .pts-live { display: inline-grid; }
+.v1 .pts-live > span { grid-area: 1/1; }
+.v1 .p-old { animation: v1-old 11s steps(1,end) infinite; }
+.v1 .p-new { opacity: 0; animation: v1-new 11s steps(1,end) infinite; }
+.v1 .row--move { animation: v1-row 11s var(--ease) infinite; transform-origin: center; }
+.v1 .row--move .dot { animation: v1-dot 11s steps(1,end) infinite; }
+@keyframes v1-bar { 0%,10% { width: 50%; } 42%,100% { width: 72%; } }
+@keyframes v1-old { 0%,38% { opacity: 1; } 39%,100% { opacity: 0; } }
+@keyframes v1-new { 0%,38% { opacity: 0; } 39%,100% { opacity: 1; } }
+@keyframes v1-row { 0%,38% { transform: translateY(0); background: transparent; } 52%,100% { transform: translateY(0); background: var(--accent-soft); } }
+@keyframes v1-dot { 0%,38% { background: #b57925; } 39%,100% { background: var(--ok); } }
+
+/* 2. Del backlog al tablero */
+.v2 .mini { height: 182px; padding: 9px; overflow: hidden; }
+.v2 .backlog-label { position: absolute; left: 10px; top: 8px; color: var(--ink-3); font-size: 7.5px; }
+.v2 .flow-col { position: absolute; top: 34px; width: 58px; height: 132px; border: 1px solid var(--line); border-radius: 5px; background: #f5f0e6; }
+.v2 .flow-col:nth-of-type(2) { left: 72px; }
+.v2 .flow-col:nth-of-type(3) { left: 154px; }
+.v2 .flow-col:nth-of-type(4) { left: 236px; }
+.v2 .flow-col > span { display: block; padding: 5px 5px 3px; color: var(--ink-3); font-size: 6.5px; white-space: nowrap; }
+.v2 .flow-card { position: absolute; left: 8px; width: 56px; min-height: 24px; padding: 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink-2); font-size: 6px; line-height: 1.25; box-shadow: 0 1px 2px rgba(34,31,25,.04); }
+.v2 .flow-card b { display: block; color: var(--ink-3); font-family: var(--font-mono); font-size: 5px; font-weight: 400; }
+.v2 .fc1 { top: 42px; animation: v2-a 11s var(--ease) infinite; }
+.v2 .fc2 { top: 74px; animation: v2-b 11s var(--ease) infinite; }
+.v2 .fc3 { top: 106px; animation: v2-c 11s var(--ease) infinite; }
+@keyframes v2-a { 0%,18% { transform: translate(0,0); } 54%,100% { transform: translate(64px,10px); } }
+@keyframes v2-b { 0%,24% { transform: translate(0,0); } 60%,100% { transform: translate(146px,2px); } }
+@keyframes v2-c { 0%,30% { transform: translate(0,0); } 66%,100% { transform: translate(228px,0); } }
+
+/* 3. Ruta de la épica */
+.v3 .route { position: relative; height: 168px; margin-top: 10px; }
+.v3 svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v3 .route-path { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 420; stroke-dashoffset: 420; animation: v3-draw 10s var(--ease) infinite; }
+.v3 .node { position: absolute; display: flex; align-items: center; gap: 5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-2); font-size: 7.5px; opacity: 0; }
+.v3 .node b { color: var(--ink-3); font-family: var(--font-mono); font-size: 6px; font-weight: 400; }
+.v3 .n1 { left: 2px; top: 62px; animation: v3-node 10s steps(1,end) infinite; }
+.v3 .n2 { left: 106px; top: 22px; animation: v3-node2 10s steps(1,end) infinite; }
+.v3 .n3 { left: 218px; top: 72px; animation: v3-node3 10s steps(1,end) infinite; }
+.v3 .n4 { left: 256px; top: 124px; animation: v3-node4 10s steps(1,end) infinite; }
+@keyframes v3-draw { 0%,12% { stroke-dashoffset: 420; } 55%,100% { stroke-dashoffset: 0; } }
+@keyframes v3-node { 0%,10% { opacity: 0; } 11%,100% { opacity: 1; } }
+@keyframes v3-node2 { 0%,28% { opacity: 0; } 29%,100% { opacity: 1; } }
+@keyframes v3-node3 { 0%,44% { opacity: 0; } 45%,100% { opacity: 1; } }
+@keyframes v3-node4 { 0%,57% { opacity: 0; } 58%,100% { opacity: 1; } }
+
+/* 4. Planificación viva */
+.v4 .timeline { position: relative; height: 172px; margin-top: 10px; padding: 22px 4px 0; }
+.v4 .timeline-line { position: absolute; left: 12px; right: 12px; top: 48px; height: 1px; background: var(--line-strong); }
+.v4 .timeline-fill { position: absolute; left: 12px; top: 48px; height: 2px; width: 42%; background: var(--accent); animation: v4-fill 12s var(--ease) infinite; }
+.v4 .today { position: absolute; top: 37px; left: 12%; width: 1px; height: 62px; background: var(--accent); animation: v4-today 12s var(--ease) infinite; }
+.v4 .today::after { content: 'hoy'; position: absolute; top: -14px; left: -5px; color: var(--accent); font-family: var(--font-mono); font-size: 6px; }
+.v4 .milestone { position: absolute; top: 42px; display: flex; flex-direction: column; gap: 6px; align-items: center; color: var(--ink-3); font-size: 7px; }
+.v4 .milestone i { width: 8px; height: 8px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
+.v4 .m1 { left: 14%; } .v4 .m2 { left: 44%; } .v4 .m3 { left: 74%; } .v4 .m4 { right: 4%; }
+.v4 .m2 i { animation: v4-done 12s steps(1,end) infinite; }
+.v4 .m2 span { animation: v4-label 12s steps(1,end) infinite; }
+.v4 .sprint-note { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 7px; }
+.v4 .days { color: var(--ink-2); }
+@keyframes v4-fill { 0%,12% { width: 30%; } 62%,100% { width: 58%; } }
+@keyframes v4-today { 0%,12% { left: 14%; } 62%,100% { left: 52%; } }
+@keyframes v4-done { 0%,42% { background: var(--surface); border-color: var(--line-strong); } 43%,100% { background: var(--ok); border-color: var(--ok); } }
+@keyframes v4-label { 0%,42% { color: var(--ink-3); } 43%,100% { color: var(--ok); } }
+
+/* 5. Papel y sello */
+.v5 .papers { position: relative; height: 175px; margin-top: 8px; }
+.v5 .paper { position: absolute; width: 148px; height: 92px; padding: 10px; border: 1px solid var(--line); border-radius: 5px; background: #fbf6eb; box-shadow: 0 4px 12px rgba(34,31,25,.07); }
+.v5 .paper:nth-child(1) { left: 26px; top: 18px; transform: rotate(-5deg); animation: v5-card1 10s var(--ease) infinite; }
+.v5 .paper:nth-child(2) { left: 106px; top: 42px; transform: rotate(3deg); animation: v5-card2 10s var(--ease) infinite; }
+.v5 .paper:nth-child(3) { left: 58px; top: 82px; transform: rotate(-1deg); animation: v5-card3 10s var(--ease) infinite; }
+.v5 .paper b { display: block; color: var(--ink-3); font-family: var(--font-mono); font-size: 6px; font-weight: 400; }
+.v5 .paper span { display: block; margin-top: 5px; color: var(--ink); font-size: 8px; line-height: 1.3; }
+.v5 .stamp { position: absolute; right: 2px; top: 23px; z-index: 2; padding: 5px 8px; border: 1.5px solid var(--accent); border-radius: 3px; color: var(--accent); font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; transform: rotate(-8deg) scale(1.45); opacity: 0; animation: v5-stamp 10s var(--ease) infinite; }
+@keyframes v5-card1 { 0%,12% { transform: translate(-8px,-5px) rotate(-8deg); } 45%,100% { transform: rotate(-5deg); } }
+@keyframes v5-card2 { 0%,12% { transform: translate(12px,7px) rotate(6deg); } 52%,100% { transform: rotate(3deg); } }
+@keyframes v5-card3 { 0%,12% { transform: translate(0,14px) rotate(-2deg); } 60%,100% { transform: rotate(-1deg); } }
+@keyframes v5-stamp { 0%,52% { opacity: 0; transform: rotate(-8deg) scale(1.45); } 62%,100% { opacity: .92; transform: rotate(-8deg) scale(1); } }
+
+/* 6. Recomendada: avance + ruta */
+.v6 .mini { padding-bottom: 8px; }
+.v6 .measure > i { width: 50%; animation: v6-bar 12s var(--ease) infinite; }
+.v6 .v6-count { display: inline-grid; }
+.v6 .v6-count > span { grid-area: 1/1; }
+.v6 .v6-old { animation: v6-old 12s steps(1,end) infinite; }
+.v6 .v6-new { opacity: 0; animation: v6-new 12s steps(1,end) infinite; }
+.v6 .v6-route { position: relative; height: 48px; margin-top: 8px; }
+.v6 .v6-route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v6 .v6-path { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 300; stroke-dashoffset: 300; animation: v6-draw 12s var(--ease) infinite; }
+.v6 .v6-pill { position: absolute; right: 0; top: 15px; padding: 4px 6px; border: 1px solid var(--ok); border-radius: 4px; color: var(--ok); font-family: var(--font-mono); font-size: 6.5px; opacity: 0; animation: v6-pill 12s steps(1,end) infinite; }
+@keyframes v6-bar { 0%,10% { width: 50%; } 44%,100% { width: 70%; } }
+@keyframes v6-old { 0%,42% { opacity: 1; } 43%,100% { opacity: 0; } }
+@keyframes v6-new { 0%,42% { opacity: 0; } 43%,100% { opacity: 1; } }
+@keyframes v6-draw { 0%,28% { stroke-dashoffset: 300; } 60%,100% { stroke-dashoffset: 0; } }
+@keyframes v6-pill { 0%,58% { opacity: 0; } 59%,100% { opacity: 1; } }
+
+body.reduce *, body.reduce *::before, body.reduce *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
+@media (max-width: 1180px) {
+  body { min-width: 0; }
+  .page { padding: 24px 20px; }
+  .intro { grid-template-columns: 1fr; gap: 16px; }
+  .intro__note { justify-self: start; }
+  .gallery { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="masthead__brand">
+      <span class="mark">T</span>
+      <span class="masthead__word">Tum</span>
+      <span class="masthead__meta"><span>·</span> portada</span>
+    </div>
+    <div class="masthead__actions">
+      <button class="control" id="replay" type="button">Reproducir de nuevo</button>
+      <button class="control control--primary" id="reduce" type="button">Pausar movimiento</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <p class="kicker">Pantalla de acceso / seis direcciones</p>
+      <h1>El plan antes del tablero, también al entrar</h1>
+      <p>La misma portada, seis formas de darle vida al mini-sprint. El formulario no se mueve; la animación explica qué hace Tum.</p>
+    </div>
+    <p class="intro__note">Prototipo visual · HTML/CSS independiente<br>Movimiento solo con transform y opacity. Respeta reduce-motion.</p>
+  </section>
+
+  <main class="gallery" id="gallery">
+    <!-- 1 -->
+    <article class="option v1">
+      <div class="option__head"><span class="option__number">01</span><span class="option__title">Sprint que avanza</span><span class="option__tag">BAJO</span></div>
+      <p class="option__desc">La barra pasa de 18/36 a 26/36; una fila cambia de En curso a Listo y se marca. El resto queda quieto.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">El backlog, los sprints y el tablero comparten el mismo estado.</p>
+          <div class="mini">
+            <div class="mini__head"><span class="mono">Sprint 14 / En curso</span><span class="mono pts-live"><span class="p-old">18</span><span class="p-new">26</span></span><span class="mono">/ 36 pts</span></div>
+            <p class="mini__title">Cierre de trimestre</p>
+            <div class="measure"><i></i></div>
+            <div class="row"><span class="dot dot--progress"></span><span class="mono">ATL-226</span><span>Panel de flujo de caja</span><span class="pts">5</span></div>
+            <div class="row row--move"><span class="dot"></span><span class="mono">ATL-224</span><span>Aprobación de gastos</span><span class="pts">3</span></div>
+            <div class="row"><span class="dot dot--done"></span><span class="mono">ATL-219</span><span>Cobro con tarjeta</span><span class="pts">5</span></div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2 -->
+    <article class="option v2">
+      <div class="option__head"><span class="option__number">02</span><span class="option__title">Del backlog al tablero</span><span class="option__tag">MEDIO</span></div>
+      <p class="option__desc">Tres tarjetas salen del backlog y se acomodan en columnas del mini-tablero. Una sola entrada, sin bucle nervioso.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">Del plan a la ejecución sin cambiar de herramienta.</p>
+          <div class="mini">
+            <span class="backlog-label">Backlog</span>
+            <div class="flow-col"><span>Por hacer</span></div><div class="flow-col"><span>En curso</span></div><div class="flow-col"><span>Listo</span></div>
+            <div class="flow-card fc1"><b>ATL-226</b>Panel de flujo</div>
+            <div class="flow-card fc2"><b>ATL-224</b>Aprobación de gastos</div>
+            <div class="flow-card fc3"><b>ATL-219</b>Cobro con tarjeta</div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3 -->
+    <article class="option v3">
+      <div class="option__head"><span class="option__number">03</span><span class="option__title">La ruta de la épica</span><span class="option__tag">BAJO</span></div>
+      <p class="option__desc">Una línea traza épica, historia, tarea y subtarea. Es la jerarquía de Tum hecha dibujo, no un efecto tecnológico.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">La jerarquía también ayuda a decidir qué sigue.</p>
+          <div class="route">
+            <svg viewBox="0 0 320 168" aria-hidden="true"><path class="route-path" d="M 42 80 C 76 42, 104 34, 138 44 S 196 90, 238 92 S 274 116, 286 140"/></svg>
+            <div class="node n1"><b>EPIC-12</b> Cierre de trimestre</div>
+            <div class="node n2"><b>ATL-226</b> Panel de flujo</div>
+            <div class="node n3"><b>ATL-227</b> Alertas de cobro</div>
+            <div class="node n4"><b>SUB-31</b> Ajustar filtro</div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 4 -->
+    <article class="option v4">
+      <div class="option__head"><span class="option__number">04</span><span class="option__title">Planificación viva</span><span class="option__tag">MEDIO</span></div>
+      <p class="option__desc">La línea de hoy avanza, un hito se completa y los días restantes cambian. Sensación de equipo trabajando.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">El sprint se ve vivo, no como una lista congelada.</p>
+          <div class="timeline">
+            <div class="timeline-line"></div><div class="timeline-fill"></div><div class="today"></div>
+            <div class="milestone m1"><i></i><span>Inicio</span></div>
+            <div class="milestone m2"><i></i><span>Revisión</span></div>
+            <div class="milestone m3"><i></i><span>Cierre</span></div>
+            <div class="milestone m4"><i></i><span>Demo</span></div>
+            <div class="sprint-note"><span>Cierre de trimestre</span><span class="days">Quedan 3 días</span></div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 5 -->
+    <article class="option v5">
+      <div class="option__head"><span class="option__number">05</span><span class="option__title">Papel y sello</span><span class="option__tag">BAJO</span></div>
+      <p class="option__desc">Tarjetas de papel que se ordenan y reciben un sello de Listo. La opción más editorial de la identidad Tum.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">Menos ruido, más trabajo terminado.</p>
+          <div class="papers">
+            <div class="paper"><b>ATL-226</b><span>Panel de flujo de caja</span></div>
+            <div class="paper"><b>ATL-224</b><span>Aprobación de gastos</span></div>
+            <div class="paper"><b>ATL-219</b><span>Cobro con tarjeta</span></div>
+            <div class="stamp">LISTO</div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 6 -->
+    <article class="option v6">
+      <div class="option__head"><span class="option__number">06</span><span class="option__title">Recomendada: avance + ruta</span><span class="option__tag option__tag--rec">RECOMENDADA</span></div>
+      <p class="option__desc">La barra avanza, una tarea cierra y una línea fina une la épica con lo terminado. Una idea clara en diez segundos.</p>
+      <div class="demo">
+        <div class="demo__left">
+          <div class="demo__brand"><span class="mark">T</span> Tum</div>
+          <p class="kicker">Planificación de proyectos</p>
+          <h2 class="demo__headline">El plan antes del tablero</h2>
+          <p class="demo__lead">El plan se convierte en progreso sin perder la jerarquía.</p>
+          <div class="mini">
+            <div class="mini__head"><span class="mono">Sprint 14 / En curso</span><span class="mono v6-count"><span class="v6-old">18</span><span class="v6-new">26</span></span><span class="mono">/ 36 pts</span></div>
+            <p class="mini__title">Cierre de trimestre</p>
+            <div class="measure"><i></i></div>
+            <div class="row"><span class="dot dot--progress"></span><span class="mono">ATL-226</span><span>Panel de flujo de caja</span><span class="pts">5</span></div>
+            <div class="row"><span class="dot dot--done"></span><span class="mono">ATL-219</span><span>Cobro con tarjeta</span><span class="pts">5</span></div>
+            <div class="v6-route">
+              <svg viewBox="0 0 300 48" aria-hidden="true"><path class="v6-path" d="M 4 30 C 78 30, 104 12, 184 12 S 250 30, 290 30"/></svg>
+              <span class="v6-pill">Listo · +8 pts</span>
+            </div>
+          </div>
+        </div>
+        <div class="demo__right">
+          <p class="form-kicker">Acceso</p><p class="form-title">Entra a tu espacio</p><p class="form-sub">Continúa donde quedó el equipo.</p>
+          <span class="fake-label">Correo</span><span class="fake-input">tu@estudio.mx</span>
+          <span class="fake-label">Contraseña</span><span class="fake-input fake-input--password">••••••••</span>
+          <span class="fake-button">Entrar</span><p class="fake-note">¿Olvidaste tu contraseña?</p>
+        </div>
+      </div>
+    </article>
+  </main>
+</div>
+<script>
+const gallery = document.getElementById('gallery');
+document.getElementById('replay').addEventListener('click', () => {
+  const body = document.body;
+  body.classList.remove('playing');
+  gallery.style.display = 'none';
+  void gallery.offsetHeight;
+  gallery.style.display = '';
+  body.classList.add('playing');
+});
+document.getElementById('reduce').addEventListener('click', (event) => {
+  const reduced = document.body.classList.toggle('reduce');
+  event.currentTarget.textContent = reduced ? 'Reanudar movimiento' : 'Pausar movimiento';
+});
+</script>
+</body>
+</html>

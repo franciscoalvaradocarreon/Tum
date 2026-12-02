@@ -35,6 +35,7 @@ La aplicación está separada en dos carpetas:
 - Seguidores por tarea, menciones con `@Nombre` o `@correo`, campana de notificaciones y avisos por correo configurables.
 - Adjuntos en tareas y comentarios: imágenes, PDF, texto, ZIP y documentos de Office, con límite de 10 MB por archivo.
 - Edición y eliminación de comentarios por su autor; los managers también pueden eliminar comentarios.
+- La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.
 - Campos personalizados por proyecto: texto, número o lista de opciones.
