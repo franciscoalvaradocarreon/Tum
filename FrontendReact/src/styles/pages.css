@@ -1500,3 +1500,30 @@
   font-size: 9px;
 }
 
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.filter-bar__query {
+  flex: 1;
+  min-width: 220px;
+}
+
+.filter-bar__save {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filter-bar__save .input {
+  width: 180px;
+}
+

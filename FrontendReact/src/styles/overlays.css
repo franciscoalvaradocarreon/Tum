@@ -1840,3 +1840,41 @@
   gap: 0;
 }
 
+
+.blocked-banner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.blocked-banner .link-inline {
+  font-size: inherit;
+}
+
+.card__blocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 5px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.backlog-row__blocked {
+  display: inline-flex;
+  color: var(--accent);
+}
+

@@ -1,5 +1,5 @@
 import type { Issue, Project, ProjectStatus } from '../types'
-import { memberById, sortForBoard } from '../lib/selectors'
+import { memberById, openBlockers, sortForBoard } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot } from './ui'
 import { IssueCard } from './IssueCard'
@@ -98,6 +98,7 @@ export function SwimlaneBoard({
                       onDragEnd={() => undefined}
                       onRankUp={() => void rank(issue, group.issues, -1)}
                       onRankDown={() => void rank(issue, group.issues, 1)}
+                      blockedBy={openBlockers(data, issue.id)}
                     />
                   ))}
                 </div>

@@ -1,9 +1,9 @@
-import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
+import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, LockKeyhole, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
-import { activeSprint, canEditProject, epics, memberById, projectSprints } from '../lib/selectors'
+import { activeSprint, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
 import { formatDay, formatRelative } from '../lib/date'
 import { api } from '../lib/api'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, TypeIcon, useToast } from './ui'
@@ -106,6 +106,7 @@ export function IssueDrawer({
     })
     .filter((link) => link.other)
   const history = data.history.filter((entry) => entry.issueId === issue.id)
+  const blockers = openBlockers(data, issue.id)
   const linkTargets = data.issues
     .filter((item) => item.projectId === project.id && item.id !== issue.id)
     .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }))
@@ -477,6 +478,23 @@ export function IssueDrawer({
               <div className="readonly-banner">
                 <Lock size={13} strokeWidth={1.9} aria-hidden="true" />
                 Solo lectura. Pide a un manager del proyecto que te añada al equipo para editar.
+              </div>
+            )}
+
+            {blockers.length > 0 && (
+              <div className="blocked-banner">
+                <LockKeyhole size={13} strokeWidth={1.9} aria-hidden="true" />
+                <span>
+                  Bloqueada por{' '}
+                  {blockers.map((blocker, index) => (
+                    <span key={blocker.id}>
+                      {index > 0 && ', '}
+                      <button type="button" className="link-inline" onClick={() => onOpenIssue?.(blocker.key)}>
+                        {blocker.key}
+                      </button>
+                    </span>
+                  ))}
+                </span>
               </div>
             )}
 

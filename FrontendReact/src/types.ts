@@ -228,6 +228,13 @@ export interface CustomField {
   position: number
 }
 
+export interface SavedFilter {
+  id: string
+  name: string
+  query: string
+  createdByName: string | null
+}
+
 export interface IssueDraft {
   title: string
   description: string

@@ -92,8 +92,14 @@ export function sprintTotals(data: WorkspaceData, sprintId: string) {
   }
 }
 
-export function sortForBoard(issues: Issue[]): Issue[] {
-  return [...issues].sort((a, b) => {
+export function openBlockers(data: WorkspaceData, issueId: string): Issue[] {
+  return data.links
+    .filter((link) => link.type === 'blocks' && link.targetId === issueId)
+    .map((link) => data.issues.find((issue) => issue.id === link.sourceId))
+    .filter((issue): issue is Issue => Boolean(issue) && issue!.status !== 'done')
+}
+
+export function sortForBoard(issues: Issue[]): Issue[] {  return [...issues].sort((a, b) => {
     if (a.rank !== b.rank) return a.rank - b.rank
     const priority = priorityRank(a) - priorityRank(b)
     if (priority !== 0) return priority

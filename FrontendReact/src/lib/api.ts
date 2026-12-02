@@ -10,6 +10,7 @@ import type {
   NotificationPreferences,
   PendingInvitation,
   ProjectRole,
+  SavedFilter,
   Status,
 } from '../types'
 
@@ -246,6 +247,21 @@ export const api = {
     return request<PendingInvitation[]>(`/projects/${projectId}/invitations`)
   },
 
+  savedFilters(projectId: string) {
+    return request<SavedFilter[]>(`/projects/${projectId}/filters`)
+  },
+
+  createSavedFilter(projectId: string, name: string, query: string) {
+    return request<SavedFilter>(`/projects/${projectId}/filters`, {
+      method: 'POST',
+      body: JSON.stringify({ name, query }),
+    })
+  },
+
+  deleteSavedFilter(projectId: string, filterId: string) {
+    return request<void>(`/projects/${projectId}/filters/${filterId}`, { method: 'DELETE' })
+  },
+
   revokeInvitation(invitationId: string) {
     return request<void>(`/invitations/${invitationId}`, { method: 'DELETE' })
   },
@@ -367,6 +383,29 @@ export const api = {
 
   customFields(projectId: string) {
     return request<CustomField[]>(`/projects/${projectId}/custom-fields`)
+  },
+
+  async exportIssuesCsv(projectId: string) {
+    const headers = new Headers()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    const response = await fetch(`${API_BASE}/api/projects/${projectId}/issues.csv`, { headers })
+    if (!response.ok) throw new ApiError('No se pudo exportar el CSV.', response.status)
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'tum-issues.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  },
+
+  importIssuesCsv(projectId: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ imported: number; errors: string[] }>(`/projects/${projectId}/issues/import`, {
+      method: 'POST',
+      body: form,
+    })
   },
 
   createCustomField(projectId: string, input: { name: string; type: string; options: string[] }) {

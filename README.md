@@ -384,8 +384,8 @@ git push origin v0.1.6
 
 La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
 swimlanes, invitación y aceptación, notificación y archivo, adjuntos, épicas, campos
-personalizados, ranking, edición y eliminación de comentarios, autocompletado de menciones,
-renovación de sesión, recuperación y cambio de contraseña.
+personalizados, ranking, CSV, filtros JQL, edición y eliminación de comentarios,
+autocompletado de menciones, renovación de sesión, recuperación y cambio de contraseña.
 
 ```powershell
 cd FrontendReact
@@ -439,7 +439,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 20 pruebas (17 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación y EmailService.
+- `mvn test`: 22 pruebas (19 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, dependencias, CSV, filtros compartidos, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

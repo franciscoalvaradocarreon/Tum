@@ -9,6 +9,7 @@ import {
   canManageProject,
   memberById,
   nextSprint,
+  openBlockers,
   sortForBoard,
   sprintIssues,
   sprintTotals,
@@ -484,6 +485,7 @@ export function Board({
                           onDragEnd={() => setDragOver(null)}
                           onRankUp={canEdit ? () => void moveRank(issue, group.issues, -1) : undefined}
                           onRankDown={canEdit ? () => void moveRank(issue, group.issues, 1) : undefined}
+                          blockedBy={openBlockers(data, issue.id)}
                           draggable={canEdit}
                         />
                       ))}

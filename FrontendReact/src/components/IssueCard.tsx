@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, MessageSquare } from 'lucide-react'
+import { ChevronDown, ChevronUp, LockKeyhole, MessageSquare } from 'lucide-react'
 import type { DragEvent } from 'react'
 import type { Issue, Member } from '../types'
 import { Avatar, Points, PriorityIcon, TypeIcon } from './ui'
@@ -12,6 +12,7 @@ export function IssueCard({
   onDragEnd,
   onRankUp,
   onRankDown,
+  blockedBy = [],
   draggable = true,
 }: {
   issue: Issue
@@ -22,6 +23,7 @@ export function IssueCard({
   onDragEnd: () => void
   onRankUp?: () => void
   onRankDown?: () => void
+  blockedBy?: Issue[]
   draggable?: boolean
 }) {
   return (
@@ -85,6 +87,13 @@ export function IssueCard({
           <TypeIcon type="epic" />
           {epic.key}
           <span>{epic.title}</span>
+        </span>
+      )}
+
+      {blockedBy.length > 0 && (
+        <span className="card__blocked" title={`Bloqueada por ${blockedBy.map((item) => item.key).join(', ')}`}>
+          <LockKeyhole size={11} strokeWidth={1.9} aria-hidden="true" />
+          {blockedBy.length === 1 ? blockedBy[0].key : `${blockedBy.length} bloqueos`}
         </span>
       )}
 

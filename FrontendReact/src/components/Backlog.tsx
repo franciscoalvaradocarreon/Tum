@@ -1,13 +1,17 @@
-import { ChevronDown, ChevronUp, Copy, GripVertical, Plus, Trash2, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import type { Issue, Priority, Project } from '../types'
-import { PRIORITY_META } from '../types'
+import { ChevronDown, ChevronUp, Copy, Download, GripVertical, LockKeyhole, Plus, Trash2, Upload, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { useEffect } from 'react'
+import type { Issue, IssueType, Priority, Project, SavedFilter } from '../types'
+import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
+import { api } from '../lib/api'
+import { matchesJql } from '../lib/jql'
 import {
   activeSprint,
   canEditProject,
   epics,
   memberById,
+  openBlockers,
   projectSprints,
   sprintTotals,
   sumPoints,
@@ -36,8 +40,18 @@ export function Backlog({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false)
+  const [csvBusy, setCsvBusy] = useState(false)
+  const csvInput = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([])
+  const [selectedFilter, setSelectedFilter] = useState('none')
+  const [filterName, setFilterName] = useState('')
+  const [showFilterName, setShowFilterName] = useState(false)
   const active = activeSprint(data, project.id)
   const sprints = projectSprints(data, project.id)
+  useEffect(() => {
+    api.savedFilters(project.id).then(setSavedFilters).catch(() => setSavedFilters([]))
+  }, [project.id])
   const futureSprints = sprints.filter((sprint) => sprint.state === 'future')
   const backlogIssues = data.issues.filter(
     (issue) =>
@@ -45,7 +59,8 @@ export function Backlog({
       && issue.sprintId === null
       && issue.status !== 'done'
       && issue.type !== 'epic'
-      && issue.type !== 'subtask',
+      && issue.type !== 'subtask'
+      && matchesJql(issue, query, project, data),
   )
   const projectEpics = epics(data, project.id)
   const openIssues = workItems(data, project.id).filter((issue) => issue.status !== 'done')
@@ -61,12 +76,13 @@ export function Backlog({
           (issue) =>
             issue.sprintId === sprint.id
             && issue.type !== 'epic'
-            && issue.type !== 'subtask',
+            && issue.type !== 'subtask'
+            && matchesJql(issue, query, project, data),
         ),
       })),
       { key: 'backlog', sprint: null, issues: backlogIssues },
     ],
-    [futureSprints, data.issues, backlogIssues],
+    [futureSprints, data.issues, backlogIssues, query, project, data],
   )
 
   async function drop(sprintId: string | null, issueId: string) {
@@ -93,6 +109,60 @@ export function Backlog({
 
   async function createSprint() {
     if (await actions.createSprint(project.id)) notify('Sprint creado')
+  }
+
+  async function exportCsv() {
+    if (csvBusy) return
+    setCsvBusy(true)
+    try {
+      await api.exportIssuesCsv(project.id)
+      notify('CSV exportado')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo exportar')
+    } finally {
+      setCsvBusy(false)
+    }
+  }
+
+  async function importCsv(file: File) {
+    if (csvBusy) return
+    setCsvBusy(true)
+    try {
+      const result = await api.importIssuesCsv(project.id, file)
+      await actions.refresh()
+      notify(result.errors.length ? `${result.imported} importadas, ${result.errors.length} con error` : `${result.imported} tareas importadas`)
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo importar')
+    } finally {
+      setCsvBusy(false)
+    }
+  }
+
+  async function saveFilter() {
+    if (!filterName.trim() || !query.trim()) return
+    try {
+      const saved = await api.createSavedFilter(project.id, filterName.trim(), query.trim())
+      setSavedFilters((current) => [saved, ...current])
+      setSelectedFilter(saved.id)
+      setFilterName('')
+      setShowFilterName(false)
+      notify('Filtro compartido guardado')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo guardar el filtro')
+    }
+  }
+
+  async function deleteFilter() {
+    if (selectedFilter === 'none') return
+    try {
+      await api.deleteSavedFilter(project.id, selectedFilter)
+      setSavedFilters((current) => current.filter((filter) => filter.id !== selectedFilter))
+      setSelectedFilter('none')
+      setQuery('')
+      notify('Filtro eliminado')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'No se pudo eliminar el filtro')
+    }
   }
 
   async function startSprint(sprintId: string, name: string) {
@@ -146,6 +216,28 @@ export function Backlog({
     setBulkBusy(false)
     clearSelection()
     notify(`${selectedIssues.length} responsables actualizados`)
+  }
+
+  async function bulkType(type: IssueType) {
+    if (bulkBusy || selectedIds.size === 0) return
+    setBulkBusy(true)
+    for (const issue of selectedIssues) {
+      await actions.updateIssue(issue, { type })
+    }
+    setBulkBusy(false)
+    clearSelection()
+    notify(`${selectedIssues.length} tipos actualizados`)
+  }
+
+  async function bulkPoints(points: number) {
+    if (bulkBusy || selectedIds.size === 0) return
+    setBulkBusy(true)
+    for (const issue of selectedIssues) {
+      await actions.updateIssue(issue, { points })
+    }
+    setBulkBusy(false)
+    clearSelection()
+    notify(`${selectedIssues.length} estimaciones actualizadas`)
   }
 
   async function bulkClone() {
@@ -219,6 +311,11 @@ export function Backlog({
           ))}
         </span>
         <PriorityIcon priority={issue.priority} />
+        {openBlockers(data, issue.id).length > 0 && (
+          <span className="backlog-row__blocked" title={`Bloqueada por ${openBlockers(data, issue.id).map((item) => item.key).join(', ')}`}>
+            <LockKeyhole size={11} strokeWidth={1.9} aria-hidden="true" />
+          </span>
+        )}
         {canEdit && (
           <span className="backlog-row__rank">
             <button
@@ -267,6 +364,25 @@ export function Backlog({
           </div>
           {canEdit && (
             <div className="page-head__actions">
+              <button type="button" className="btn btn--quiet" disabled={csvBusy} onClick={() => void exportCsv()}>
+                <Download size={14} strokeWidth={2} aria-hidden="true" />
+                Exportar CSV
+              </button>
+              <input
+                ref={csvInput}
+                type="file"
+                accept=".csv,text/csv"
+                className="visually-hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (file) void importCsv(file)
+                }}
+              />
+              <button type="button" className="btn btn--quiet" disabled={csvBusy} onClick={() => csvInput.current?.click()}>
+                <Upload size={14} strokeWidth={2} aria-hidden="true" />
+                Importar CSV
+              </button>
               <button type="button" className="btn btn--quiet" onClick={onCreateEpic}>
                 <Plus size={14} strokeWidth={2} aria-hidden="true" />
                 Nueva épica
@@ -282,6 +398,51 @@ export function Backlog({
                 Crear sprint
               </button>
             </div>
+          )}
+        </div>
+
+        <div className="filter-bar">
+          <input
+            className="input filter-bar__query"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="status:done  priority:high  label:api  texto libre"
+            aria-label="Filtro JQL"
+          />
+          <SelectMenu
+            ariaLabel="Filtros compartidos"
+            value={selectedFilter}
+            options={[
+              { value: 'none', label: 'Filtros guardados…' },
+              ...savedFilters.map((filter) => ({ value: filter.id, label: filter.name })),
+            ]}
+            onChange={(value) => {
+              setSelectedFilter(value)
+              const saved = savedFilters.find((filter) => filter.id === value)
+              if (saved) setQuery(saved.query)
+            }}
+          />
+          {selectedFilter !== 'none' && (
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => void deleteFilter()}>
+              Borrar
+            </button>
+          )}
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => setShowFilterName((value) => !value)}>
+            Guardar filtro
+          </button>
+          {showFilterName && (
+            <span className="filter-bar__save">
+              <input
+                className="input"
+                value={filterName}
+                onChange={(event) => setFilterName(event.target.value)}
+                placeholder="Nombre del filtro"
+                aria-label="Nombre del filtro"
+              />
+              <button type="button" className="btn btn--primary btn--sm" disabled={!filterName.trim() || !query.trim()} onClick={() => void saveFilter()}>
+                Guardar
+              </button>
+            </span>
           )}
         </div>
 
@@ -331,6 +492,31 @@ export function Backlog({
                 ]}
                 onChange={(value) => {
                   if (value !== 'placeholder') void bulkAssignee(value)
+                }}
+              />
+              <SelectMenu
+                ariaLabel="Cambiar tipo de las seleccionadas"
+                value="none"
+                options={[
+                  { value: 'none', label: 'Tipo…' },
+                  ...(Object.keys(TYPE_META) as IssueType[]).map((type) => ({
+                    value: type,
+                    label: TYPE_META[type].label,
+                  })),
+                ]}
+                onChange={(value) => {
+                  if (value !== 'none') void bulkType(value as IssueType)
+                }}
+              />
+              <SelectMenu
+                ariaLabel="Cambiar puntos de las seleccionadas"
+                value="none"
+                options={[
+                  { value: 'none', label: 'Puntos…' },
+                  ...[1, 2, 3, 5, 8, 13].map((points) => ({ value: String(points), label: `${points} pts` })),
+                ]}
+                onChange={(value) => {
+                  if (value !== 'none') void bulkPoints(Number(value))
                 }}
               />
               <button

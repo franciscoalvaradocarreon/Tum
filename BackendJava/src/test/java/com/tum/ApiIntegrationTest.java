@@ -684,6 +684,54 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void issuesCanBeExportedAndImportedAsCsv() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        String projectId = project.path("id").asText();
+        String exported = mockMvc.perform(get("/api/projects/" + projectId + "/issues.csv")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(exported).contains("key,title,description").contains("ATL-");
+
+        String csv = "title,description,type,priority,points,labels\n"
+                + "\"Tarea importada\",\"Descripción, con coma\",task,high,3,api|csv\n";
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "tareas.csv", "text/csv", csv.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        JsonNode result = read(mockMvc.perform(multipart("/api/projects/" + projectId + "/issues/import")
+                        .file(file)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(result.path("imported").asInt()).isEqualTo(1);
+        JsonNode after = getJson("/api/bootstrap", token);
+        boolean found = false;
+        for (JsonNode issue : after.path("issues")) {
+            if ("Tarea importada".equals(issue.path("title").asText())) found = true;
+        }
+        assertThat(found).isTrue();
+    }
+
+    @Test
+    void savedFiltersCanBeSharedAndRemoved() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        String projectId = project.path("id").asText();
+        JsonNode filter = postJson(
+                "/api/projects/" + projectId + "/filters",
+                token,
+                Map.of("name", "Alta prioridad", "query", "priority:high status:active"),
+                201
+        );
+        String filterId = filter.path("id").asText();
+        assertThat(getJson("/api/projects/" + projectId + "/filters", token).size()).isGreaterThanOrEqualTo(1);
+        mockMvc.perform(delete("/api/projects/" + projectId + "/filters/" + filterId)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void customFieldsCanBeManagedAndFilled() throws Exception {
         String token = login("lucia@estudionorte.mx", "tum2026");
         JsonNode project = project(getJson("/api/bootstrap", token), "ATL");

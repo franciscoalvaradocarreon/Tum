@@ -113,6 +113,26 @@ test('agrupa el tablero en swimlanes horizontales', async ({ page }) => {
   await expect(page.locator('.swimlane').first()).toBeVisible()
 })
 
+test('importa CSV y guarda un filtro JQL', async ({ page }) => {
+  const imported = `E2E CSV ${stamp}`
+  await login(page)
+  await page.getByRole('button', { name: 'Backlog', exact: true }).click()
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'tareas.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      `title,description,type,priority,points,labels\n"${imported}","Importada por E2E",task,high,2,csv\n`,
+    ),
+  })
+  await expect(page.getByText('1 tareas importadas')).toBeVisible()
+
+  await page.getByLabel('Filtro JQL').fill('priority:high')
+  await page.getByRole('button', { name: 'Guardar filtro', exact: true }).click()
+  await page.getByLabel('Nombre del filtro').fill('Alta prioridad')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText('Filtro compartido guardado')).toBeVisible()
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)
