@@ -1185,6 +1185,30 @@ export function IssueDrawer({
               </div>
             )}
 
+            {issue.type !== 'epic' && issue.type !== 'subtask' && (
+              <div className="field">
+                <span className="field__label">Repetición</span>
+                <SelectMenu
+                  ariaLabel="Repetición"
+                  variant="bare"
+                  disabled={readOnly}
+                  value={issue.recurrence}
+                  options={[
+                    { value: 'none', label: 'No se repite' },
+                    { value: 'daily', label: 'Cada día' },
+                    { value: 'weekly', label: 'Cada semana' },
+                    { value: 'monthly', label: 'Cada mes' },
+                  ]}
+                  onChange={(value) => {
+                    void api.setRecurrence(issue.id, value)
+                      .then(() => actions.refresh())
+                      .then(() => notify(value === 'none' ? 'Repetición desactivada' : 'Tarea recurrente activada'))
+                      .catch(() => notify('No se pudo cambiar la repetición'))
+                  }}
+                />
+              </div>
+            )}
+
             <div className="field">
               <span className="field__label">Sprint</span>
               {issue.type === 'epic' || issue.type === 'subtask' ? (

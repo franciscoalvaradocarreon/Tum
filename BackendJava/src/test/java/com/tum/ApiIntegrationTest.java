@@ -684,6 +684,24 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void recurringTaskCanBeConfigured() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        String projectId = project.path("id").asText();
+        JsonNode created = postJson(
+                "/api/issues", token, issueBody(projectId, "Tarea recurrente", "task"), 201
+        );
+        String key = created.path("issueKey").asText();
+        JsonNode issue = issue(created, key);
+        JsonNode updated = putJson(
+                "/api/issues/" + issue.path("id").asText() + "/recurrence",
+                token,
+                Map.of("recurrence", "weekly")
+        );
+        assertThat(issue(updated, key).path("recurrence").asText()).isEqualTo("weekly");
+    }
+
+    @Test
     void issuesCanBeExportedAndImportedAsCsv() throws Exception {
         String token = login("lucia@estudionorte.mx", "tum2026");
         JsonNode project = project(getJson("/api/bootstrap", token), "ATL");

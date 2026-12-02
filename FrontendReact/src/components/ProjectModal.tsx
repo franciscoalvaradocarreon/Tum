@@ -5,6 +5,12 @@ import { canManageProject, memberById } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, Modal, SelectMenu, useToast } from './ui'
 
+const TEMPLATES = [
+  { value: 'product', label: 'Producto', key: 'PROD', name: 'Producto', description: 'Descubrimiento, entrega y aprendizaje continuo.', boardType: 'scrum' as const },
+  { value: 'marketing', label: 'Marketing', key: 'MKT', name: 'Marketing', description: 'Campañas, contenidos y calendario editorial.', boardType: 'kanban' as const },
+  { value: 'support', label: 'Soporte', key: 'SOP', name: 'Soporte', description: 'Solicitudes, incidentes y atención al cliente.', boardType: 'kanban' as const },
+]
+
 export function ProjectModal({
   project,
   onClose,
@@ -21,6 +27,7 @@ export function ProjectModal({
   const [leadId, setLeadId] = useState(project?.leadId ?? data.currentUserId)
   const [boardType, setBoardType] = useState<'scrum' | 'kanban'>(project?.boardType ?? 'scrum')
   const [privateProject, setPrivateProject] = useState(project?.privateProject ?? false)
+  const [template, setTemplate] = useState('none')
   const [busy, setBusy] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
 
@@ -158,6 +165,29 @@ export function ProjectModal({
             onChange={setLeadId}
           />
         </div>
+
+        {!editing && (
+          <div className="form-field">
+            <span className="field__label">Plantilla</span>
+            <SelectMenu
+              ariaLabel="Plantilla de proyecto"
+              value={template}
+              options={[
+                { value: 'none', label: 'Proyecto en blanco' },
+                ...TEMPLATES.map((item) => ({ value: item.value, label: item.label, hint: item.description })),
+              ]}
+              onChange={(value) => {
+                setTemplate(value)
+                const preset = TEMPLATES.find((item) => item.value === value)
+                if (!preset) return
+                setKey(preset.key)
+                setName(preset.name)
+                setDescription(preset.description)
+                setBoardType(preset.boardType)
+              }}
+            />
+          </div>
+        )}
 
         <div className="form-field">
           <span className="field__label">Tipo de tablero</span>

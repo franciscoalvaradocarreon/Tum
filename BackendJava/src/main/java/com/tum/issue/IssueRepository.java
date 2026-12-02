@@ -32,4 +32,6 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
 
     @Query("select coalesce(max(i.rankPosition), 0) from Issue i where i.project.id = :projectId")
     long maxRank(@Param("projectId") UUID projectId);
+    List<Issue> findAllByRecurrenceNotAndRecurrenceNextAtLessThanEqual(Recurrence recurrence, java.time.Instant nextAt);
+
 }

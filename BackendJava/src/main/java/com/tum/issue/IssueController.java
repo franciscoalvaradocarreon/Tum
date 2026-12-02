@@ -62,6 +62,18 @@ public class IssueController {
         return data;
     }
 
+    @PutMapping("/{id}/recurrence")
+    public BootstrapDto recurrence(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @RequestBody java.util.Map<String, String> body
+    ) {
+        issueService.updateRecurrence(principal, id, body.getOrDefault("recurrence", "none"));
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
     @PostMapping("/{id}/move")
     public BootstrapDto move(
             @AuthenticationPrincipal AuthPrincipal principal,

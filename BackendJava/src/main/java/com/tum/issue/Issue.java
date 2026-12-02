@@ -133,6 +133,13 @@ public class Issue {
     @Column(name = "resolved_at")
     private Instant resolvedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Recurrence recurrence = Recurrence.none;
+
+    @Column(name = "recurrence_next_at")
+    private Instant recurrenceNextAt;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "issue_labels",

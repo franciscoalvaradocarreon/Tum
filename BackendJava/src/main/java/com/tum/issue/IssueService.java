@@ -390,6 +390,22 @@ public class IssueService {
     }
 
     @Transactional
+    public void updateRecurrence(AuthPrincipal principal, UUID issueId, String value) {
+        Issue issue = requireIssue(principal, issueId);
+        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        Recurrence recurrence;
+        try {
+            recurrence = Recurrence.valueOf(value.toLowerCase(java.util.Locale.ROOT));
+        } catch (RuntimeException error) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Frecuencia no válida.");
+        }
+        issue.setRecurrence(recurrence);
+        issue.setRecurrenceNextAt(recurrence == Recurrence.none ? null : recurrence.next(java.time.Instant.now()));
+        issue.setUpdatedAt(java.time.Instant.now());
+        issueRepository.save(issue);
+    }
+
+    @Transactional
     public UUID addComment(AuthPrincipal principal, UUID issueId, String body) {
         Issue issue = requireIssue(principal, issueId);
         projectAccess.requireCommenter(issue.getProject().getId(), principal.userId());

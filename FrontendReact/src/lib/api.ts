@@ -352,6 +352,13 @@ export const api = {
     })
   },
 
+  setRecurrence(id: string, recurrence: string) {
+    return request<BootstrapResponse>(`/issues/${id}/recurrence`, {
+      method: 'PUT',
+      body: JSON.stringify({ recurrence }),
+    })
+  },
+
   rankIssue(id: string, beforeId: string | null) {
     return request<BootstrapResponse>(`/issues/${id}/rank`, {
       method: 'POST',

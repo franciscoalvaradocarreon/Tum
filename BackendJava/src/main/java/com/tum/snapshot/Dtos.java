@@ -154,6 +154,7 @@ public final class Dtos {
             Instant createdAt,
             Instant updatedAt,
             Instant resolvedAt,
+            String recurrence,
             List<CommentDto> comments
     ) {
     }

@@ -355,6 +355,7 @@ public class SnapshotService {
                 issue.getCreatedAt(),
                 issue.getUpdatedAt(),
                 issue.getResolvedAt(),
+                issue.getRecurrence().name(),
                 comments
         );
     }

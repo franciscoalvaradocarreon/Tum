@@ -97,6 +97,8 @@ export interface Comment {
   editedAt: string | null
 }
 
+export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
+
 export interface Issue {
   id: string
   key: string
@@ -122,6 +124,7 @@ export interface Issue {
   createdAt: string
   updatedAt: string
   resolvedAt: string | null
+  recurrence: Recurrence
   comments: Comment[]
 }
 

@@ -35,6 +35,8 @@ La aplicación está separada en dos carpetas:
 - Seguidores por tarea, menciones con `@Nombre` o `@correo`, campana de notificaciones y avisos por correo configurables.
 - Adjuntos en tareas y comentarios: imágenes, PDF, texto, ZIP y documentos de Office, con límite de 10 MB por archivo.
 - Edición y eliminación de comentarios por su autor; los managers también pueden eliminar comentarios.
+- Plantillas de proyecto para Producto, Marketing y Soporte.
+- Tareas recurrentes diarias, semanales o mensuales.
 - Proyectos privados con visibilidad limitada a sus miembros.
 - Roles por proyecto: manager, miembro, comentarista y lector.
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
@@ -442,7 +444,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 22 pruebas (19 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, dependencias, CSV, filtros compartidos, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación y EmailService.
+- `mvn test`: 23 pruebas (20 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, dependencias, CSV, filtros compartidos, tareas recurrentes, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.
