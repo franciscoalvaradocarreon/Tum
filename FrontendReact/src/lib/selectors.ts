@@ -4,6 +4,10 @@ export function canEditProject(project: Project | null | undefined): boolean {
   return project?.role === 'manager' || project?.role === 'member'
 }
 
+export function canCommentProject(project: Project | null | undefined): boolean {
+  return canEditProject(project) || project?.role === 'commenter'
+}
+
 export function canManageProject(project: Project | null | undefined): boolean {
   return project?.role === 'manager'
 }

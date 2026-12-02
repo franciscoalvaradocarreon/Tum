@@ -113,6 +113,15 @@ test('agrupa el tablero en swimlanes horizontales', async ({ page }) => {
   await expect(page.locator('.swimlane').first()).toBeVisible()
 })
 
+test('login y tablero caben en móvil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.getByLabel('Correo')).toBeVisible()
+  await login(page)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+})
+
 test('importa CSV y guarda un filtro JQL', async ({ page }) => {
   const imported = `E2E CSV ${stamp}`
   await login(page)

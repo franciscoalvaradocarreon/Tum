@@ -74,6 +74,7 @@ public class ProjectService {
         project.setLead(lead);
         project.setIssueCounter(0);
         project.setBoardType(request.boardType() == null ? BoardType.scrum : request.boardType());
+        project.setPrivateProject(Boolean.TRUE.equals(request.privateProject()));
         project.setCreatedAt(Instant.now());
         projectRepository.save(project);
         projectStatusService.createDefaults(project);
@@ -100,6 +101,9 @@ public class ProjectService {
         project.setLead(lead);
         if (request.boardType() != null) {
             project.setBoardType(request.boardType());
+        }
+        if (request.privateProject() != null) {
+            project.setPrivateProject(request.privateProject());
         }
         projectRepository.save(project);
 

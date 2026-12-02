@@ -64,4 +64,7 @@ public class Project {
 
     @Column(name = "archived_at")
     private Instant archivedAt;
+
+    @Column(name = "private_project", nullable = false)
+    private boolean privateProject;
 }

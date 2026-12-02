@@ -30,7 +30,9 @@ public final class ProjectDtos {
 
             UUID leadId,
 
-            BoardType boardType
+            BoardType boardType,
+
+            Boolean privateProject
     ) {
     }
 
@@ -44,7 +46,9 @@ public final class ProjectDtos {
 
             UUID leadId,
 
-            BoardType boardType
+            BoardType boardType,
+
+            Boolean privateProject
     ) {
     }
 

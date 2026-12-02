@@ -97,6 +97,7 @@ public final class Dtos {
             String role,
             boolean archived,
             String boardType,
+            boolean privateProject,
             List<ProjectMemberDto> members,
             List<ProjectStatusDto> statuses,
             List<ProjectVersionDto> versions,

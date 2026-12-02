@@ -42,10 +42,11 @@ interface StoreActions {
     description: string
     leadId: string | null
     boardType: 'scrum' | 'kanban'
+    privateProject: boolean
   }) => Promise<boolean>
   updateProject: (
     projectId: string,
-    input: { name: string; description: string; leadId: string | null; boardType: 'scrum' | 'kanban' },
+    input: { name: string; description: string; leadId: string | null; boardType: 'scrum' | 'kanban'; privateProject: boolean },
   ) => Promise<boolean>
   createProjectStatus: (
     projectId: string,
@@ -478,6 +479,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       description: string
       leadId: string | null
       boardType: 'scrum' | 'kanban'
+      privateProject: boolean
     }): Promise<boolean> => {
       const result = await run(() => api.createProject(input))
       if (!result) return false
@@ -494,7 +496,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const updateProject = useCallback(
     async (
       projectId: string,
-      input: { name: string; description: string; leadId: string | null; boardType: 'scrum' | 'kanban' },
+      input: { name: string; description: string; leadId: string | null; boardType: 'scrum' | 'kanban'; privateProject: boolean },
     ): Promise<boolean> => {
       const result = await run(() => api.updateProject(projectId, input))
       if (!result) return false

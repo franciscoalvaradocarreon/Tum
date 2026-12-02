@@ -130,30 +130,43 @@ public class SnapshotService {
                 .map(this::member)
                 .toList();
 
-        List<ProjectDto> projects = projectRepository
+        List<Project> visible = projectRepository
                 .findAllByWorkspaceIdOrderByNameAsc(workspace.getId()).stream()
+                .filter(project -> !project.isPrivateProject()
+                        || projectMemberRepository.existsByProjectIdAndUserId(project.getId(), principal.userId()))
+                .toList();
+        java.util.Set<UUID> projectIds = visible.stream().map(Project::getId).collect(java.util.stream.Collectors.toSet());
+
+        List<ProjectDto> projects = visible.stream()
                 .map(project -> project(project, principal.userId()))
                 .toList();
 
         List<SprintDto> sprints = sprintRepository.findAllInWorkspace(workspace.getId()).stream()
+                .filter(sprint -> projectIds.contains(sprint.getProject().getId()))
                 .map(this::sprint)
                 .toList();
 
         List<IssueDto> issues = issueRepository.findAllInWorkspace(workspace.getId()).stream()
+                .filter(issue -> projectIds.contains(issue.getProject().getId()))
                 .map(issue -> issue(issue, principal.userId()))
                 .toList();
+        java.util.Set<UUID> issueIds = issues.stream().map(IssueDto::id).collect(java.util.stream.Collectors.toSet());
 
         List<IssueLinkDto> links = issueLinkRepository.findAllInWorkspace(workspace.getId()).stream()
+                .filter(link -> issueIds.contains(link.getSource().getId())
+                        && issueIds.contains(link.getTarget().getId()))
                 .map(this::link)
                 .toList();
 
         List<IssueHistoryDto> history = issueHistoryRepository.findAllInWorkspace(workspace.getId()).stream()
+                .filter(entry -> issueIds.contains(entry.getIssue().getId()))
                 .limit(500)
                 .map(this::history)
                 .toList();
 
         List<NotificationDto> notifications = notificationRepository
                 .findTop50ByUserIdOrderByCreatedAtDesc(principal.userId()).stream()
+                .filter(item -> item.getIssue() == null || issueIds.contains(item.getIssue().getId()))
                 .map(this::notification)
                 .toList();
 
@@ -237,6 +250,7 @@ public class SnapshotService {
                 currentRole,
                 project.getArchivedAt() != null,
                 project.getBoardType().name(),
+                project.isPrivateProject(),
                 memberDtos,
                 statusDtos,
                 versionDtos,

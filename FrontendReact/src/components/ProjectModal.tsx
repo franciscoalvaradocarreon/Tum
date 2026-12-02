@@ -20,6 +20,7 @@ export function ProjectModal({
   const [description, setDescription] = useState(project?.description ?? '')
   const [leadId, setLeadId] = useState(project?.leadId ?? data.currentUserId)
   const [boardType, setBoardType] = useState<'scrum' | 'kanban'>(project?.boardType ?? 'scrum')
+  const [privateProject, setPrivateProject] = useState(project?.privateProject ?? false)
   const [busy, setBusy] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
 
@@ -43,6 +44,7 @@ export function ProjectModal({
           description: description.trim(),
           leadId,
           boardType,
+          privateProject,
         })
       : await actions.createProject({
           key: key.trim().toUpperCase(),
@@ -50,6 +52,7 @@ export function ProjectModal({
           description: description.trim(),
           leadId,
           boardType,
+          privateProject,
         })
     setBusy(false)
     if (ok) {
@@ -168,6 +171,18 @@ export function ProjectModal({
             onChange={setBoardType}
           />
         </div>
+
+        <label className="field-check">
+          <input
+            type="checkbox"
+            checked={privateProject}
+            onChange={(event) => setPrivateProject(event.target.checked)}
+          />
+          <span>
+            <strong>Proyecto privado</strong>
+            <small>Solo las personas del proyecto pueden verlo y entrar.</small>
+          </span>
+        </label>
 
         {confirmArchive && (
           <div className="project-archive-confirm">

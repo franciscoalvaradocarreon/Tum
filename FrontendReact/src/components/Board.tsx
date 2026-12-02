@@ -214,6 +214,7 @@ export function Board({
         description: project.description,
         leadId: project.leadId,
         boardType: nextType,
+        privateProject: project.privateProject,
       })
     ) {
       notify(nextType === 'kanban' ? 'Tablero Kanban activado' : 'Tablero Scrum activado')

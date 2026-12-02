@@ -8,7 +8,7 @@ export type Theme = 'light' | 'dark'
 export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'reports'
 
 export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
-export type ProjectRole = 'manager' | 'member'
+export type ProjectRole = 'manager' | 'member' | 'commenter' | 'viewer'
 
 export interface ProjectMember {
   userId: string
@@ -68,6 +68,7 @@ export interface Project {
   role: ProjectRole | null
   archived: boolean
   boardType: BoardType
+  privateProject: boolean
   members: ProjectMember[]
   statuses: ProjectStatus[]
   versions: ProjectVersion[]

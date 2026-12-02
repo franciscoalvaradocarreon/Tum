@@ -10,6 +10,8 @@ import { Avatar, Modal, SelectMenu, useToast } from './ui'
 const ROLE_LABEL: Record<ProjectRole, string> = {
   manager: 'Manager',
   member: 'Miembro',
+  commenter: 'Comentarista',
+  viewer: 'Lector',
 }
 
 export function ProjectMembersModal({
@@ -106,7 +108,7 @@ export function ProjectMembersModal({
   return (
     <Modal
       title={`Equipo de ${project.name}`}
-      description="Los miembros editan tareas; los managers además gestionan el equipo."
+      description="Managers y miembros editan; comentaristas comentan; lectores solo consultan."
       onClose={onClose}
       width={580}
       footer={
@@ -161,6 +163,8 @@ export function ProjectMembersModal({
                         options={[
                           { value: 'manager', label: 'Manager' },
                           { value: 'member', label: 'Miembro' },
+                          { value: 'commenter', label: 'Comentarista' },
+                          { value: 'viewer', label: 'Lector' },
                         ]}
                         onChange={(role) => void updateRole(membership.userId, role)}
                       />

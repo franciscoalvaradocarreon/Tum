@@ -1890,3 +1890,31 @@
   background: var(--surface);
 }
 
+
+.field-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 14px 0 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.field-check input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.field-check strong,
+.field-check small {
+  display: block;
+}
+
+.field-check small {
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 400;
+}
+

@@ -74,6 +74,11 @@ cuando empiece el 1 de diciembre.
   completadas. Bloqueos visibles en tarjetas y ficha; edición masiva de tipo y puntos;
   CSV de ida y vuelta; filtros guardados por proyecto.
 - Sprint 4: **5 de 5 tareas completadas**, 26 de 26 puntos.
+- **2 dic 2026:** TUM-29 *Proyectos privados y roles viewer/commenter* y TUM-27
+  *Auditoría de accesibilidad y móvil* completadas. Visibilidad privada, roles de
+  lectura y comentario, formulario móvil sin desbordes y prueba de viewport.
+- Sprint 5: **2 de 3 tareas completadas**, 11 de 16 puntos. Pendiente: TUM-25
+  *Plantillas de proyecto y tareas recurrentes*.
 
 ## Sprint 1 — Endurecer Tum
 

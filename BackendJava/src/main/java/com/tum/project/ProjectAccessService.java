@@ -10,9 +10,14 @@ import java.util.UUID;
 public class ProjectAccessService {
 
     private final ProjectMemberRepository projectMemberRepository;
+    private final ProjectRepository projectRepository;
 
-    public ProjectAccessService(ProjectMemberRepository projectMemberRepository) {
+    public ProjectAccessService(
+            ProjectMemberRepository projectMemberRepository,
+            ProjectRepository projectRepository
+    ) {
         this.projectMemberRepository = projectMemberRepository;
+        this.projectRepository = projectRepository;
     }
 
     public ProjectRole role(UUID projectId, UUID userId) {
@@ -26,8 +31,27 @@ public class ProjectAccessService {
     }
 
     public void requireEditor(UUID projectId, UUID userId) {
-        if (!isMember(projectId, userId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "No formas parte de este proyecto.");
+        ProjectRole role = role(projectId, userId);
+        if (role != ProjectRole.manager && role != ProjectRole.member) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "No tienes permiso de edición en este proyecto.");
+        }
+    }
+
+    public void requireCommenter(UUID projectId, UUID userId) {
+        ProjectRole role = role(projectId, userId);
+        if (role != ProjectRole.manager && role != ProjectRole.member && role != ProjectRole.commenter) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "No tienes permiso para comentar en este proyecto.");
+        }
+    }
+
+    public void requireRead(UUID projectId, UUID userId) {
+        Project project = projectRepository.findById(projectId).orElse(null);
+        if (project == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "El proyecto no existe.");
+        }
+        if (!project.isPrivateProject()) return;
+        if (role(projectId, userId) == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Este proyecto es privado.");
         }
     }
 

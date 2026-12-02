@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
-import { activeSprint, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
+import { activeSprint, canCommentProject, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
 import { formatDay, formatRelative } from '../lib/date'
 import { api } from '../lib/api'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, TypeIcon, useToast } from './ui'
@@ -54,6 +54,7 @@ export function IssueDrawer({
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const readOnly = !canEditProject(project)
+  const canComment = canCommentProject(project)
   const [editing, setEditing] = useState(false)
   const [description, setDescription] = useState(issue.description)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -477,7 +478,7 @@ export function IssueDrawer({
             {readOnly && (
               <div className="readonly-banner">
                 <Lock size={13} strokeWidth={1.9} aria-hidden="true" />
-                Solo lectura. Pide a un manager del proyecto que te añada al equipo para editar.
+                {canComment && !readOnly ? 'Solo lectura para editar, pero puedes comentar.' : 'Solo lectura. Pide a un manager del proyecto que te añada al equipo para editar.'}
               </div>
             )}
 
@@ -851,7 +852,7 @@ export function IssueDrawer({
                 )}
               </div>
 
-              {!readOnly && (
+              {canComment && (
                 <form
                   className="composer"
                   onSubmit={(event) => {

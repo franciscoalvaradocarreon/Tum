@@ -392,7 +392,7 @@ public class IssueService {
     @Transactional
     public UUID addComment(AuthPrincipal principal, UUID issueId, String body) {
         Issue issue = requireIssue(principal, issueId);
-        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        projectAccess.requireCommenter(issue.getProject().getId(), principal.userId());
         User author = currentUser(principal);
         Instant now = Instant.now();
 
@@ -575,8 +575,10 @@ public class IssueService {
     }
 
     private Issue requireIssue(AuthPrincipal principal, UUID issueId) {
-        return issueRepository.findInWorkspace(issueId, principal.workspaceId())
+        Issue issue = issueRepository.findInWorkspace(issueId, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La tarea no existe."));
+        projectAccess.requireRead(issue.getProject().getId(), principal.userId());
+        return issue;
     }
 
     private User currentUser(AuthPrincipal principal) {

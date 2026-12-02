@@ -2,5 +2,7 @@ package com.tum.project;
 
 public enum ProjectRole {
     manager,
-    member
+    member,
+    commenter,
+    viewer
 }

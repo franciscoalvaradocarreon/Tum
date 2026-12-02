@@ -105,6 +105,7 @@ export function WorkflowModal({
       description: project.description,
       leadId: project.leadId,
       boardType: value,
+      privateProject: project.privateProject,
     })
     setBusy(false)
     if (ok) notify(value === 'kanban' ? 'Tablero Kanban activado' : 'Tablero Scrum activado')
