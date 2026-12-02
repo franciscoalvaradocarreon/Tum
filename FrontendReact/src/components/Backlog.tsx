@@ -310,6 +310,7 @@ export function Backlog({
             </span>
           ))}
         </span>
+        <span className="backlog-row__ends">
         <PriorityIcon priority={issue.priority} />
         {openBlockers(data, issue.id).length > 0 && (
           <span className="backlog-row__blocked" title={`Bloqueada por ${openBlockers(data, issue.id).map((item) => item.key).join(', ')}`}>
@@ -344,6 +345,7 @@ export function Backlog({
         )}
         <Points value={issue.points} />
         <Avatar member={member} size="sm" />
+        </span>
       </div>
     )
   }

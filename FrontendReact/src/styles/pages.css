@@ -1527,3 +1527,24 @@
   width: 180px;
 }
 
+
+.backlog-row__ends {
+  display: flex;
+  grid-column: 7 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .backlog-row__ends {
+    grid-column: 4 / -1;
+    gap: 4px;
+  }
+  .backlog-row__ends .backlog-row__rank,
+  .backlog-row__ends .backlog-row__blocked {
+    display: none;
+  }
+}
+
