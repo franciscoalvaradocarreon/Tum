@@ -76,8 +76,7 @@ function useHashRoute() {
   return { route, navigate }
 }
 
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
+function useTheme() {  const [theme, setTheme] = useState<Theme>(() => {
     try {
       return localStorage.getItem('tum.theme') === 'dark' ? 'dark' : 'light'
     } catch {
@@ -99,6 +98,27 @@ function useTheme() {
     theme,
     toggle: () => setTheme((value) => (value === 'light' ? 'dark' : 'light')),
   }
+}
+
+function usePalette() {
+  const [palette, setPalette] = useState(() => {
+    try {
+      return localStorage.getItem('tum.palette') ?? 'clay'
+    } catch {
+      return 'clay'
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    try {
+      localStorage.setItem('tum.palette', palette)
+    } catch {
+      // La paleta sigue activa durante la sesión.
+    }
+  }, [palette])
+
+  return { palette, setPalette }
 }
 
 function Shell() {
@@ -322,6 +342,7 @@ function useAccountHash() {
 function Root() {
   const { data, loading, bootError, signIn, actions } = useStore()
   const accountHash = useAccountHash()
+  const { palette, setPalette } = usePalette()
 
   const inviteToken = accountHash.match(/^#\/invite\/(.+)$/)?.[1]
   if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
@@ -335,6 +356,8 @@ function Root() {
       <AuthScreen
         signIn={signIn}
         bootError={bootError}
+        palette={palette}
+        onPaletteChange={setPalette}
         onRetry={() => {
           void actions.refresh()
         }}

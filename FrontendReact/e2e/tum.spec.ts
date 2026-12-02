@@ -123,11 +123,18 @@ test('login y tablero caben en móvil', async ({ page }) => {
 })
 
 test('cambia los colores de la aplicación y los conserva', async ({ page }) => {
-  await login(page)
-  await page.getByRole('button', { name: 'Cambiar colores de la aplicación' }).click()
-  await page.getByRole('button', { name: 'Bosque' }).click()
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.getByLabel('Color de la aplicación').selectOption('forest')
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
   await page.reload()
+  await expect(page.getByLabel('Color de la aplicación')).toHaveValue('forest')
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
+  await page.getByLabel('Correo').fill(ADMIN.email)
+  await page.locator('input[aria-label="Contraseña"]').fill(ADMIN.password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await page.waitForSelector('.app-main')
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
 })
 

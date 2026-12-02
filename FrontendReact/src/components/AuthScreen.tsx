@@ -11,10 +11,14 @@ type Mode = 'login' | 'forgot'
 export function AuthScreen({
   signIn,
   bootError,
+  palette,
+  onPaletteChange,
   onRetry,
 }: {
   signIn: (email: string, password: string) => Promise<AuthAttempt>
   bootError: string | null
+  palette: string
+  onPaletteChange: (palette: string) => void
   onRetry: () => void
 }) {
   const [mode, setMode] = useState<Mode>('login')
@@ -191,6 +195,21 @@ export function AuthScreen({
           )}
 
           <p className="auth__session-note">Las cuentas y el trabajo se guardan en PostgreSQL.</p>
+
+          <label className="auth__palette">
+            <span className="auth__palette-label">Color de la aplicación</span>
+            <select
+              className="input auth__palette-select"
+              value={palette}
+              onChange={(event) => onPaletteChange(event.target.value)}
+              aria-label="Color de la aplicación"
+            >
+              <option value="clay">Terracota</option>
+              <option value="forest">Bosque</option>
+              <option value="indigo">Índigo</option>
+              <option value="ochre">Ocre</option>
+            </select>
+          </label>
         </div>
       </section>
     </div>
