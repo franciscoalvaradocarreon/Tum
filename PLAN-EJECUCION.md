@@ -81,7 +81,7 @@ cuando empiece el 1 de diciembre.
 - **2 dic 2026:** TUM-30 *Soporte para varios espacios de trabajo* y TUM-31
   *Opciones de colores de aplicación* completadas. Cambio y creación de espacios
   desde la barra lateral; cuatro paletas persistentes.
-- Sprint 6: **3 de 3 tareas completadas**, 19 de 19 puntos.
+- Sprint 6: **3 de 3 tareas completadas**, 11 de 11 puntos.
 - **2 dic 2026:** TUM-25 *Plantillas de proyecto y tareas recurrentes* completada.
   Presets de Producto, Marketing y Soporte; repetición diaria, semanal o mensual
   con generación automática de la siguiente tarea.
