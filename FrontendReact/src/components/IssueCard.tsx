@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, LockKeyhole, MessageSquare } from 'lucide-react'
+import { LockKeyhole, MessageSquare, MoveDown, MoveUp } from 'lucide-react'
 import type { DragEvent } from 'react'
 import type { Issue, Member } from '../types'
 import { Avatar, Points, PriorityIcon, TypeIcon } from './ui'
@@ -60,7 +60,7 @@ export function IssueCard({
                 onRankUp()
               }}
             >
-              <ChevronUp size={11} strokeWidth={2.2} />
+              <MoveUp size={11} strokeWidth={2.2} />
             </button>
           )}
           {onRankDown && (
@@ -73,7 +73,7 @@ export function IssueCard({
                 onRankDown()
               }}
             >
-              <ChevronDown size={11} strokeWidth={2.2} />
+              <MoveDown size={11} strokeWidth={2.2} />
             </button>
           )}
         </span>

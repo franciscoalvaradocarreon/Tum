@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Copy, Download, GripVertical, LockKeyhole, Plus, Trash2, Upload, X } from 'lucide-react'
+import { Copy, Download, GripVertical, LockKeyhole, MoveDown, MoveUp, Plus, Trash2, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useEffect } from 'react'
 import type { Issue, IssueType, Priority, Project, SavedFilter } from '../types'
@@ -321,25 +321,27 @@ export function Backlog({
           <span className="backlog-row__rank">
             <button
               type="button"
-              className="icon-btn icon-btn--sm"
+              className="backlog-rank-action"
               aria-label={`Subir ${issue.key}`}
+              title="Subir una posición"
               onClick={(event) => {
                 event.stopPropagation()
                 void moveRank(issue, groupIssues, -1)
               }}
             >
-              <ChevronUp size={12} strokeWidth={2} />
+              <MoveUp size={12} strokeWidth={2} />
             </button>
             <button
               type="button"
-              className="icon-btn icon-btn--sm"
+              className="backlog-rank-action"
               aria-label={`Bajar ${issue.key}`}
+              title="Bajar una posición"
               onClick={(event) => {
                 event.stopPropagation()
                 void moveRank(issue, groupIssues, 1)
               }}
             >
-              <ChevronDown size={12} strokeWidth={2} />
+              <MoveDown size={12} strokeWidth={2} />
             </button>
           </span>
         )}
