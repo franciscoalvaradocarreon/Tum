@@ -122,6 +122,15 @@ test('login y tablero caben en móvil', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1)
 })
 
+test('cambia los colores de la aplicación y los conserva', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Cambiar colores de la aplicación' }).click()
+  await page.getByRole('button', { name: 'Bosque' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'forest')
+})
+
 test('importa CSV y guarda un filtro JQL', async ({ page }) => {
   const imported = `E2E CSV ${stamp}`
   await login(page)

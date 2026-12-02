@@ -105,6 +105,8 @@ interface StoreActions {
   updateProjectMember: (projectId: string, userId: string, role: ProjectRole) => Promise<boolean>
   removeProjectMember: (projectId: string, userId: string) => Promise<boolean>
   refresh: () => Promise<void>
+  switchWorkspace: (workspaceId: string) => Promise<boolean>
+  createWorkspace: (name: string) => Promise<boolean>
 }
 
 interface StoreValue {
@@ -264,6 +266,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData(null)
     setBootError(null)
   }, [])
+
+  const switchWorkspace = useCallback(async (workspaceId: string) => {
+    try {
+      const result = await api.switchWorkspace(workspaceId)
+      setSession(result.token, result.refreshToken)
+      commit(result.data)
+      return true
+    } catch {
+      return false
+    }
+  }, [commit])
+
+  const createWorkspace = useCallback(async (name: string) => {
+    try {
+      const result = await api.createWorkspace(name)
+      setSession(result.token, result.refreshToken)
+      commit(result.data)
+      return true
+    } catch {
+      return false
+    }
+  }, [commit])
 
   const setProject = useCallback((projectId: string) => {
     setData((current) => {
@@ -844,6 +868,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateProjectMember,
       removeProjectMember,
       refresh,
+      switchWorkspace,
+      createWorkspace,
     }),
     [
       setProject,
@@ -888,6 +914,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateProjectMember,
       removeProjectMember,
       refresh,
+      switchWorkspace,
+      createWorkspace,
     ],
   )
 

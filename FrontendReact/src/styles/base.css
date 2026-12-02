@@ -929,3 +929,19 @@ a {
 .prose--muted {
   color: var(--ink-3);
 }
+
+:root[data-palette='forest'] {
+  --accent: #3f6b4f;
+  --accent-soft: #e2ece3;
+}
+
+:root[data-palette='indigo'] {
+  --accent: #445a8c;
+  --accent-soft: #e4e8f2;
+}
+
+:root[data-palette='ochre'] {
+  --accent: #9a6a24;
+  --accent-soft: #f2e8d6;
+}
+

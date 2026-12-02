@@ -199,6 +199,20 @@ export const api = {
     return request<void>('/auth/logout', { method: 'POST' })
   },
 
+  switchWorkspace(workspaceId: string) {
+    return request<AuthResponse>('/auth/switch-workspace', {
+      method: 'POST',
+      body: JSON.stringify({ workspaceId }),
+    })
+  },
+
+  createWorkspace(name: string) {
+    return request<AuthResponse>('/auth/workspaces', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    })
+  },
+
   forgotPassword(email: string) {
     return request<{ message: string; devLink?: string }>('/auth/forgot-password', {
       method: 'POST',

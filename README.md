@@ -35,6 +35,8 @@ La aplicación está separada en dos carpetas:
 - Seguidores por tarea, menciones con `@Nombre` o `@correo`, campana de notificaciones y avisos por correo configurables.
 - Adjuntos en tareas y comentarios: imágenes, PDF, texto, ZIP y documentos de Office, con límite de 10 MB por archivo.
 - Edición y eliminación de comentarios por su autor; los managers también pueden eliminar comentarios.
+- Varios espacios de trabajo por cuenta, con cambio y creación desde la barra lateral.
+- Cuatro paletas de color persistentes para la aplicación.
 - Plantillas de proyecto para Producto, Marketing y Soporte.
 - Tareas recurrentes diarias, semanales o mensuales.
 - Proyectos privados con visibilidad limitada a sus miembros.
@@ -388,9 +390,9 @@ git push origin v0.1.6
 
 La suite de Playwright cubre login, preferencias de correo, creación de tarea, tablero,
 swimlanes, invitación y aceptación, notificación y archivo, adjuntos, épicas, campos
-personalizados, ranking, CSV, filtros JQL, edición y eliminación de comentarios,
-autocompletado de menciones, renovación de sesión, recuperación, cambio de contraseña
-y viewport móvil.
+personalizados, ranking, CSV, filtros JQL, paletas de color, edición y eliminación de
+comentarios, autocompletado de menciones, renovación de sesión, recuperación, cambio de
+contraseña y viewport móvil.
 
 ```powershell
 cd FrontendReact

@@ -180,6 +180,10 @@ public class SnapshotService {
                         currentUser.getTone()
                 ),
                 new WorkspaceDto(workspace.getId(), workspace.getName()),
+                workspaceMemberRepository.findAllByUserId(currentUser.getId()).stream()
+                        .map(WorkspaceMember::getWorkspace)
+                        .map(item -> new WorkspaceDto(item.getId(), item.getName()))
+                        .toList(),
                 members,
                 projects,
                 sprints,

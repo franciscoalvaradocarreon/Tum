@@ -1,9 +1,10 @@
-import { Archive, ChartNoAxesColumn, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, Sun } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Palette, Plus, Sun } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { projectById } from '../lib/selectors'
-import { Avatar } from './ui'
+import { Avatar, useToast } from './ui'
 import { Logo } from './Logo'
 
 const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
@@ -15,6 +16,13 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
 ]
 
 const PROJECT_TONES = ['clay', 'steel', 'moss'] as const
+
+const PALETTES = [
+  { id: 'clay', label: 'Terracota', color: '#a83d28' },
+  { id: 'forest', label: 'Bosque', color: '#3f6b4f' },
+  { id: 'indigo', label: 'Índigo', color: '#445a8c' },
+  { id: 'ochre', label: 'Ocre', color: '#9a6a24' },
+]
 
 export function Sidebar({
   view,
@@ -40,6 +48,26 @@ export function Sidebar({
   onNotificationPreferences: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
+  const notify = useToast()
+  const [workspaceOpen, setWorkspaceOpen] = useState(false)
+  const [newWorkspace, setNewWorkspace] = useState('')
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [palette, setPalette] = useState(() => {
+    try {
+      return localStorage.getItem('tum.palette') ?? 'clay'
+    } catch {
+      return 'clay'
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    try {
+      localStorage.setItem('tum.palette', palette)
+    } catch {
+      // Almacenamiento bloqueado.
+    }
+  }, [palette])
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
   const workspaceInitials = data.workspace.name
@@ -63,7 +91,60 @@ export function Sidebar({
           <span className="workspace__name">{data.workspace.name}</span>
           <span className="workspace__meta">Espacio de trabajo</span>
         </span>
+        <button
+          type="button"
+          className="workspace__switch"
+          aria-label="Cambiar espacio de trabajo"
+          aria-expanded={workspaceOpen}
+          onClick={() => setWorkspaceOpen((value) => !value)}
+        >
+          <ChevronsUpDown size={14} strokeWidth={1.9} />
+        </button>
       </div>
+      {workspaceOpen && (
+        <div className="workspace-menu">
+          {data.workspaces.map((workspace) => (
+            <button
+              type="button"
+              key={workspace.id}
+              className={`workspace-menu__item ${workspace.id === data.workspace.id ? 'workspace-menu__item--active' : ''}`}
+              onClick={() => {
+                if (workspace.id === data.workspace.id) return setWorkspaceOpen(false)
+                void actions.switchWorkspace(workspace.id).then((ok) => {
+                  if (!ok) notify('No se pudo cambiar de espacio')
+                  setWorkspaceOpen(false)
+                })
+              }}
+            >
+              {workspace.name}
+            </button>
+          ))}
+          <div className="workspace-menu__create">
+            <input
+              className="input"
+              value={newWorkspace}
+              onChange={(event) => setNewWorkspace(event.target.value)}
+              placeholder="Nuevo espacio"
+              aria-label="Nombre del nuevo espacio"
+            />
+            <button
+              type="button"
+              className="btn btn--quiet btn--sm"
+              disabled={!newWorkspace.trim()}
+              onClick={() => {
+                void actions.createWorkspace(newWorkspace.trim()).then((ok) => {
+                  if (ok) {
+                    setNewWorkspace('')
+                    setWorkspaceOpen(false)
+                  } else notify('No se pudo crear el espacio')
+                })
+              }}
+            >
+              Crear
+            </button>
+          </div>
+        </div>
+      )}
 
       <nav className="nav">
         {NAV.map((item) => {
@@ -183,7 +264,36 @@ export function Sidebar({
           >
             {theme === 'light' ? <Moon size={16} strokeWidth={1.8} /> : <Sun size={16} strokeWidth={1.8} />}
           </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setPaletteOpen((value) => !value)}
+            aria-label="Cambiar colores de la aplicación"
+            aria-expanded={paletteOpen}
+            title="Colores de la aplicación"
+          >
+            <Palette size={16} strokeWidth={1.8} />
+          </button>
         </div>
+        {paletteOpen && (
+          <div className="palette-menu">
+            <p className="kicker">Colores de la aplicación</p>
+            {PALETTES.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={`palette-menu__item ${palette === item.id ? 'palette-menu__item--active' : ''}`}
+                onClick={() => {
+                  setPalette(item.id)
+                  setPaletteOpen(false)
+                }}
+              >
+                <span className="palette-menu__swatch" style={{ background: item.color }} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </aside>
   )

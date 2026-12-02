@@ -121,6 +121,50 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse switchWorkspace(AuthPrincipal principal, UUID workspaceId) {
+        workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a ese espacio de trabajo."));
+        User user = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
+        AuthPrincipal next = new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName());
+        return new AuthResponse(token, refreshTokenService.issue(user), snapshotService.bootstrap(next));
+    }
+
+    @Transactional
+    public AuthResponse createWorkspace(AuthPrincipal principal, String name) {
+        if (name == null || name.trim().length() < 2) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Escribe un nombre para el espacio.");
+        }
+        User user = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        String clean = name.trim();
+        String base = clean.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        if (base.isBlank()) base = "espacio";
+        String slug = base;
+        int suffix = 1;
+        while (workspaceRepository.findBySlug(slug).isPresent()) {
+            slug = base + "-" + (++suffix);
+        }
+        Workspace workspace = new Workspace();
+        workspace.setName(clean);
+        workspace.setSlug(slug);
+        workspace.setCreatedAt(Instant.now());
+        workspaceRepository.save(workspace);
+
+        WorkspaceMember membership = new WorkspaceMember();
+        membership.setWorkspace(workspace);
+        membership.setUser(user);
+        membership.setRole(MemberRole.owner);
+        membership.setJoinedAt(Instant.now());
+        workspaceMemberRepository.save(membership);
+
+        String token = jwtService.issue(user.getId(), workspace.getId(), user.getEmail(), user.getSessionVersion());
+        AuthPrincipal next = new AuthPrincipal(user.getId(), workspace.getId(), user.getEmail(), user.getName());
+        return new AuthResponse(token, refreshTokenService.issue(user), snapshotService.bootstrap(next));
+    }
+
+    @Transactional
     public AuthResponse refresh(String rawRefreshToken) {
         RefreshTokenService.Rotated rotated = refreshTokenService.rotate(rawRefreshToken);
         User user = rotated.user();

@@ -182,6 +182,7 @@ public final class Dtos {
     public record BootstrapDto(
             SessionUserDto user,
             WorkspaceDto workspace,
+            List<WorkspaceDto> workspaces,
             List<MemberDto> members,
             List<ProjectDto> projects,
             List<SprintDto> sprints,

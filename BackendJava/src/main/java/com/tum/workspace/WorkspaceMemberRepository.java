@@ -11,5 +11,9 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
 
     Optional<WorkspaceMember> findFirstByUserId(UUID userId);
 
+    Optional<WorkspaceMember> findByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
+
+    List<WorkspaceMember> findAllByUserId(UUID userId);
+
     boolean existsByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
 }

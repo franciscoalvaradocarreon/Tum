@@ -163,6 +163,7 @@ export interface WorkspaceData {
   currentUserEmail: string
   currentProjectId: string
   workspace: { id: string; name: string }
+  workspaces: Array<{ id: string; name: string }>
   projects: Project[]
   members: Member[]
   sprints: Sprint[]
@@ -179,6 +180,7 @@ export interface SessionUser extends Member {
 export interface BootstrapResponse {
   user: SessionUser
   workspace: { id: string; name: string }
+  workspaces: Array<{ id: string; name: string }>
   members: Member[]
   projects: Project[]
   sprints: Sprint[]
