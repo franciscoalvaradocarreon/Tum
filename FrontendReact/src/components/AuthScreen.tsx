@@ -1,10 +1,12 @@
-import { Eye, EyeOff, LogIn, RefreshCw } from 'lucide-react'
+import { Eye, EyeOff, LogIn, Moon, RefreshCw, Sun } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AuthAttempt } from '../store/store'
+import type { Theme } from '../types'
 import { api } from '../lib/api'
 import { Logo } from './Logo'
 import { AuthPreview } from './AuthPreview'
+import { SelectMenu } from './ui'
 
 type Mode = 'login' | 'forgot'
 
@@ -13,12 +15,16 @@ export function AuthScreen({
   bootError,
   palette,
   onPaletteChange,
+  theme,
+  onToggleTheme,
   onRetry,
 }: {
   signIn: (email: string, password: string) => Promise<AuthAttempt>
   bootError: string | null
   palette: string
   onPaletteChange: (palette: string) => void
+  theme: Theme
+  onToggleTheme: () => void
   onRetry: () => void
 }) {
   const [mode, setMode] = useState<Mode>('login')
@@ -196,20 +202,31 @@ export function AuthScreen({
 
           <p className="auth__session-note">Las cuentas y el trabajo se guardan en PostgreSQL.</p>
 
-          <label className="auth__palette">
-            <span className="auth__palette-label">Color de la aplicación</span>
-            <select
-              className="input auth__palette-select"
-              value={palette}
-              onChange={(event) => onPaletteChange(event.target.value)}
-              aria-label="Color de la aplicación"
+          <div className="auth__appearance">
+            <div className="auth__palette">
+              <span className="auth__palette-label">Color</span>
+              <SelectMenu
+                ariaLabel="Color de la aplicación"
+                value={palette}
+                options={[
+                  { value: 'clay', label: 'Terracota', icon: <span className="auth__swatch" style={{ background: '#ac3f2a' }} /> },
+                  { value: 'forest', label: 'Bosque', icon: <span className="auth__swatch" style={{ background: '#3f6b4f' }} /> },
+                  { value: 'indigo', label: 'Índigo', icon: <span className="auth__swatch" style={{ background: '#445a8c' }} /> },
+                  { value: 'ochre', label: 'Ocre', icon: <span className="auth__swatch" style={{ background: '#9a6a24' }} /> },
+                ]}
+                onChange={onPaletteChange}
+              />
+            </div>
+            <button
+              type="button"
+              className="auth__theme"
+              onClick={onToggleTheme}
+              aria-label={theme === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'}
             >
-              <option value="clay">Terracota</option>
-              <option value="forest">Bosque</option>
-              <option value="indigo">Índigo</option>
-              <option value="ochre">Ocre</option>
-            </select>
-          </label>
+              {theme === 'light' ? <Moon size={14} strokeWidth={1.9} /> : <Sun size={14} strokeWidth={1.9} />}
+              {theme === 'light' ? 'Oscuro' : 'Claro'}
+            </button>
+          </div>
         </div>
       </section>
     </div>

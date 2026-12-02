@@ -121,10 +121,9 @@ function usePalette() {
   return { palette, setPalette }
 }
 
-function Shell() {
+function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const { data } = useWorkspace()
   const { route, navigate } = useHashRoute()
-  const { theme, toggle } = useTheme()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [createFor, setCreateFor] = useState<{
     sprintId?: string | null
@@ -343,6 +342,7 @@ function Root() {
   const { data, loading, bootError, signIn, actions } = useStore()
   const accountHash = useAccountHash()
   const { palette, setPalette } = usePalette()
+  const { theme, toggle } = useTheme()
 
   const inviteToken = accountHash.match(/^#\/invite\/(.+)$/)?.[1]
   if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
@@ -358,6 +358,8 @@ function Root() {
         bootError={bootError}
         palette={palette}
         onPaletteChange={setPalette}
+        theme={theme}
+        onToggleTheme={toggle}
         onRetry={() => {
           void actions.refresh()
         }}
@@ -365,7 +367,7 @@ function Root() {
     )
   }
 
-  return <Shell />
+  return <Shell theme={theme} toggle={toggle} />
 }
 
 export default function App() {

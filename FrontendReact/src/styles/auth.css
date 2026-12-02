@@ -860,3 +860,72 @@
   font-size: 11px;
 }
 
+
+.auth__appearance {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.auth__palette {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth__palette-label {
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.auth__palette .select,
+.auth__palette .select__trigger {
+  width: 100%;
+}
+
+.auth__palette .select__trigger {
+  height: 30px;
+  font-size: 11px;
+}
+
+.auth__swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1);
+}
+
+.auth__theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.auth__theme:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+
+.auth__palette {
+  align-items: stretch;
+}
+
+.auth__palette-label {
+  text-align: left;
+}
+
