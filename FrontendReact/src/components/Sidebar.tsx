@@ -105,9 +105,12 @@ export function Sidebar({
             />
             <button
               type="button"
-              className="btn btn--quiet btn--sm"
-              disabled={!newWorkspace.trim()}
+              className="btn btn--primary btn--sm"
               onClick={() => {
+                if (!newWorkspace.trim()) {
+                  notify('Escribe un nombre para el espacio')
+                  return
+                }
                 void actions.createWorkspace(newWorkspace.trim()).then((ok) => {
                   if (ok) {
                     setNewWorkspace('')

@@ -111,3 +111,20 @@
   position: relative;
 }
 
+
+.workspace-menu__create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.workspace-menu__create .input {
+  width: 100%;
+}
+
+.workspace-menu__create .btn {
+  height: 28px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+
