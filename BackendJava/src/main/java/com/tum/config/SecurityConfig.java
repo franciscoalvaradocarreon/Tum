@@ -60,7 +60,9 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
                                         + "img-src 'self' data: blob:; font-src 'self' data:; "
-                                        + "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'")))
+                                        + "style-src 'self' 'unsafe-inline'; "
+                                        + "script-src 'self' 'sha256-+LBevkDh/2O8mdci2U6eAFbWafHNJeIZ4kNM5WzrWh0='; "
+                                        + "connect-src 'self'")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
