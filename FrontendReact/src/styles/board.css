@@ -517,3 +517,8 @@
     padding: 24px;
   }
 }
+
+.board-sheet {
+  border-top: 3px solid var(--accent);
+}
+

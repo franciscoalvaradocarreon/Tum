@@ -986,3 +986,27 @@ a {
   --primary-ink: #1d1710;
   --focus-ring: rgba(211, 170, 100, .24);
 }
+
+/* Opción C: la paleta tiñe las superficies, no solo el acento. */
+:root {
+  --bg: color-mix(in srgb, var(--accent-soft) 72%, #e9e3d6);
+  --bg-deep: color-mix(in srgb, var(--accent-soft) 84%, #ddd4c4);
+  --surface: color-mix(in srgb, var(--accent-soft) 58%, #fffdf8);
+  --surface-2: color-mix(in srgb, var(--accent-soft) 72%, #f4efe5);
+  --surface-3: color-mix(in srgb, var(--accent-soft) 82%, #e7dfd1);
+  --sidebar: color-mix(in srgb, var(--accent-soft) 88%, #e5ddcf);
+  --line: color-mix(in srgb, var(--accent) 24%, #d8cfbf);
+  --line-strong: color-mix(in srgb, var(--accent) 38%, #bfb4a2);
+}
+
+:root[data-theme='dark'] {
+  --bg: color-mix(in srgb, var(--accent-soft) 52%, #171411);
+  --bg-deep: color-mix(in srgb, var(--accent-soft) 62%, #100e0c);
+  --surface: color-mix(in srgb, var(--accent-soft) 38%, #211d18);
+  --surface-2: color-mix(in srgb, var(--accent-soft) 48%, #2a241d);
+  --surface-3: color-mix(in srgb, var(--accent-soft) 58%, #332b22);
+  --sidebar: color-mix(in srgb, var(--accent-soft) 64%, #12100d);
+  --line: color-mix(in srgb, var(--accent) 26%, #342c23);
+  --line-strong: color-mix(in srgb, var(--accent) 38%, #4b4032);
+}
+

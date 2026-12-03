@@ -659,3 +659,10 @@
     display: none;
   }
 }
+
+.nav__item--active {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+
