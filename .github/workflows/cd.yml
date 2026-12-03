@@ -16,6 +16,11 @@ on:
         type: string
         default: ""
 
+# Nunca debe haber dos despliegues tocando el mismo contenedor a la vez.
+concurrency:
+  group: tum-production
+  cancel-in-progress: false
+
 jobs:
   desplegar:
     name: Desplegar Tum
@@ -52,6 +57,16 @@ jobs:
           REPO="ghcr.io/franciscoalvaradocarreon/tum"
           if [ -n "$ESPERADA" ]; then IMAGEN="${REPO}:${ESPERADA}"; else IMAGEN="${REPO}:latest"; fi
           echo "Imagen: $IMAGEN"
+
+          # Si el tag ya está en producción, un segundo evento (por ejemplo un
+          # workflow_dispatch repetido) no debe reiniciar el contenedor.
+          if [ -n "$ESPERADA" ]; then
+            ACTUAL="$(ssh_tum 'curl -sS -m 5 http://127.0.0.1:18080/api/version' || true)"
+            if echo "$ACTUAL" | grep -q "\"version\":\"$ESPERADA\""; then
+              echo "Ya está desplegada $ESPERADA; no se reinicia Tum."
+              exit 0
+            fi
+          fi
 
           scp -i "$HOME/.ssh/id_ed25519" \
             -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o IdentitiesOnly=yes \

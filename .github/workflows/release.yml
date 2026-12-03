@@ -9,6 +9,12 @@ permissions:
   contents: write
   packages: write
 
+# Un tag solo puede tener un release activo. Si llega un workflow_dispatch
+# mientras el push del tag todavía está corriendo, se cancela el duplicado.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   imagen:
     name: Imagen en GHCR
