@@ -261,10 +261,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     void api.logout().catch(() => undefined)
+    try {
+      const channel = new BroadcastChannel('tum-session')
+      channel.postMessage('logout')
+      channel.close()
+    } catch {
+      // Navegadores sin BroadcastChannel.
+    }
+    try {
+      localStorage.setItem('tum.logout', String(Date.now()))
+    } catch {
+      // Sin almacenamiento compartido; el servidor revoca igualmente.
+    }
     clearSession()
     dataRef.current = null
     setData(null)
     setBootError(null)
+  }, [])
+
+  useEffect(() => {
+    let channel: BroadcastChannel | null = null
+    const expire = () => {
+      clearSession()
+      dataRef.current = null
+      setData(null)
+      setBootError(null)
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'tum.logout') expire()
+    }
+    if ('BroadcastChannel' in window) {
+      channel = new BroadcastChannel('tum-session')
+      channel.onmessage = (event) => {
+        if (event.data === 'logout') expire()
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => {
+      channel?.close()
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
   const switchWorkspace = useCallback(async (workspaceId: string) => {

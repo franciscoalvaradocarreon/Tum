@@ -311,6 +311,19 @@ test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
   await expect(page.locator('.comment__text').filter({ hasText: 'Comentario editado' })).toHaveCount(0)
 })
 
+test('cierra la sesión en todas las pestañas', async ({ page }) => {
+  await login(page)
+  const other = await page.context().newPage()
+  await other.goto('/')
+  await expect(other.getByLabel('Correo')).toBeVisible()
+  await login(other)
+  await expect(other.locator('.app-main')).toBeVisible()
+
+  await page.getByLabel('Cerrar sesión').click()
+  await expect(other.getByLabel('Correo')).toBeVisible()
+  await other.close()
+})
+
 test('renueva la sesión con el refresh token', async ({ page }) => {
   await login(page)
   await page.evaluate(() => sessionStorage.setItem('tum.token', 'token-expirado'))

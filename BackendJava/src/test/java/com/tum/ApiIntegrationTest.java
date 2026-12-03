@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -72,6 +73,34 @@ class ApiIntegrationTest {
         JsonNode after = getJson("/api/bootstrap", token);
         assertThat(after.path("issues").size()).isGreaterThanOrEqualTo(52);
         assertThat(after.path("projects").size()).isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    void cookieOnlyRequestsCannotPerformCsrfAndCrossOriginPreflightIsRejected() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "lucia@estudionorte.mx",
+                                "password", "tum2026"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andReturn();
+
+        JsonNode data = objectMapper.readTree(login.getResponse().getContentAsString());
+        String projectId = project(data.path("data"), "ATL").path("id").asText();
+
+        mockMvc.perform(post("/api/issues")
+                        .cookie(new jakarta.servlet.http.Cookie("JSESSIONID", "stolen-session"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(issueBody(projectId, "CSRF", "task"))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(options("/api/issues")
+                        .header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test
