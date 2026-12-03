@@ -2,6 +2,8 @@ package com.tum;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tum.auth.LoginAttemptService;
+import com.tum.common.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -35,6 +38,23 @@ class ApiIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private LoginAttemptService loginAttemptService;
+
+    @Test
+    void loginAttemptsPersistInTheSharedDatabase() {
+        String email = "rate-" + UUID.randomUUID() + "@example.com";
+        String ip = "198.51.100.42";
+        for (int attempt = 0; attempt < 5; attempt++) {
+            loginAttemptService.failure(email, ip);
+        }
+        assertThatThrownBy(() -> loginAttemptService.check(email, ip))
+                .isInstanceOf(ApiException.class)
+                .satisfies(error -> assertThat(((ApiException) error).getStatus().value()).isEqualTo(429));
+        loginAttemptService.success(email, ip);
+        loginAttemptService.check(email, ip);
+    }
 
     @Test
     void sqlInjectionPayloadsDoNotBypassAuthOrBreakPersistence() throws Exception {
