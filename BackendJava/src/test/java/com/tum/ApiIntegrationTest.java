@@ -36,6 +36,45 @@ class ApiIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    void sqlInjectionPayloadsDoNotBypassAuthOrBreakPersistence() throws Exception {
+        String payload = "' OR 1=1 --";
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "sql-probe-" + UUID.randomUUID() + "@example.com",
+                                "password", payload
+                        ))))
+                .andExpect(status().isUnauthorized());
+
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        String projectId = project(data, "ATL").path("id").asText();
+
+        mockMvc.perform(post("/api/projects")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "key", "X' OR 1=1--",
+                                "name", "Proyecto inyectado",
+                                "description", payload,
+                                "boardType", "scrum"
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        Map<String, Object> issue = issueBody(projectId, "'; DROP TABLE issues; --", "task");
+        issue.put("description", payload + " <script>window.__xss=1</script>");
+        JsonNode created = postJson("/api/issues", token, issue, 201);
+        String key = created.path("issueKey").asText();
+        JsonNode stored = issue(created, key);
+        assertThat(stored.path("title").asText()).contains("DROP TABLE");
+        assertThat(stored.path("description").asText()).contains("<script>");
+
+        JsonNode after = getJson("/api/bootstrap", token);
+        assertThat(after.path("issues").size()).isGreaterThanOrEqualTo(52);
+        assertThat(after.path("projects").size()).isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
     void apiIncludesDefensiveSecurityHeaders() throws Exception {
         mockMvc.perform(get("/api/version"))
                 .andExpect(status().isOk())

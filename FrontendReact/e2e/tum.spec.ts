@@ -191,6 +191,29 @@ test('mantiene el foco en la descripción al crear una tarea', async ({ page }) 
   await expect(modal.getByLabel('Título')).toHaveValue('')
 })
 
+test('escapa XSS en títulos y comentarios', async ({ page }) => {
+  const payload = `<img src=x onerror="window.__xss='title'"> XSS ${stamp}`
+  const commentPayload = `<script>window.__xss='comment'</script>`
+  let dialogs = 0
+  page.on('dialog', async (dialog) => {
+    dialogs += 1
+    await dialog.dismiss()
+  })
+
+  await login(page)
+  await createTask(page, payload)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await expect(page.locator('.card__title').filter({ hasText: 'XSS' }).first()).toBeVisible()
+
+  await page.locator('.card__title').filter({ hasText: 'XSS' }).first().click()
+  await page.getByRole('textbox', { name: 'Comentario' }).fill(commentPayload)
+  await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+  await expect(page.locator('.comment__text').filter({ hasText: '<script>' }).first()).toBeVisible()
+
+  expect(await page.evaluate(() => (window as unknown as { __xss?: string }).__xss)).toBeUndefined()
+  expect(dialogs).toBe(0)
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)

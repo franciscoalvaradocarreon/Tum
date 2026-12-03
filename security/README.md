@@ -39,6 +39,12 @@ TUM_SECURITY_OTHER_PASSWORD=tum2026
 - inyección de fórmulas en CSV;
 - bloqueo temporal tras intentos fallidos de login.
 
+## Pruebas automatizadas adicionales
+
+- **Backend:** `sqlInjectionPayloadsDoNotBypassAuthOrBreakPersistence` verifica intentos de SQLi en login, creación de proyectos, títulos y descripciones.
+- **E2E:** `escapa XSS en títulos y comentarios` verifica que React escape etiquetas y que no se ejecute JavaScript almacenado.
+- **CI:** las pruebas de backend y E2E se ejecutan en cada push y pull request.
+
 ## Resultado esperado
 
 ```text
