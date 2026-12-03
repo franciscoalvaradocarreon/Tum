@@ -128,6 +128,10 @@ public class CsvService {
 
     private String escape(String value) {
         String safe = value == null ? "" : value;
+        // Evita inyección de fórmulas al abrir el CSV en una hoja de cálculo.
+        if (!safe.isEmpty() && "=+-@".indexOf(safe.charAt(0)) >= 0) {
+            safe = "'" + safe;
+        }
         return '"' + safe.replace("\"", "\"\"") + '"';
     }
 
