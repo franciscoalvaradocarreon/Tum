@@ -122,6 +122,15 @@ test('login y tablero caben en móvil', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1)
 })
 
+test('crea un espacio vacío y ofrece el primer proyecto', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Cambiar espacio de trabajo' }).click()
+  await page.getByLabel('Nombre del nuevo espacio').fill(`Espacio ${Date.now()}`)
+  await page.getByRole('button', { name: 'Crear', exact: true }).click()
+  await expect(page.locator('.empty-workspace')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Crear proyecto' })).toBeVisible()
+})
+
 test('cambia los colores de la aplicación y los conserva', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())

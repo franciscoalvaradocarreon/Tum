@@ -24,6 +24,7 @@ import { CustomFieldsModal } from './components/CustomFieldsModal'
 import { AuthScreen, LoadingScreen } from './components/AuthScreen'
 import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
 import { ToastProvider } from './components/ui'
+import { Logo } from './components/Logo'
 
 const VIEW_SLUGS: Record<View, string> = {
   overview: 'resumen',
@@ -121,6 +122,45 @@ function usePalette() {
   return { palette, setPalette }
 }
 
+function EmptyWorkspace() {
+  const { data, actions } = useWorkspace()
+  const [createOpen, setCreateOpen] = useState(false)
+
+  return (
+    <div className="empty-workspace">
+      <div className="empty-workspace__panel">
+        <div className="empty-workspace__brand"><Logo size={24} /><span>Tum</span></div>
+        <p className="kicker">Espacio de trabajo</p>
+        <h1>{data.workspace.name} está listo</h1>
+        <p className="empty-workspace__lead">
+          Este espacio todavía no tiene proyectos. Crea el primero para empezar a planificar.
+        </p>
+        <button type="button" className="btn btn--primary" onClick={() => setCreateOpen(true)}>
+          Crear proyecto
+        </button>
+
+        {data.workspaces.length > 1 && (
+          <label className="empty-workspace__switch">
+            <span>Cambiar de espacio</span>
+            <select
+              value={data.workspace.id}
+              onChange={(event) => {
+                if (event.target.value !== data.workspace.id) void actions.switchWorkspace(event.target.value)
+              }}
+              aria-label="Cambiar de espacio de trabajo"
+            >
+              {data.workspaces.map((workspace) => (
+                <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {createOpen && <ProjectModal onClose={() => setCreateOpen(false)} />}
+    </div>
+  )
+}
+
 function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const { data } = useWorkspace()
   const { route, navigate } = useHashRoute()
@@ -151,7 +191,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
     setSidebarOpen(false)
     setMembersOpen(false)
     setCreateFor(null)
-  }, [project.id, current])
+  }, [project?.id, current])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -163,6 +203,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
+
+  if (!project) return <EmptyWorkspace />
 
   const openIssue = (key: string) => navigate(route.view, key)
   const go = (view: View) => navigate(view)
