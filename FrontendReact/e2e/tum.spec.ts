@@ -179,6 +179,18 @@ test('importa CSV y guarda un filtro JQL', async ({ page }) => {
   await expect(page.getByText('Filtro compartido guardado')).toBeVisible()
 })
 
+test('mantiene el foco en la descripción al crear una tarea', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const modal = page.locator('.modal').last()
+  const description = modal.getByLabel('Descripción')
+  await description.fill('Contexto de la tarea')
+  await page.waitForTimeout(5000)
+  await page.keyboard.type(' ampliado')
+  await expect(description).toHaveValue('Contexto de la tarea ampliado')
+  await expect(modal.getByLabel('Título')).toHaveValue('')
+})
+
 test('crea una tarea y aparece en el tablero', async ({ page }) => {
   await login(page)
   await createTask(page, taskTitle)

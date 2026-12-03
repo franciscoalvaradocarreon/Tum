@@ -276,6 +276,11 @@ export function Modal({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -284,7 +289,7 @@ export function Modal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
       const focusable = Array.from(
@@ -318,7 +323,7 @@ export function Modal({
       document.body.style.overflow = overflow
       previous?.focus()
     }
-  }, [onClose])
+  }, [])
 
   return createPortal(
     <div
