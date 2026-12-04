@@ -33,16 +33,33 @@ public class JwtService {
 
     public String issue(UUID userId, UUID workspaceId, String email, int sessionVersion) {
         Instant now = Instant.now();
-        return Jwts.builder()
+        return base(userId, workspaceId, email, sessionVersion, now, ttl, null);
+    }
+
+    public String issueMfaChallenge(UUID userId, UUID workspaceId, String email, int sessionVersion) {
+        Instant now = Instant.now();
+        return base(userId, workspaceId, email, sessionVersion, now, Duration.ofMinutes(5), "mfa");
+    }
+
+    private String base(
+            UUID userId,
+            UUID workspaceId,
+            String email,
+            int sessionVersion,
+            Instant now,
+            Duration duration,
+            String purpose
+    ) {
+        var builder = Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .subject(userId.toString())
                 .claim("workspaceId", workspaceId.toString())
                 .claim("email", email)
                 .claim("ver", sessionVersion)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(ttl)))
-                .signWith(key)
-                .compact();
+                .expiration(Date.from(now.plus(duration)));
+        if (purpose != null) builder.claim("purpose", purpose);
+        return builder.signWith(key).compact();
     }
 
     public Claims parse(String token) {

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, LogIn, Moon, RefreshCw, Sun } from 'lucide-react'
+import { Eye, EyeOff, LogIn, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AuthAttempt } from '../store/store'
@@ -12,6 +12,7 @@ type Mode = 'login' | 'forgot'
 
 export function AuthScreen({
   signIn,
+  completeMfa,
   bootError,
   palette,
   onPaletteChange,
@@ -20,6 +21,7 @@ export function AuthScreen({
   onRetry,
 }: {
   signIn: (email: string, password: string) => Promise<AuthAttempt>
+  completeMfa: (mfaToken: string, code: string) => Promise<AuthAttempt>
   bootError: string | null
   palette: string
   onPaletteChange: (palette: string) => void
@@ -30,6 +32,8 @@ export function AuthScreen({
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfaCode, setMfaCode] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,9 +68,19 @@ export function AuthScreen({
     }
 
     setBusy(true)
-    const attempt = await signIn(email.trim(), password)
+    const attempt = mfaToken
+      ? await completeMfa(mfaToken, mfaCode.trim())
+      : await signIn(email.trim(), password)
     setBusy(false)
-    if (!attempt.ok) setError(attempt.message)
+    if (!attempt.ok) {
+      setError(attempt.message)
+      return
+    }
+    if (attempt.mfaToken) {
+      setMfaToken(attempt.mfaToken)
+      setMfaCode('')
+      setError(null)
+    }
   }
 
   return (
@@ -78,11 +92,18 @@ export function AuthScreen({
         </div>
 
         <div className="auth__pitch">
-          <p className="kicker">Planificación de proyectos</p>
-          <h1>El plan antes del tablero</h1>
-          <p className="auth__lead">
-            Tum ordena, traza y da forma al trabajo antes de ejecutarlo. El backlog, los sprints y el tablero
-            comparten el mismo estado y el equipo entero ve lo mismo.
+          <p className="kicker">
+            {mfaToken ? 'Segundo factor' : mode === 'login' ? 'Acceso' : 'Recuperar acceso'}
+          </p>
+          <h2 className="auth__title">
+            {mfaToken ? 'Verifica tu identidad' : mode === 'login' ? 'Entra a tu espacio' : 'Recupera tu contraseña'}
+          </h2>
+          <p className="auth__sub">
+            {mfaToken
+              ? 'Escribe el código de 6 dígitos de tu aplicación autenticadora.'
+              : mode === 'login'
+                ? 'Continúa donde quedó el equipo.'
+                : 'Te enviaremos un enlace para definir una nueva contraseña.'}
           </p>
 
           <AuthPreview />
@@ -122,55 +143,94 @@ export function AuthScreen({
           )}
 
           <form className="auth__form" onSubmit={(event) => void submit(event)}>
-            <label className="form-field">
-              <span className="field__label">Correo</span>
-              <input
-                className="input"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                placeholder="tu@estudio.mx"
-                required
-                autoFocus={mode === 'login'}
-              />
-            </label>
-
-            {mode !== 'forgot' && (
-              <div className="form-field">
-                <span className="field__label">Contraseña</span>
-                <span className="password-field">
+            {mfaToken ? (
+              <label className="form-field">
+                <span className="field__label">Código de verificación</span>
+                <input
+                  className="input auth__mfa-code"
+                  value={mfaCode}
+                  onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="000000"
+                  aria-label="Código de verificación"
+                  maxLength={6}
+                  autoFocus
+                  required
+                />
+              </label>
+            ) : (
+              <>
+                <label className="form-field">
+                  <span className="field__label">Correo</span>
                   <input
                     className="input"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="current-password"
-                    placeholder="Tu contraseña"
-                    aria-label="Contraseña"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    autoComplete="email"
+                    placeholder="tu@estudio.mx"
                     required
+                    autoFocus={mode === 'login'}
                   />
-                  <button
-                    type="button"
-                    className="password-field__toggle icon-btn"
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    onClick={() => setShowPassword((value) => !value)}
-                  >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </span>
-              </div>
+                </label>
+
+                {mode !== 'forgot' && (
+                  <div className="form-field">
+                    <span className="field__label">Contraseña</span>
+                    <span className="password-field">
+                      <input
+                        className="input"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        autoComplete="current-password"
+                        placeholder="Tu contraseña"
+                        aria-label="Contraseña"
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="password-field__toggle icon-btn"
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        onClick={() => setShowPassword((value) => !value)}
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </span>
+                  </div>
+                )}
+              </>
             )}
 
-            <button type="submit" className="btn btn--primary auth__submit" disabled={busy}>
-              {mode === 'forgot' ? (
+            <button type="submit" className="btn btn--primary auth__submit" disabled={busy || (Boolean(mfaToken) && mfaCode.length < 6)}>
+              {mfaToken ? (
+                <ShieldCheck size={15} strokeWidth={2} />
+              ) : mode === 'forgot' ? (
                 <RefreshCw size={15} strokeWidth={2} />
               ) : (
                 <LogIn size={15} strokeWidth={2} />
               )}
-              {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : 'Enviar enlace'}
+              {busy ? 'Un momento…' : mfaToken ? 'Verificar' : mode === 'login' ? 'Entrar' : 'Enviar enlace'}
             </button>
           </form>
+
+          {mfaToken && (
+            <p className="auth__switch">
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  setMfaToken(null)
+                  setMfaCode('')
+                  setPassword('')
+                  setError(null)
+                }}
+              >
+                Usar otra cuenta
+              </button>
+            </p>
+          )}
 
           {forgotMessage && (
             <div className="form-alert" role="status">
@@ -183,7 +243,7 @@ export function AuthScreen({
             </div>
           )}
 
-          {mode === 'login' && (
+          {mode === 'login' && !mfaToken && (
             <p className="auth__forgot">
               <button type="button" className="link-button" onClick={() => switchMode('forgot')}>
                 ¿Olvidaste tu contraseña?

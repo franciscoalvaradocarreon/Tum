@@ -44,4 +44,10 @@ public class User {
 
     @Column(name = "session_version", nullable = false)
     private int sessionVersion;
+
+    @Column(name = "mfa_enabled", nullable = false)
+    private boolean mfaEnabled;
+
+    @Column(name = "mfa_secret", length = 64)
+    private String mfaSecret;
 }

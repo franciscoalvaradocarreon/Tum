@@ -195,6 +195,35 @@ export const api = {
     })
   },
 
+  mfaLogin(mfaToken: string, code: string) {
+    return request<AuthResponse>('/auth/mfa/login', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, code }),
+    })
+  },
+
+  mfaStatus() {
+    return request<{ enabled: boolean; setupAvailable: boolean }>('/auth/mfa')
+  },
+
+  mfaSetup() {
+    return request<{ secret: string; uri: string }>('/auth/mfa/setup', { method: 'POST' })
+  },
+
+  mfaEnable(code: string) {
+    return request<{ recoveryCodes: string[] }>('/auth/mfa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    })
+  },
+
+  mfaDisable(code: string) {
+    return request<{ enabled: boolean }>('/auth/mfa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    })
+  },
+
   logout() {
     return request<void>('/auth/logout', { method: 'POST' })
   },

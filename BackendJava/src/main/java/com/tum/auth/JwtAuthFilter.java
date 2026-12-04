@@ -52,6 +52,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = header.substring(7).trim();
             try {
                 Claims claims = jwtService.parse(token);
+                if ("mfa".equals(claims.get("purpose", String.class))) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 UUID userId = UUID.fromString(claims.getSubject());
                 UUID workspaceId = UUID.fromString(claims.get("workspaceId", String.class));
 

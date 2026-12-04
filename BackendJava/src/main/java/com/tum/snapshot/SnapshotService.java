@@ -177,7 +177,8 @@ public class SnapshotService {
                         currentUser.getEmail(),
                         Text.initials(currentUser.getName()),
                         currentUser.getJobRole(),
-                        currentUser.getTone()
+                        currentUser.getTone(),
+                        currentUser.isMfaEnabled()
                 ),
                 new WorkspaceDto(workspace.getId(), workspace.getName()),
                 workspaceMemberRepository.findAllByUserId(currentUser.getId()).stream()

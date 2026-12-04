@@ -20,6 +20,7 @@ import { TransitionsModal } from './components/TransitionsModal'
 import { IssueTypesModal } from './components/IssueTypesModal'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { NotificationPreferencesModal } from './components/NotificationPreferencesModal'
+import { SecurityModal } from './components/SecurityModal'
 import { CustomFieldsModal } from './components/CustomFieldsModal'
 import { AuthScreen, LoadingScreen } from './components/AuthScreen'
 import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
@@ -175,6 +176,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const [membersOpen, setMembersOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [securityOpen, setSecurityOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [projectModal, setProjectModal] = useState<
     'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | 'fields' | null
@@ -222,6 +224,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
         onCreateProject={() => setProjectModal('create')}
         onOpenArchived={() => setProjectModal('archived')}
         onChangePassword={() => setPasswordOpen(true)}
+        onSecurity={() => setSecurityOpen(true)}
         onNotificationPreferences={() => setPreferencesOpen(true)}
       />
       {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
@@ -313,6 +316,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
       )}
 
       {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
+      {securityOpen && <SecurityModal onClose={() => setSecurityOpen(false)} />}
       {preferencesOpen && <NotificationPreferencesModal onClose={() => setPreferencesOpen(false)} />}
 
       {projectModal === 'create' && <ProjectModal onClose={() => setProjectModal(null)} />}
@@ -381,7 +385,7 @@ function useAccountHash() {
 }
 
 function Root() {
-  const { data, loading, bootError, signIn, actions } = useStore()
+  const { data, loading, bootError, signIn, completeMfa, actions } = useStore()
   const accountHash = useAccountHash()
   const { palette, setPalette } = usePalette()
   const { theme, toggle } = useTheme()
@@ -397,6 +401,7 @@ function Root() {
     return (
       <AuthScreen
         signIn={signIn}
+        completeMfa={completeMfa}
         bootError={bootError}
         palette={palette}
         onPaletteChange={setPalette}

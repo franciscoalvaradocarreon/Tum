@@ -11,6 +11,8 @@ import com.tum.workspace.Workspace;
 import com.tum.workspace.WorkspaceMember;
 import com.tum.workspace.WorkspaceMemberRepository;
 import com.tum.workspace.WorkspaceRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,8 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final SnapshotService snapshotService;
+    private final MfaService mfaService;
+    private final LoginAttemptService loginAttemptService;
     private final boolean registrationOpen;
 
     public AuthService(
@@ -43,6 +47,8 @@ public class AuthService {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             SnapshotService snapshotService,
+            MfaService mfaService,
+            LoginAttemptService loginAttemptService,
             @org.springframework.beans.factory.annotation.Value("${app.registration-open:true}") boolean registrationOpen
     ) {
         this.userRepository = userRepository;
@@ -52,6 +58,8 @@ public class AuthService {
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.snapshotService = snapshotService;
+        this.mfaService = mfaService;
+        this.loginAttemptService = loginAttemptService;
         this.registrationOpen = registrationOpen;
     }
 
@@ -112,6 +120,11 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta no pertenece a un espacio de trabajo."));
 
         UUID workspaceId = membership.getWorkspace().getId();
+        if (user.isMfaEnabled()) {
+            String challenge = jwtService.issueMfaChallenge(
+                    user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
+            return new AuthResponse(null, null, null, true, challenge);
+        }
         String token = jwtService.issue(user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
         String refreshToken = refreshTokenService.issue(user);
         BootstrapDto data = snapshotService.bootstrap(
@@ -176,6 +189,42 @@ public class AuthService {
         AuthPrincipal principal = new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName());
         BootstrapDto data = snapshotService.bootstrap(principal);
         return new AuthResponse(token, rotated.token(), data);
+    }
+
+    @Transactional
+    public AuthResponse mfaLogin(String mfaToken, String code, String ip) {
+        Claims claims;
+        try {
+            claims = jwtService.parse(mfaToken);
+        } catch (JwtException | IllegalArgumentException error) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "El desafío MFA expiró. Vuelve a entrar.");
+        }
+        if (!"mfa".equals(claims.get("purpose", String.class))) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "El desafío MFA no es válido.");
+        }
+        UUID userId = UUID.fromString(claims.getSubject());
+        UUID workspaceId = UUID.fromString(claims.get("workspaceId", String.class));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        Integer version = claims.get("ver", Integer.class);
+        if (version != null && version != user.getSessionVersion()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "La sesión cambió. Vuelve a entrar.");
+        }
+        if (!workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta no pertenece a ese espacio.");
+        }
+        loginAttemptService.check(user.getEmail(), ip);
+        if (!mfaService.verify(user, code)) {
+            loginAttemptService.failure(user.getEmail(), ip);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Código MFA incorrecto.");
+        }
+        loginAttemptService.success(user.getEmail(), ip);
+        String token = jwtService.issue(user.getId(), workspaceId, user.getEmail(), user.getSessionVersion());
+        String refreshToken = refreshTokenService.issue(user);
+        BootstrapDto data = snapshotService.bootstrap(
+                new AuthPrincipal(user.getId(), workspaceId, user.getEmail(), user.getName())
+        );
+        return new AuthResponse(token, refreshToken, data);
     }
 
     @Transactional

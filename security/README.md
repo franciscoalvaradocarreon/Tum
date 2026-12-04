@@ -44,6 +44,8 @@ TUM_SECURITY_OTHER_PASSWORD=tum2026
 - **Backend:** `sqlInjectionPayloadsDoNotBypassAuthOrBreakPersistence` verifica intentos de SQLi en login, creación de proyectos, títulos y descripciones.
 - **E2E:** `escapa XSS en títulos y comentarios` verifica que React escape etiquetas y que no se ejecute JavaScript almacenado.
 - **Backend:** `cookieOnlyRequestsCannotPerformCsrfAndCrossOriginPreflightIsRejected` verifica que no haya sesión por cookie, que una petición solo con cookie no modifique datos y que CORS rechace un origen externo.
+- **Backend:** `mfaSetupLoginAndRecoveryCodesWork` verifica alta TOTP, códigos de recuperación, desafío de login y rechazo de código incorrecto.
+- **E2E:** `activa MFA y entra con el código de verificación` recorre activación, códigos de recuperación y login con TOTP.
 - **E2E:** `cierra la sesión en todas las pestañas` verifica que cada pestaña tenga su propia sesión y que al cerrar una se cierren las demás.
 - **CI:** las pruebas de backend y E2E se ejecutan en cada push y pull request.
 

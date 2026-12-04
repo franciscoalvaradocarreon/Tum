@@ -3,6 +3,7 @@ package com.tum;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tum.auth.LoginAttemptService;
+import com.tum.auth.Totp;
 import com.tum.common.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -121,6 +122,43 @@ class ApiIntegrationTest {
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void mfaSetupLoginAndRecoveryCodesWork() throws Exception {
+        String email = "mfa-" + UUID.randomUUID() + "@example.com";
+        postJson("/api/auth/register", null, Map.of(
+                "name", "MFA Test", "email", email, "password", "TumMfa2026!"
+        ), 201);
+        String token = login(email, "TumMfa2026!");
+
+        JsonNode setup = read(mockMvc.perform(post("/api/auth/mfa/setup")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andReturn());
+        String secret = setup.path("secret").asText();
+        assertThat(secret).isNotBlank();
+
+        JsonNode enabled = postJson(
+                "/api/auth/mfa/enable", token, Map.of("code", Totp.codeForTest(secret)), 200
+        );
+        assertThat(enabled.path("recoveryCodes").size()).isEqualTo(8);
+
+        JsonNode login = postJson("/api/auth/login", null, Map.of(
+                "email", email, "password", "TumMfa2026!"
+        ), 200);
+        assertThat(login.path("mfaRequired").asBoolean()).isTrue();
+        String challenge = login.path("mfaToken").asText();
+        assertThat(challenge).isNotBlank();
+
+        postJson("/api/auth/mfa/login", null, Map.of("mfaToken", challenge, "code", "000000"), 401);
+        JsonNode authenticated = postJson(
+                "/api/auth/mfa/login",
+                null,
+                Map.of("mfaToken", challenge, "code", Totp.codeForTest(secret)),
+                200
+        );
+        assertThat(authenticated.path("data").path("user").path("mfaEnabled").asBoolean()).isTrue();
     }
 
     @Test

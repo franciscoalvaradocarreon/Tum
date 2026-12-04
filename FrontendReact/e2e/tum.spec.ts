@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createHmac } from 'node:crypto'
 
 const ADMIN = {
   email: process.env.TUM_E2E_ADMIN_EMAIL ?? 'lucia@estudionorte.mx',
@@ -15,6 +16,36 @@ const invitedPassword = 'e2e2026xxx'
 const newPassword = 'e2e2026-nueva'
 const taskTitle = `E2E tablero ${stamp}`
 const assignedTitle = `E2E notificación ${stamp}`
+
+
+function base32(value: string) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  const normalized = value.toUpperCase().replace(/=+$/, '')
+  let buffer = 0
+  let bits = 0
+  const bytes: number[] = []
+  for (const char of normalized) {
+    const index = alphabet.indexOf(char)
+    if (index < 0) continue
+    buffer = (buffer << 5) | index
+    bits += 5
+    if (bits >= 8) {
+      bytes.push((buffer >> (bits - 8)) & 0xff)
+      bits -= 8
+    }
+  }
+  return Buffer.from(bytes)
+}
+
+function totp(secret: string) {
+  const counter = Math.floor(Date.now() / 30000)
+  const data = Buffer.alloc(8)
+  data.writeBigUInt64BE(BigInt(counter))
+  const digest = createHmac('sha1', base32(secret)).update(data).digest()
+  const offset = digest[digest.length - 1] & 0x0f
+  const value = digest.readUInt32BE(offset) & 0x7fffffff
+  return String(value % 1_000_000).padStart(6, '0')
+}
 
 test.describe.configure({ mode: 'serial' })
 
@@ -309,6 +340,36 @@ test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
   await confirm.getByRole('button', { name: 'Eliminar comentario', exact: true }).click()
   await expect(confirm).toBeHidden()
   await expect(page.locator('.comment__text').filter({ hasText: 'Comentario editado' })).toHaveCount(0)
+})
+
+
+test('activa MFA y entra con el código de verificación', async ({ page, request }) => {
+  const email = `mfa-e2e-${Date.now()}@example.com`
+  const password = 'TumMfa2026!'
+  const register = await request.post('http://127.0.0.1:4000/api/auth/register', {
+    data: { name: 'MFA E2E', email, password },
+  })
+  expect(register.ok()).toBeTruthy()
+
+  await login(page, email, password)
+  await page.getByLabel('Seguridad de la cuenta').click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('button', { name: 'Activar MFA', exact: true }).click()
+  const secret = await modal.locator('.security-panel__secret').innerText()
+  await modal.getByLabel('Código para activar MFA').fill(totp(secret))
+  await modal.getByRole('button', { name: 'Activar MFA', exact: true }).click()
+  await expect(modal.getByText('Guarda estos códigos de recuperación')).toBeVisible()
+  await modal.locator('.modal__foot .btn--secondary').click()
+
+  await page.getByLabel('Cerrar sesión').click()
+  await page.goto('/')
+  await page.getByLabel('Correo').fill(email)
+  await page.locator('input[aria-label="Contraseña"]').fill(password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Verifica tu identidad' })).toBeVisible()
+  await page.getByLabel('Código de verificación').fill(totp(secret))
+  await page.getByRole('button', { name: 'Verificar', exact: true }).click()
+  await page.waitForSelector('.app-main')
 })
 
 test('cierra la sesión en todas las pestañas', async ({ page }) => {

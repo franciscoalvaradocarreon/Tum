@@ -15,7 +15,8 @@ public final class Dtos {
             String email,
             String initials,
             String role,
-            String tone
+            String tone,
+            boolean mfaEnabled
     ) {
     }
 
@@ -193,7 +194,16 @@ public final class Dtos {
     ) {
     }
 
-    public record AuthResponse(String token, String refreshToken, BootstrapDto data) {
+    public record AuthResponse(
+            String token,
+            String refreshToken,
+            BootstrapDto data,
+            boolean mfaRequired,
+            String mfaToken
+    ) {
+        public AuthResponse(String token, String refreshToken, BootstrapDto data) {
+            this(token, refreshToken, data, false, null);
+        }
     }
 
     public record CreateIssueResponse(String issueKey, BootstrapDto data) {

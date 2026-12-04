@@ -13,7 +13,9 @@ import type {
 import { ApiError, api, clearSession, getToken, setSession } from '../lib/api'
 import { useToast } from '../components/ui'
 
-export type AuthAttempt = { ok: true } | { ok: false; message: string }
+export type AuthAttempt =
+  | { ok: true; mfaToken?: string }
+  | { ok: false; message: string }
 
 interface StoreActions {
   setProject: (projectId: string) => void
@@ -116,6 +118,7 @@ interface StoreValue {
   actions: StoreActions
   signIn: (email: string, password: string) => Promise<AuthAttempt>
   signUp: (name: string, email: string, password: string) => Promise<AuthAttempt>
+  completeMfa: (mfaToken: string, code: string) => Promise<AuthAttempt>
   signOut: () => void
 }
 
@@ -231,6 +234,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<AuthAttempt> => {
       try {
         const result = await api.login(email, password)
+        if (result.mfaRequired && result.mfaToken) {
+          return { ok: true, mfaToken: result.mfaToken }
+        }
+        setSession(result.token, result.refreshToken)
+        commit(result.data)
+        setBootError(null)
+        return { ok: true }
+      } catch (error) {
+        if (error instanceof ApiError) return { ok: false, message: error.message }
+        return { ok: false, message: 'No se pudo conectar con el servidor.' }
+      }
+    },
+    [commit],
+  )
+
+  const completeMfa = useCallback(
+    async (mfaToken: string, code: string): Promise<AuthAttempt> => {
+      try {
+        const result = await api.mfaLogin(mfaToken, code)
         setSession(result.token, result.refreshToken)
         commit(result.data)
         setBootError(null)
@@ -963,9 +985,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       actions,
       signIn,
       signUp,
+      completeMfa,
       signOut,
     }),
-    [data, loading, bootError, actions, signIn, signUp, signOut],
+    [data, loading, bootError, actions, signIn, signUp, completeMfa, signOut],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

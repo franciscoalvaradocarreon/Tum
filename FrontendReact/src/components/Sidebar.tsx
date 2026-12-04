@@ -1,4 +1,4 @@
-import { Archive, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, Sun } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, ShieldCheck, Sun } from 'lucide-react'
 import { useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
@@ -27,6 +27,7 @@ export function Sidebar({
   onCreateProject,
   onOpenArchived,
   onChangePassword,
+  onSecurity,
   onNotificationPreferences,
 }: {
   view: View
@@ -38,6 +39,7 @@ export function Sidebar({
   onCreateProject: () => void
   onOpenArchived: () => void
   onChangePassword: () => void
+  onSecurity: () => void
   onNotificationPreferences: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
@@ -224,6 +226,15 @@ export function Sidebar({
             title="Cambiar contraseña"
           >
             <KeyRound size={15} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onSecurity}
+            aria-label="Seguridad de la cuenta"
+            title="Seguridad de la cuenta"
+          >
+            <ShieldCheck size={15} strokeWidth={1.8} />
           </button>
           <button
             type="button"

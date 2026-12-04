@@ -67,4 +67,13 @@ public final class AuthDtos {
             String refreshToken
     ) {
     }
+
+    public record MfaLoginRequest(
+            @NotBlank(message = "Falta el desafío MFA.")
+            String mfaToken,
+
+            @NotBlank(message = "Escribe el código.")
+            String code
+    ) {
+    }
 }

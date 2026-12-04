@@ -175,6 +175,7 @@ export interface WorkspaceData {
 
 export interface SessionUser extends Member {
   email: string
+  mfaEnabled?: boolean
 }
 
 export interface BootstrapResponse {
@@ -194,6 +195,8 @@ export interface AuthResponse {
   token: string
   refreshToken: string
   data: BootstrapResponse
+  mfaRequired?: boolean
+  mfaToken?: string | null
 }
 
 export interface NotificationPreferences {

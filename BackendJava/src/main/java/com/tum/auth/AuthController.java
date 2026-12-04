@@ -57,7 +57,9 @@ public class AuthController {
         loginAttemptService.check(request.email(), ip);
         try {
             AuthResponse response = authService.login(request);
-            loginAttemptService.success(request.email(), ip);
+            if (!response.mfaRequired()) {
+                loginAttemptService.success(request.email(), ip);
+            }
             return response;
         } catch (ApiException error) {
             if (error.getStatus() == HttpStatus.UNAUTHORIZED) {
@@ -65,6 +67,14 @@ public class AuthController {
             }
             throw error;
         }
+    }
+
+    @PostMapping("/mfa/login")
+    public AuthResponse mfaLogin(
+            @Valid @RequestBody AuthDtos.MfaLoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return authService.mfaLogin(request.mfaToken(), request.code(), ClientIp.resolve(httpRequest));
     }
 
     @PostMapping("/logout")
