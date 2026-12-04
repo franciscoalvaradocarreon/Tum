@@ -60,6 +60,11 @@ app:
     clamav-host: ${CLAMAV_HOST:127.0.0.1}
     clamav-port: ${CLAMAV_PORT:3310}
     timeout-seconds: ${CLAMAV_TIMEOUT_SECONDS:10}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    general-per-minute: ${RATE_LIMIT_GENERAL_PER_MINUTE:600}
+    write-per-minute: ${RATE_LIMIT_WRITE_PER_MINUTE:120}
+    upload-per-minute: ${RATE_LIMIT_UPLOAD_PER_MINUTE:30}
 
 logging:
   level:

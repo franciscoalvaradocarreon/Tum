@@ -46,6 +46,7 @@ TUM_SECURITY_OTHER_PASSWORD=tum2026
 - **Backend:** `cookieOnlyRequestsCannotPerformCsrfAndCrossOriginPreflightIsRejected` verifica que no haya sesión por cookie, que una petición solo con cookie no modifique datos y que CORS rechace un origen externo.
 - **Backend:** `mfaSetupLoginAndRecoveryCodesWork` verifica alta TOTP, códigos de recuperación, desafío de login y rechazo de código incorrecto.
 - **E2E:** `activa MFA y entra con el código de verificación` recorre activación, códigos de recuperación y login con TOTP.
+- **Backend:** `generalRateLimitIsSharedAndBlocksAfterTheLimit` verifica el limitador por usuario/IP en base de datos.
 - **Backend:** `malwareLikeAttachmentsAreRejected` comprueba que la firma EICAR se rechaza antes de guardar el adjunto.
 - **E2E:** `cierra la sesión en todas las pestañas` verifica que cada pestaña tenga su propia sesión y que al cerrar una se cierren las demás.
 - **CI:** las pruebas de backend y E2E se ejecutan en cada push y pull request.

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tum.auth.LoginAttemptService;
 import com.tum.auth.Totp;
 import com.tum.common.ApiException;
+import com.tum.ratelimit.ApiRateLimitService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -42,6 +43,19 @@ class ApiIntegrationTest {
 
     @Autowired
     private LoginAttemptService loginAttemptService;
+
+    @Autowired
+    private ApiRateLimitService apiRateLimitService;
+
+    @Test
+    void generalRateLimitIsSharedAndBlocksAfterTheLimit() {
+        String key = "test:" + UUID.randomUUID();
+        apiRateLimitService.check(key, 2, 60);
+        apiRateLimitService.check(key, 2, 60);
+        assertThatThrownBy(() -> apiRateLimitService.check(key, 2, 60))
+                .isInstanceOf(ApiException.class)
+                .satisfies(error -> assertThat(((ApiException) error).getStatus().value()).isEqualTo(429));
+    }
 
     @Test
     void loginAttemptsPersistInTheSharedDatabase() {
