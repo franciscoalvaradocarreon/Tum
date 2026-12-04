@@ -29,6 +29,7 @@ public class AttachmentService {
     private final UserRepository userRepository;
     private final ProjectAccessService projectAccess;
     private final AttachmentStorageService storage;
+    private final MalwareScanService malwareScan;
 
     public AttachmentService(
             AttachmentRepository attachmentRepository,
@@ -36,7 +37,8 @@ public class AttachmentService {
             CommentRepository commentRepository,
             UserRepository userRepository,
             ProjectAccessService projectAccess,
-            AttachmentStorageService storage
+            AttachmentStorageService storage,
+            MalwareScanService malwareScan
     ) {
         this.attachmentRepository = attachmentRepository;
         this.issueRepository = issueRepository;
@@ -44,6 +46,7 @@ public class AttachmentService {
         this.userRepository = userRepository;
         this.projectAccess = projectAccess;
         this.storage = storage;
+        this.malwareScan = malwareScan;
     }
 
     @Transactional
@@ -67,6 +70,11 @@ public class AttachmentService {
 
         User uploader = userRepository.findById(principal.userId())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        try {
+            malwareScan.scan(file.getInputStream(), file.getOriginalFilename());
+        } catch (java.io.IOException error) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo.");
+        }
         AttachmentStorageService.StoredFile stored = storage.store(file, principal.workspaceId(), issueId);
 
         Attachment attachment = new Attachment();

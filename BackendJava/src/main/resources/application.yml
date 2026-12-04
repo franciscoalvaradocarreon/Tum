@@ -55,6 +55,11 @@ app:
   attachments:
     dir: ${ATTACHMENTS_DIR:./adjuntos}
     max-bytes: ${ATTACHMENT_MAX_BYTES:10485760}
+  malware:
+    clamav-enabled: ${MALWARE_CLAMAV_ENABLED:false}
+    clamav-host: ${CLAMAV_HOST:127.0.0.1}
+    clamav-port: ${CLAMAV_PORT:3310}
+    timeout-seconds: ${CLAMAV_TIMEOUT_SECONDS:10}
 
 logging:
   level:

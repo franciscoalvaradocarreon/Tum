@@ -162,6 +162,27 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void malwareLikeAttachmentsAreRejected() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode project = project(getJson("/api/bootstrap", token), "ATL");
+        JsonNode created = postJson(
+                "/api/issues",
+                token,
+                issueBody(project.path("id").asText(), "Adjunto malware", "task"),
+                201
+        );
+        String issueId = issue(created, created.path("issueKey").asText()).path("id").asText();
+        String eicar = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "eicar.txt", "text/plain", eicar.getBytes(java.nio.charset.StandardCharsets.US_ASCII)
+        );
+        mockMvc.perform(multipart("/api/issues/" + issueId + "/attachments")
+                        .file(file)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     void apiIncludesDefensiveSecurityHeaders() throws Exception {
         mockMvc.perform(get("/api/version"))
                 .andExpect(status().isOk())
