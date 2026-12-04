@@ -57,6 +57,8 @@ jobs:
           cache-dependency-path: FrontendReact/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - name: Auditar dependencias
+        run: npm audit --audit-level=high
       - run: npm run build
       - uses: actions/upload-artifact@v7
         with:
