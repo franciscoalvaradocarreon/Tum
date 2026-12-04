@@ -37,6 +37,7 @@ interface StoreActions {
   deleteIssue: (id: string) => Promise<boolean>
   createSprint: (projectId: string, activate?: boolean) => Promise<boolean>
   startSprint: (id: string) => Promise<boolean>
+  deleteSprint: (id: string) => Promise<boolean>
   completeSprint: (id: string) => Promise<boolean>
   createProject: (input: {
     key: string
@@ -109,6 +110,9 @@ interface StoreActions {
   refresh: () => Promise<void>
   switchWorkspace: (workspaceId: string) => Promise<boolean>
   createWorkspace: (name: string) => Promise<boolean>
+  renameWorkspace: (name: string) => Promise<boolean>
+  deleteWorkspace: () => Promise<boolean>
+  removeWorkspaceMember: (userId: string) => Promise<boolean>
 }
 
 interface StoreValue {
@@ -347,6 +351,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [commit])
 
+  const renameWorkspace = useCallback(async (name: string) => {
+    if (!dataRef.current) return false
+    try {
+      const result = await api.renameWorkspace(dataRef.current.workspace.id, name)
+      commit(result)
+      return true
+    } catch {
+      return false
+    }
+  }, [commit])
+
+  const deleteWorkspace = useCallback(async () => {
+    if (!dataRef.current) return false
+    try {
+      const result = await api.deleteWorkspace(dataRef.current.workspace.id)
+      setSession(result.token, result.refreshToken)
+      commit(result.data)
+      return true
+    } catch {
+      return false
+    }
+  }, [commit])
+
+  const removeWorkspaceMember = useCallback(async (userId: string) => {
+    if (!dataRef.current) return false
+    try {
+      const result = await api.removeWorkspaceMember(dataRef.current.workspace.id, userId)
+      commit(result)
+      return true
+    } catch {
+      return false
+    }
+  }, [commit])
+
   const setProject = useCallback((projectId: string) => {
     setData((current) => {
       if (!current) return current
@@ -527,6 +565,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const startSprint = useCallback(
     async (id: string): Promise<boolean> => {
       const result = await run(() => api.startSprint(id))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
+  const deleteSprint = useCallback(
+    async (id: string): Promise<boolean> => {
+      const result = await run(() => api.deleteSprint(id).then(() => api.bootstrap()))
       if (!result) return false
       commit(result)
       return true
@@ -903,6 +951,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteIssue,
       createSprint,
       startSprint,
+      deleteSprint,
       completeSprint,
       createProject,
       updateProject,
@@ -928,6 +977,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refresh,
       switchWorkspace,
       createWorkspace,
+      renameWorkspace,
+      deleteWorkspace,
+      removeWorkspaceMember,
     }),
     [
       setProject,
@@ -949,6 +1001,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteIssue,
       createSprint,
       startSprint,
+      deleteSprint,
       completeSprint,
       createProject,
       updateProject,
@@ -974,6 +1027,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refresh,
       switchWorkspace,
       createWorkspace,
+      renameWorkspace,
+      deleteWorkspace,
+      removeWorkspaceMember,
     ],
   )
 

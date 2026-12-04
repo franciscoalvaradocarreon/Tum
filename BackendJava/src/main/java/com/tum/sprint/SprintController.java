@@ -7,6 +7,7 @@ import com.tum.snapshot.SnapshotService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -44,6 +45,16 @@ public class SprintController {
         BootstrapDto data = snapshotService.bootstrap(principal);
         eventsService.publish(principal.workspaceId());
         return data;
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id
+    ) {
+        sprintService.delete(principal, id);
+        eventsService.publish(principal.workspaceId());
     }
 
     @PostMapping("/{id}/start")

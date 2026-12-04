@@ -201,7 +201,8 @@ public class SnapshotService {
                 user.getName(),
                 Text.initials(user.getName()),
                 user.getJobRole(),
-                user.getTone()
+                user.getTone(),
+                user.getEmail()
         );
     }
 

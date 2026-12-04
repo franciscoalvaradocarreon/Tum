@@ -242,6 +242,21 @@ export const api = {
     })
   },
 
+  renameWorkspace(workspaceId: string, name: string) {
+    return request<BootstrapResponse>(`/auth/workspaces/${workspaceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    })
+  },
+
+  deleteWorkspace(workspaceId: string) {
+    return request<AuthResponse>(`/auth/workspaces/${workspaceId}`, { method: 'DELETE' })
+  },
+
+  removeWorkspaceMember(workspaceId: string, userId: string) {
+    return request<BootstrapResponse>(`/auth/workspaces/${workspaceId}/members/${userId}`, { method: 'DELETE' })
+  },
+
   forgotPassword(email: string) {
     return request<{ message: string; devLink?: string }>('/auth/forgot-password', {
       method: 'POST',
@@ -521,6 +536,10 @@ export const api = {
 
   startSprint(id: string) {
     return request<BootstrapResponse>(`/sprints/${id}/start`, { method: 'POST' })
+  },
+
+  deleteSprint(id: string) {
+    return request<void>(`/sprints/${id}`, { method: 'DELETE' })
   },
 
   completeSprint(id: string) {

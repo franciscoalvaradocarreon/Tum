@@ -2,6 +2,10 @@ package com.tum.auth;
 
 import com.tum.common.ApiException;
 import com.tum.snapshot.Dtos.AuthResponse;
+import com.tum.project.Project;
+import com.tum.project.ProjectMember;
+import com.tum.project.ProjectMemberRepository;
+import com.tum.project.ProjectRepository;
 import com.tum.snapshot.Dtos.BootstrapDto;
 import com.tum.snapshot.SnapshotService;
 import com.tum.user.User;
@@ -37,6 +41,8 @@ public class AuthService {
     private final SnapshotService snapshotService;
     private final MfaService mfaService;
     private final LoginAttemptService loginAttemptService;
+    private final ProjectRepository projectRepository;
+    private final ProjectMemberRepository projectMemberRepository;
     private final boolean registrationOpen;
 
     public AuthService(
@@ -49,6 +55,8 @@ public class AuthService {
             SnapshotService snapshotService,
             MfaService mfaService,
             LoginAttemptService loginAttemptService,
+            ProjectRepository projectRepository,
+            ProjectMemberRepository projectMemberRepository,
             @org.springframework.beans.factory.annotation.Value("${app.registration-open:true}") boolean registrationOpen
     ) {
         this.userRepository = userRepository;
@@ -60,6 +68,8 @@ public class AuthService {
         this.snapshotService = snapshotService;
         this.mfaService = mfaService;
         this.loginAttemptService = loginAttemptService;
+        this.projectRepository = projectRepository;
+        this.projectMemberRepository = projectMemberRepository;
         this.registrationOpen = registrationOpen;
     }
 
@@ -175,6 +185,67 @@ public class AuthService {
         String token = jwtService.issue(user.getId(), workspace.getId(), user.getEmail(), user.getSessionVersion());
         AuthPrincipal next = new AuthPrincipal(user.getId(), workspace.getId(), user.getEmail(), user.getName());
         return new AuthResponse(token, refreshTokenService.issue(user), snapshotService.bootstrap(next));
+    }
+
+    @Transactional
+    public BootstrapDto renameWorkspace(AuthPrincipal principal, UUID workspaceId, String name) {
+        if (name == null || name.trim().length() < 2) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Escribe un nombre para el espacio.");
+        }
+        WorkspaceMember membership = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a ese espacio."));
+        if (membership.getRole() != MemberRole.owner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el propietario puede cambiar el nombre.");
+        }
+        Workspace workspace = membership.getWorkspace();
+        workspace.setName(name.trim());
+        workspaceRepository.save(workspace);
+        return snapshotService.bootstrap(principal);
+    }
+
+    @Transactional
+    public AuthResponse deleteWorkspace(AuthPrincipal principal, UUID workspaceId) {
+        WorkspaceMember membership = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a ese espacio."));
+        if (membership.getRole() != MemberRole.owner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el propietario puede eliminar el espacio.");
+        }
+        if (!projectRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Elimina primero los proyectos del espacio.");
+        }
+        WorkspaceMember fallback = workspaceMemberRepository.findAllByUserId(principal.userId()).stream()
+                .filter(item -> !item.getWorkspace().getId().equals(workspaceId))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "No puedes eliminar tu único espacio."));
+        workspaceRepository.delete(membership.getWorkspace());
+        User user = userRepository.findById(principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu cuenta no existe."));
+        String token = jwtService.issue(user.getId(), fallback.getWorkspace().getId(), user.getEmail(), user.getSessionVersion());
+        AuthPrincipal next = new AuthPrincipal(user.getId(), fallback.getWorkspace().getId(), user.getEmail(), user.getName());
+        return new AuthResponse(token, refreshTokenService.issue(user), snapshotService.bootstrap(next));
+    }
+
+    @Transactional
+    public BootstrapDto removeWorkspaceMember(AuthPrincipal principal, UUID workspaceId, UUID userId) {
+        WorkspaceMember membership = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a ese espacio."));
+        if (membership.getRole() != MemberRole.owner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el propietario puede eliminar personas.");
+        }
+        if (userId.equals(principal.userId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "No puedes eliminarte a ti mismo del espacio.");
+        }
+        WorkspaceMember target = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Esa persona no pertenece al espacio."));
+        if (target.getRole() == MemberRole.owner) {
+            throw new ApiException(HttpStatus.CONFLICT, "No se puede eliminar al propietario del espacio.");
+        }
+        for (Project project : projectRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId)) {
+            projectMemberRepository.findByProjectIdAndUserId(project.getId(), userId)
+                    .ifPresent(projectMemberRepository::delete);
+        }
+        workspaceMemberRepository.delete(target);
+        return snapshotService.bootstrap(principal);
     }
 
     @Transactional

@@ -138,6 +138,7 @@ export function ProjectMembersModal({
                     {isLead && <span className="member-row__lead">Responsable</span>}
                   </span>
                   <span className="member-row__role">{member.role}</span>
+                  <span className="member-row__email">{member.email ?? 'Sin correo'}</span>
                 </span>
 
                 {confirming ? (

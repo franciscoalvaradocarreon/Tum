@@ -25,7 +25,8 @@ public final class Dtos {
             String name,
             String initials,
             String role,
-            String tone
+            String tone,
+            String email
     ) {
     }
 

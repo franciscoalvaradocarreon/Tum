@@ -1309,6 +1309,7 @@ export function IssueDrawer({
                   </span>
                 ))}
                 {!readOnly && (addingLabel ? (
+                  <>
                   <input
                     className="label-input"
                     autoFocus
@@ -1334,6 +1335,12 @@ export function IssueDrawer({
                       }
                     }}
                   />
+                  <datalist id="issue-label-options">
+                    {Array.from(new Set(data.issues.filter((item) => item.projectId === issue.projectId).flatMap((item) => item.labels))).map((label) => (
+                      <option value={label} key={label} />
+                    ))}
+                  </datalist>
+                  </>
                 ) : (
                   <button type="button" className="label-add" onClick={() => setAddingLabel(true)}>
                     <Tag size={11} strokeWidth={1.9} aria-hidden="true" />

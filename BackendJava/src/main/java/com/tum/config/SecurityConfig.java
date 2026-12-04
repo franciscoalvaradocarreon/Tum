@@ -75,6 +75,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/logout", "/api/auth/change-password").authenticated()
                         .requestMatchers("/api/auth/mfa/login").permitAll()
                         .requestMatchers("/api/auth/mfa/**").authenticated()
+                        .requestMatchers("/api/auth/switch-workspace", "/api/auth/workspaces/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/invitations/**").authenticated()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/version", "/api/events", "/api/invitations/**").permitAll()
                         .anyRequest().authenticated()

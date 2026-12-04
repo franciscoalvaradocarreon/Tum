@@ -2009,3 +2009,118 @@
   letter-spacing: .18em;
 }
 
+
+.workspace-settings {
+  display: grid;
+  gap: 18px;
+}
+
+.workspace-settings__row {
+  display: flex;
+  gap: 6px;
+}
+
+.workspace-settings__row .input {
+  flex: 1;
+}
+
+.workspace-settings__people {
+  display: grid;
+  gap: 2px;
+}
+
+.workspace-settings__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 5px;
+}
+
+.workspace-settings__head h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.workspace-settings__head span {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.workspace-settings__person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-settings__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.workspace-settings__person strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-settings__person small {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-settings__confirm {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.workspace-settings__danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-settings__danger strong {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.workspace-settings__danger p {
+  max-width: 320px;
+  margin: 3px 0 0;
+  color: var(--ink-3);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+
+.member-row__email {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.sprint-group__confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+

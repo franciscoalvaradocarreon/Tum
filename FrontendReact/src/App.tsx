@@ -21,6 +21,7 @@ import { IssueTypesModal } from './components/IssueTypesModal'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { NotificationPreferencesModal } from './components/NotificationPreferencesModal'
 import { SecurityModal } from './components/SecurityModal'
+import { WorkspaceSettingsModal } from './components/WorkspaceSettingsModal'
 import { CustomFieldsModal } from './components/CustomFieldsModal'
 import { AuthScreen, LoadingScreen } from './components/AuthScreen'
 import { InvitationScreen, ResetPasswordScreen } from './components/AccountScreens'
@@ -177,6 +178,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [securityOpen, setSecurityOpen] = useState(false)
+  const [workspaceSettingsOpen, setWorkspaceSettingsOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [projectModal, setProjectModal] = useState<
     'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | 'fields' | null
@@ -225,6 +227,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
         onOpenArchived={() => setProjectModal('archived')}
         onChangePassword={() => setPasswordOpen(true)}
         onSecurity={() => setSecurityOpen(true)}
+        onWorkspaceSettings={() => setWorkspaceSettingsOpen(true)}
         onNotificationPreferences={() => setPreferencesOpen(true)}
       />
       {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
@@ -317,6 +320,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
 
       {passwordOpen && <ChangePasswordModal onClose={() => setPasswordOpen(false)} />}
       {securityOpen && <SecurityModal onClose={() => setSecurityOpen(false)} />}
+      {workspaceSettingsOpen && <WorkspaceSettingsModal onClose={() => setWorkspaceSettingsOpen(false)} />}
       {preferencesOpen && <NotificationPreferencesModal onClose={() => setPreferencesOpen(false)} />}
 
       {projectModal === 'create' && <ProjectModal onClose={() => setProjectModal(null)} />}

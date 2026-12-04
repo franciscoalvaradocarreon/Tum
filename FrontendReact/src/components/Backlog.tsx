@@ -40,6 +40,7 @@ export function Backlog({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false)
+  const [confirmSprintDelete, setConfirmSprintDelete] = useState<string | null>(null)
   const [csvBusy, setCsvBusy] = useState(false)
   const csvInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -167,6 +168,13 @@ export function Backlog({
 
   async function startSprint(sprintId: string, name: string) {
     if (await actions.startSprint(sprintId)) notify(`${name} en curso`)
+  }
+
+  async function deleteSprint(sprintId: string, name: string) {
+    if (await actions.deleteSprint(sprintId)) {
+      setConfirmSprintDelete(null)
+      notify(`${name} eliminado`)
+    }
   }
 
   const selectedIssues = data.issues.filter((issue) => selectedIds.has(issue.id))
@@ -675,6 +683,24 @@ export function Backlog({
                       >
                         Iniciar sprint
                       </button>
+                    )}
+                    {canEdit && group.sprint && group.sprint.state !== 'active' && (
+                      confirmSprintDelete === group.sprint.id ? (
+                        <span className="sprint-group__confirm">
+                          <button type="button" className="btn btn--quiet btn--sm" onClick={() => setConfirmSprintDelete(null)}>Cancelar</button>
+                          <button type="button" className="btn btn--primary btn--sm" onClick={() => void deleteSprint(group.sprint!.id, group.sprint!.name)}>Eliminar</button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Eliminar ${group.sprint.name}`}
+                          title="Eliminar sprint"
+                          onClick={() => setConfirmSprintDelete(group.sprint!.id)}
+                        >
+                          <Trash2 size={15} strokeWidth={1.8} />
+                        </button>
+                      )
                     )}
                     {canEdit && (
                       <button

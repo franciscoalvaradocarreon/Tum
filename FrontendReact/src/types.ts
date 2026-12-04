@@ -57,6 +57,7 @@ export interface Member {
   initials: string
   role: string
   tone: AvatarTone
+  email?: string
 }
 
 export interface Project {

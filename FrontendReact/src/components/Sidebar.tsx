@@ -1,4 +1,4 @@
-import { Archive, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, ShieldCheck, Sun } from 'lucide-react'
+import { Archive, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
 import { useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
@@ -28,6 +28,7 @@ export function Sidebar({
   onOpenArchived,
   onChangePassword,
   onSecurity,
+  onWorkspaceSettings,
   onNotificationPreferences,
 }: {
   view: View
@@ -40,6 +41,7 @@ export function Sidebar({
   onOpenArchived: () => void
   onChangePassword: () => void
   onSecurity: () => void
+  onWorkspaceSettings: () => void
   onNotificationPreferences: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
@@ -124,6 +126,17 @@ export function Sidebar({
               Crear
             </button>
           </div>
+          <button
+            type="button"
+            className="workspace-menu__item workspace-menu__settings"
+            onClick={() => {
+              setWorkspaceOpen(false)
+              onWorkspaceSettings()
+            }}
+          >
+            <Settings2 size={13} strokeWidth={1.8} aria-hidden="true" />
+            Ajustes del espacio
+          </button>
         </div>
       )}
 
@@ -204,56 +217,60 @@ export function Sidebar({
 
       <div className="sidebar__foot">
         <div className="user-chip">
-          <Avatar member={currentUser} size="md" />
-          <span className="user-chip__text">
-            <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
-            <span className="user-chip__role">{currentUser?.role ?? ''}</span>
-          </span>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onNotificationPreferences}
-            aria-label="Preferencias de correo"
-            title="Preferencias de correo"
-          >
-            <Mail size={15} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onChangePassword}
-            aria-label="Cambiar contraseña"
-            title="Cambiar contraseña"
-          >
-            <KeyRound size={15} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onSecurity}
-            aria-label="Seguridad de la cuenta"
-            title="Seguridad de la cuenta"
-          >
-            <ShieldCheck size={15} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={signOut}
-            aria-label="Cerrar sesión"
-            title={`Cerrar sesión (${data.currentUserEmail})`}
-          >
-            <LogOut size={15} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onToggleTheme}
-            aria-label={theme === 'light' ? 'Cambiar al tema oscuro' : 'Cambiar al tema claro'}
-            title={theme === 'light' ? 'Tema oscuro' : 'Tema claro'}
-          >
-            {theme === 'light' ? <Moon size={16} strokeWidth={1.8} /> : <Sun size={16} strokeWidth={1.8} />}
-          </button>
+          <div className="user-chip__actions">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onNotificationPreferences}
+              aria-label="Preferencias de correo"
+              title="Preferencias de correo"
+            >
+              <Mail size={15} strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onChangePassword}
+              aria-label="Cambiar contraseña"
+              title="Cambiar contraseña"
+            >
+              <KeyRound size={15} strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onSecurity}
+              aria-label="Seguridad de la cuenta"
+              title="Seguridad de la cuenta"
+            >
+              <ShieldCheck size={15} strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={signOut}
+              aria-label="Cerrar sesión"
+              title={`Cerrar sesión (${data.currentUserEmail})`}
+            >
+              <LogOut size={15} strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === 'light' ? 'Cambiar al tema oscuro' : 'Cambiar al tema claro'}
+              title={theme === 'light' ? 'Tema oscuro' : 'Tema claro'}
+            >
+              {theme === 'light' ? <Moon size={16} strokeWidth={1.8} /> : <Sun size={16} strokeWidth={1.8} />}
+            </button>
+          </div>
+          <div className="user-chip__identity">
+            <Avatar member={currentUser} size="md" />
+            <span className="user-chip__text">
+              <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
+              <span className="user-chip__role">{currentUser?.role ?? ''}</span>
+            </span>
+          </div>
         </div>
       </div>
     </aside>

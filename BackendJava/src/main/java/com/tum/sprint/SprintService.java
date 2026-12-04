@@ -90,6 +90,20 @@ public class SprintService {
     }
 
     @Transactional
+    public void delete(AuthPrincipal principal, UUID sprintId) {
+        Sprint sprint = sprintRepository.findInWorkspace(sprintId, principal.workspaceId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El sprint no existe."));
+        projectAccess.requireEditor(sprint.getProject().getId(), principal.userId());
+        if (sprint.getState() == SprintState.active) {
+            throw new ApiException(HttpStatus.CONFLICT, "No se puede eliminar un sprint en curso.");
+        }
+        List<Issue> issues = issueRepository.findAllBySprintId(sprint.getId());
+        issues.forEach(issue -> issue.setSprint(null));
+        issueRepository.saveAll(issues);
+        sprintRepository.delete(sprint);
+    }
+
+    @Transactional
     public void start(AuthPrincipal principal, UUID sprintId) {
         Sprint sprint = sprintRepository.findInWorkspace(sprintId, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El sprint no existe."));
