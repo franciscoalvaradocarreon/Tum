@@ -103,7 +103,7 @@ export function AuthScreen({
             {mfaToken
               ? 'Escribe el código de 6 dígitos de tu aplicación autenticadora.'
               : mode === 'login'
-                ? 'Continúa donde quedó el equipo.'
+                ? null
                 : 'Te enviaremos un enlace para definir una nueva contraseña.'}
           </p>
 
@@ -123,7 +123,7 @@ export function AuthScreen({
           </h2>
           <p className="auth__sub">
             {mode === 'login'
-              ? 'Continúa donde quedó el equipo.'
+              ? null
               : 'Te enviaremos un enlace para definir una nueva contraseña.'}
           </p>
 
@@ -260,8 +260,6 @@ export function AuthScreen({
               </button>
             </p>
           )}
-
-          <p className="auth__session-note">Las cuentas y el trabajo se guardan en PostgreSQL.</p>
 
           <div className="auth__appearance">
             <div className="auth__palette">

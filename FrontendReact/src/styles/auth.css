@@ -1042,3 +1042,8 @@
   flex: none;
   color: var(--accent);
 }
+
+.auth__sub:empty {
+  display: none;
+}
+
