@@ -1,4 +1,4 @@
-import { Eye, EyeOff, LogIn, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
+import { Check, Eye, EyeOff, LogIn, Moon, Palette as PaletteIcon, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AuthAttempt } from '../store/store'
@@ -6,7 +6,7 @@ import type { Theme } from '../types'
 import { api } from '../lib/api'
 import { Logo } from './Logo'
 import { AuthPreview } from './AuthPreview'
-import { SelectMenu } from './ui'
+import { PALETTES, paletteById } from '../lib/palettes'
 
 type Mode = 'login' | 'forgot'
 
@@ -30,6 +30,7 @@ export function AuthScreen({
   onRetry: () => void
 }) {
   const [mode, setMode] = useState<Mode>('login')
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [mfaToken, setMfaToken] = useState<string | null>(null)
@@ -264,18 +265,55 @@ export function AuthScreen({
 
           <div className="auth__appearance">
             <div className="auth__palette">
-              <span className="auth__palette-label">Color</span>
-              <SelectMenu
-                ariaLabel="Color de la aplicación"
-                value={palette}
-                options={[
-                  { value: 'clay', label: 'Terracota', icon: <span className="auth__swatch" style={{ background: '#ac3f2a' }} /> },
-                  { value: 'forest', label: 'Bosque', icon: <span className="auth__swatch" style={{ background: '#3f6b4f' }} /> },
-                  { value: 'indigo', label: 'Índigo', icon: <span className="auth__swatch" style={{ background: '#445a8c' }} /> },
-                  { value: 'ochre', label: 'Ocre', icon: <span className="auth__swatch" style={{ background: '#9a6a24' }} /> },
-                ]}
-                onChange={onPaletteChange}
-              />
+              <button
+                type="button"
+                className="auth__palette-trigger"
+                aria-expanded={paletteOpen}
+                aria-haspopup="listbox"
+                onClick={() => setPaletteOpen((value) => !value)}
+              >
+                <span className="auth__palette-swatches" aria-hidden="true">
+                  {[paletteById(palette).paper, paletteById(palette).ink, paletteById(palette).accent].map((color) => (
+                    <span key={color} className="auth__palette-swatch" style={{ background: color }} />
+                  ))}
+                </span>
+                <span className="auth__palette-copy">
+                  <span className="auth__palette-label">Colores del sistema</span>
+                  <strong>{paletteById(palette).label}</strong>
+                </span>
+                <PaletteIcon size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              {paletteOpen && (
+                <div className="auth__palette-panel" role="listbox" aria-label="Colores del sistema">
+                  {PALETTES.map((option) => {
+                    const active = option.id === palette
+                    return (
+                      <button
+                        type="button"
+                        key={option.id}
+                        role="option"
+                        aria-selected={active}
+                        className={`auth__palette-option ${active ? 'auth__palette-option--active' : ''}`}
+                        onClick={() => {
+                          onPaletteChange(option.id)
+                          setPaletteOpen(false)
+                        }}
+                      >
+                        <span className="auth__palette-swatches" aria-hidden="true">
+                          {[option.paper, option.ink, option.accent].map((color) => (
+                            <span key={color} className="auth__palette-swatch" style={{ background: color }} />
+                          ))}
+                        </span>
+                        <span className="auth__palette-copy">
+                          <strong>{option.label}</strong>
+                          <span>{option.idea}</span>
+                        </span>
+                        {active && <Check size={14} strokeWidth={1.9} aria-hidden="true" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
             <button
               type="button"

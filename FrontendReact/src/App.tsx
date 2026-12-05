@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { IssueType, Theme, View } from './types'
 import { StoreProvider, useStore, useWorkspace } from './store/store'
 import { canEditProject, canManageProject, projectById } from './lib/selectors'
+import { DEFAULT_PALETTE, normalizePalette } from './lib/palettes'
 import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { Overview } from './components/Overview'
@@ -106,9 +107,9 @@ function useTheme() {  const [theme, setTheme] = useState<Theme>(() => {
 function usePalette() {
   const [palette, setPalette] = useState(() => {
     try {
-      return localStorage.getItem('tum.palette') ?? 'clay'
+      return normalizePalette(localStorage.getItem('tum.palette'))
     } catch {
-      return 'clay'
+      return DEFAULT_PALETTE
     }
   })
 
@@ -408,7 +409,7 @@ function Root() {
         completeMfa={completeMfa}
         bootError={bootError}
         palette={palette}
-        onPaletteChange={setPalette}
+        onPaletteChange={(value) => setPalette(normalizePalette(value))}
         theme={theme}
         onToggleTheme={toggle}
         onRetry={() => {
