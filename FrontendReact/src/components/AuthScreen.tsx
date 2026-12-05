@@ -94,10 +94,10 @@ export function AuthScreen({
 
         <div className="auth__pitch">
           <p className="kicker">
-            {mfaToken ? 'Segundo factor' : mode === 'login' ? 'Acceso' : 'Recuperar acceso'}
+            {mfaToken ? 'Segundo factor' : mode === 'login' ? 'Actividades' : 'Recuperar acceso'}
           </p>
           <h2 className="auth__title">
-            {mfaToken ? 'Verifica tu identidad' : mode === 'login' ? 'Entra a tu espacio' : 'Recupera tu contraseña'}
+            {mfaToken ? 'Verifica tu identidad' : mode === 'login' ? 'Controla tus proyectos' : 'Recupera tu contraseña'}
           </h2>
           <p className="auth__sub">
             {mfaToken

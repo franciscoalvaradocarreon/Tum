@@ -865,9 +865,9 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .auth__palette {
