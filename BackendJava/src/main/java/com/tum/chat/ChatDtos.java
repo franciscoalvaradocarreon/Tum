@@ -1,9 +1,9 @@
 package com.tum.chat;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public final class ChatDtos {
@@ -13,9 +13,16 @@ public final class ChatDtos {
 
     public record SendMessageRequest(
             UUID recipientId,
-            @NotBlank(message = "Escribe un mensaje.")
             @Size(max = 2000, message = "El mensaje es demasiado largo.")
             String body
+    ) {
+    }
+
+    public record AttachmentDto(
+            UUID id,
+            String originalName,
+            String contentType,
+            long size
     ) {
     }
 
@@ -27,7 +34,8 @@ public final class ChatDtos {
             String senderTone,
             UUID recipientId,
             String body,
-            Instant createdAt
+            Instant createdAt,
+            List<AttachmentDto> attachments
     ) {
     }
 }

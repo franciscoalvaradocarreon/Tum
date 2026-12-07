@@ -4,6 +4,7 @@ import type {
   BootstrapResponse,
   CustomField,
   IssueDraft,
+  ChatAttachment,
   ChatMessage,
   IssuePatch,
   Issue,
@@ -554,6 +555,23 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ recipientId, body }),
     })
+  },
+
+  uploadChatAttachment(messageId: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return request<ChatAttachment>(`/chat/messages/${messageId}/attachments`, {
+      method: 'POST',
+      body: form,
+    })
+  },
+
+  async chatAttachmentBlob(id: string) {
+    const response = await fetch(`${API_BASE}/api/chat/attachments/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+    if (!response.ok) throw new Error('No se pudo descargar el archivo')
+    return response.blob()
   },
 
   updateSprintTheme(id: string, theme: string) {

@@ -1,6 +1,6 @@
-import { ArrowUp, MessageSquare, Plus, Users } from 'lucide-react'
+import { ArrowUp, FileText, MessageSquare, Paperclip, Plus, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { ChatMessage } from '../types'
+import type { ChatAttachment, ChatMessage } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
 import { Avatar, useToast } from './ui'
@@ -12,6 +12,8 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const fileRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const contacts = data.members.filter((member) => member.id !== data.currentUserId)
   const selected = contacts.find((member) => member.id === withUserId) ?? null
@@ -35,17 +37,27 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
 
   async function send() {
     const body = draft.trim()
-    if (!body || sending) return
+    if ((!body && pendingFiles.length === 0) || sending) return
     setSending(true)
     try {
-      await api.sendChat(withUserId, body)
+      const message = await api.sendChat(withUserId, body)
+      for (const file of pendingFiles) {
+        await api.uploadChatAttachment(message.id, file)
+      }
       setDraft('')
+      setPendingFiles([])
       setMessages(await api.chatMessages(withUserId))
     } catch {
-      notify('No se pudo enviar el mensaje')
+      notify('No se pudo enviar el mensaje o adjunto')
     } finally {
       setSending(false)
     }
+  }
+
+  function addFiles(files: FileList | File[]) {
+    const next = Array.from(files).filter((file) => file.size <= 10 * 1024 * 1024)
+    if (next.length !== Array.from(files).length) notify('Algún archivo supera 10 MB')
+    setPendingFiles((current) => [...current, ...next].slice(0, 5))
   }
 
   return (
@@ -106,7 +118,14 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
                     {!mine && <Avatar member={member} size="xs" />}
                     <div className="chat__bubble">
                       <span className="chat__author">{mine ? 'Tú' : message.senderName}</span>
-                      <p>{message.body}</p>
+                      {message.body && <p>{message.body}</p>}
+                      {message.attachments.length > 0 && (
+                        <div className="chat__attachments">
+                          {message.attachments.map((attachment) => (
+                            <ChatAttachmentPreview attachment={attachment} key={attachment.id} />
+                          ))}
+                        </div>
+                      )}
                       <span className="chat__time">
                         {new Date(message.createdAt).toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}
                       </span>
@@ -126,16 +145,50 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
               <div ref={endRef} />
             </div>
 
+            {pendingFiles.length > 0 && (
+              <div className="chat__pending">
+                {pendingFiles.map((file, index) => (
+                  <span key={`${file.name}-${index}`}>
+                    <Paperclip size={11} strokeWidth={1.8} />
+                    {file.name}
+                    <button type="button" aria-label={`Quitar ${file.name}`} onClick={() => setPendingFiles((current) => current.filter((_, item) => item !== index))}>
+                      <X size={11} strokeWidth={2} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
             <form className="chat__composer" onSubmit={(event) => { event.preventDefault(); void send() }}>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                hidden
+                accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                onChange={(event) => {
+                  if (event.target.files) addFiles(event.target.files)
+                  event.target.value = ''
+                }}
+              />
+              <button type="button" className="icon-btn" aria-label="Adjuntar archivo" title="Adjuntar archivo" onClick={() => fileRef.current?.click()}>
+                <Paperclip size={16} strokeWidth={1.8} />
+              </button>
               <input
                 className="input"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
+                onPaste={(event) => {
+                  const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith('image/'))
+                  if (files.length > 0) {
+                    event.preventDefault()
+                    addFiles(files)
+                  }
+                }}
                 placeholder={selected ? `Mensaje para ${selected.name}` : 'Mensaje para todo el espacio'}
                 aria-label="Mensaje"
                 maxLength={2000}
               />
-              <button type="submit" className="btn btn--primary" disabled={sending || !draft.trim()} aria-label="Enviar mensaje">
+              <button type="submit" className="btn btn--primary" disabled={sending || (!draft.trim() && pendingFiles.length === 0)} aria-label="Enviar mensaje">
                 <ArrowUp size={15} strokeWidth={2} />
               </button>
             </form>
@@ -144,4 +197,33 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
       </div>
     </div>
   )
+}
+
+
+function ChatAttachmentPreview({ attachment }: { attachment: ChatAttachment }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const image = attachment.contentType.startsWith('image/')
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+    void api.chatAttachmentBlob(attachment.id).then((blob) => {
+      if (!active) return
+      objectUrl = URL.createObjectURL(blob)
+      setUrl(objectUrl)
+    }).catch(() => undefined)
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [attachment.id])
+  if (image) {
+    return url
+      ? <a href={url} target="_blank" rel="noreferrer" className="chat__image"><img src={url} alt={attachment.originalName} /></a>
+      : <span className="chat__file-loading">Cargando imagen…</span>
+  }
+  return url ? (
+    <a className="chat__file" href={url} download={attachment.originalName}>
+      <FileText size={13} strokeWidth={1.8} /> {attachment.originalName}
+    </a>
+  ) : <span className="chat__file-loading"><FileText size={13} /> {attachment.originalName}</span>
 }

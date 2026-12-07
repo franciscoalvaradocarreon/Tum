@@ -100,6 +100,13 @@ export interface Comment {
 
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
 
+export interface ChatAttachment {
+  id: string
+  originalName: string
+  contentType: string
+  size: number
+}
+
 export interface ChatMessage {
   id: string
   senderId: string
@@ -109,6 +116,7 @@ export interface ChatMessage {
   recipientId: string | null
   body: string
   createdAt: string
+  attachments: ChatAttachment[]
 }
 
 export interface Issue {
