@@ -5,7 +5,7 @@ export type Priority = 'urgent' | 'high' | 'medium' | 'low'
 export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done'
 export type SprintState = 'future' | 'active' | 'closed'
 export type Theme = 'light' | 'dark'
-export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'reports'
+export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'reports'
 
 export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
 export type ProjectRole = 'manager' | 'member' | 'commenter' | 'viewer'
@@ -99,6 +99,17 @@ export interface Comment {
 }
 
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
+
+export interface ChatMessage {
+  id: string
+  senderId: string
+  senderName: string
+  senderInitials: string
+  senderTone: AvatarTone
+  recipientId: string | null
+  body: string
+  createdAt: string
+}
 
 export interface Issue {
   id: string

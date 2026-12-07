@@ -12,6 +12,8 @@ export function CreateIssueModal({
   defaultType = 'story',
   defaultParentId,
   defaultEpicId,
+  defaultTitle,
+  defaultDescription,
   onClose,
   onCreated,
 }: {
@@ -20,6 +22,8 @@ export function CreateIssueModal({
   defaultType?: IssueType
   defaultParentId?: string | null
   defaultEpicId?: string | null
+  defaultTitle?: string
+  defaultDescription?: string
   onClose: () => void
   onCreated: (key: string) => void
 }) {
@@ -35,8 +39,8 @@ export function CreateIssueModal({
   )
   const selectedType = project.issueTypes.find((item) => item.id === typeId) ?? project.issueTypes[0]
   const type: IssueType = selectedType?.baseType ?? defaultType
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [title, setTitle] = useState(defaultTitle ?? '')
+  const [description, setDescription] = useState(defaultDescription ?? '')
   const [assignee, setAssignee] = useState<string>(data.currentUserId)
   const [priority, setPriority] = useState<Priority>('medium')
   const [points, setPoints] = useState(3)

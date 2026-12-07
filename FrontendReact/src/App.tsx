@@ -10,6 +10,7 @@ import { Board } from './components/Board'
 import { Backlog } from './components/Backlog'
 import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
+import { Chat } from './components/Chat'
 import { Reports } from './components/Reports'
 import { IssueDrawer } from './components/IssueDrawer'
 import { CreateIssueModal } from './components/CreateIssueModal'
@@ -36,6 +37,7 @@ const VIEW_SLUGS: Record<View, string> = {
   backlog: 'backlog',
   roadmap: 'roadmap',
   timeline: 'planificacion',
+  chat: 'chat',
   reports: 'informes',
 }
 
@@ -45,6 +47,7 @@ const SLUG_VIEWS: Record<string, View> = {
   backlog: 'backlog',
   roadmap: 'roadmap',
   planificacion: 'timeline',
+  chat: 'chat',
   informes: 'reports',
 }
 
@@ -176,6 +179,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
     type?: IssueType
     parentId?: string
     epicId?: string
+    title?: string
+    description?: string
   } | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [membersOpen, setMembersOpen] = useState(false)
@@ -290,6 +295,11 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             />
           )}
           {current === 'reports' && <Reports key={project.id} project={project} />}
+          {current === 'chat' && (
+            <Chat onCreateTask={(title) => {
+              if (canEdit) setCreateFor({ title, description: 'Creada desde el chat del espacio.' })
+            }} />
+          )}
           {current === 'timeline' && (
             <Gantt key={project.id} project={project} onOpenIssue={openIssue} />
           )}
@@ -360,6 +370,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
           defaultType={createFor.type}
           defaultParentId={createFor.parentId}
           defaultEpicId={createFor.epicId}
+          defaultTitle={createFor.title}
+          defaultDescription={createFor.description}
           onClose={() => setCreateFor(null)}
           onCreated={(key) => {
             setCreateFor(null)

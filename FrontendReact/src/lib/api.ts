@@ -4,6 +4,7 @@ import type {
   BootstrapResponse,
   CustomField,
   IssueDraft,
+  ChatMessage,
   IssuePatch,
   Issue,
   IssueLinkType,
@@ -542,6 +543,17 @@ export const api = {
 
   deleteSprint(id: string) {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
+  },
+
+  chatMessages(withUserId?: string | null) {
+    return request<ChatMessage[]>(`/chat${withUserId ? `?withUserId=${encodeURIComponent(withUserId)}` : ''}`)
+  },
+
+  sendChat(recipientId: string | null, body: string) {
+    return request<ChatMessage>('/chat', {
+      method: 'POST',
+      body: JSON.stringify({ recipientId, body }),
+    })
   },
 
   updateSprintTheme(id: string, theme: string) {

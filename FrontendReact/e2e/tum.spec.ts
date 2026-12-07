@@ -453,3 +453,17 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await expect(page.locator('.gantt')).toBeVisible()
   await expect(page.locator('.gantt__bar').filter({ hasText: title })).toBeVisible()
 })
+
+
+test('envía un mensaje y prepara una tarea desde el chat', async ({ page }) => {
+  const text = `Mensaje E2E ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Mensaje' }).fill(text)
+  await page.getByRole('button', { name: 'Enviar mensaje' }).click()
+  const message = page.locator('.chat__message').filter({ hasText: text })
+  await expect(message).toBeVisible()
+  await message.getByRole('button', { name: 'Convertir mensaje en tarea' }).click()
+  await expect(page.locator('.modal').last().getByLabel('Título')).toHaveValue(text)
+  await page.locator('.modal').last().locator('.modal__foot .btn--secondary').click()
+})

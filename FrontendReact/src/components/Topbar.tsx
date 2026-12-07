@@ -7,6 +7,7 @@ const VIEW_LABEL: Record<View, string> = {
   backlog: 'Backlog',
   roadmap: 'Roadmap',
   timeline: 'Planificación',
+  chat: 'Chat',
   reports: 'Informes',
 }
 
