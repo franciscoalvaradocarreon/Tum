@@ -2259,3 +2259,16 @@
   cursor: pointer;
 }
 
+
+.chat__thread {
+  min-height: 0;
+}
+
+.chat__messages {
+  min-height: 0;
+}
+
+.chat__composer {
+  flex: none;
+}
+
