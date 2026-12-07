@@ -1918,3 +1918,22 @@
     display: none;
   }
 }
+
+.gantt__hint {
+  margin: -2px 0 12px;
+  color: var(--ink-3);
+  font-size: 10px;
+}
+
+.gantt__bar {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.gantt__bar--dragging {
+  z-index: 4;
+  cursor: grabbing;
+  opacity: .88;
+}
+

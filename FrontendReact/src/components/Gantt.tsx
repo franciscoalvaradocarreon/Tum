@@ -1,10 +1,11 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Flag } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
 import { formatDateOnly } from '../lib/date'
-import { memberById, workItems } from '../lib/selectors'
+import { canEditProject, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
-import { Avatar, StatusDot } from './ui'
+import { Avatar, StatusDot, useToast } from './ui'
 
 const DAY_WIDTH = 30
 const ROW_HEIGHT = 38
@@ -34,8 +35,13 @@ function monday(date: Date) {
 }
 
 export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue: (key: string) => void }) {
-  const { data } = useWorkspace()
+  const { data, actions } = useWorkspace()
+  const notify = useToast()
   const [offset, setOffset] = useState(0)
+  const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
+  const skipClick = useRef(false)
+  const canEdit = canEditProject(project)
   const tasks = workItems(data, project.id)
   const dated = tasks.filter((task) => task.startDate || task.dueDate)
 
@@ -72,6 +78,63 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const today = dayStart(new Date().toISOString().slice(0, 10))
   const todayLeft = today ? dayDiff(today, bounds.start) * DAY_WIDTH : -1
 
+  function isoDate(date: Date) {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  function shiftDate(value: string | null, days: number) {
+    const date = dayStart(value)
+    if (!date) return null
+    return isoDate(addDays(date, days))
+  }
+
+  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
+    if (event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const next = { issueId: issue.id, startX: event.clientX, delta: 0, moved: false }
+    dragRef.current = next
+    setDrag(next)
+  }
+
+  function moveDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    const current = dragRef.current
+    if (!current) return
+    const delta = Math.round((event.clientX - current.startX) / DAY_WIDTH)
+    const moved = current.moved || Math.abs(event.clientX - current.startX) > 3
+    const next = { ...current, delta, moved }
+    dragRef.current = next
+    setDrag(next)
+  }
+
+  function endDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
+    const current = dragRef.current
+    if (!current) return
+    if (current.moved && current.delta !== 0) {
+      skipClick.current = true
+      const start = shiftDate(issue.startDate ?? issue.dueDate, current.delta)
+      const due = shiftDate(issue.dueDate ?? issue.startDate, current.delta)
+      void actions.updateIssue(issue, { startDate: start, dueDate: due }).then((ok) => {
+        notify(ok ? `Tarea movida ${current.delta > 0 ? '+' : ''}${current.delta} ${Math.abs(current.delta) === 1 ? 'día' : 'días'}` : 'No se pudo reprogramar la tarea')
+      })
+    }
+    dragRef.current = null
+    setDrag(null)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  function nudge(issue: Issue, days: number) {
+    const start = shiftDate(issue.startDate ?? issue.dueDate, days)
+    const due = shiftDate(issue.dueDate ?? issue.startDate, days)
+    void actions.updateIssue(issue, { startDate: start, dueDate: due }).then((ok) => {
+      if (!ok) notify('No se pudo reprogramar la tarea')
+    })
+  }
+
   function bar(issue: Issue) {
     const start = dayStart(issue.startDate) ?? dayStart(issue.dueDate)
     const due = dayStart(issue.dueDate) ?? dayStart(issue.startDate)
@@ -107,6 +170,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </button>
           </div>
         </div>
+
+        <p className="gantt__hint">
+          {canEdit ? 'Arrastra una barra para reprogramar la tarea. También puedes usar las flechas ← →.' : 'Vista de planificación de solo lectura.'}
+        </p>
 
         {dated.length === 0 ? (
           <section className="panel panel--empty">
@@ -186,10 +253,34 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                           {position ? (
                             <button
                               type="button"
-                              className={`gantt__bar gantt__bar--${issue.status}`}
-                              style={{ left: position.left, width: position.width }}
-                              onClick={() => onOpenIssue(issue.key)}
-                              title={`${issue.key} · ${issue.title}`}
+                              className={`gantt__bar gantt__bar--${issue.status} ${drag?.issueId === issue.id ? 'gantt__bar--dragging' : ''}`}
+                              style={{
+                                left: position.left + (drag?.issueId === issue.id ? drag.delta * DAY_WIDTH : 0),
+                                width: position.width,
+                              }}
+                              onClick={() => {
+                                if (skipClick.current) {
+                                  skipClick.current = false
+                                  return
+                                }
+                                onOpenIssue(issue.key)
+                              }}
+                              onPointerDown={canEdit ? (event) => startDrag(event, issue) : undefined}
+                              onPointerMove={canEdit ? moveDrag : undefined}
+                              onPointerUp={canEdit ? (event) => endDrag(event, issue) : undefined}
+                              onPointerCancel={canEdit ? (event) => endDrag(event, issue) : undefined}
+                              onKeyDown={canEdit ? (event) => {
+                                if (event.key === 'ArrowRight') {
+                                  event.preventDefault()
+                                  nudge(issue, 1)
+                                }
+                                if (event.key === 'ArrowLeft') {
+                                  event.preventDefault()
+                                  nudge(issue, -1)
+                                }
+                              } : undefined}
+                              title={`${issue.key} · ${issue.title}${canEdit ? ' · arrastra para reprogramar' : ''}`}
+                              aria-label={`${issue.key}: ${issue.title}. Arrastra o usa las flechas para reprogramar.`}
                             >
                               <span>{issue.title}</span>
                               {issue.startDate && issue.dueDate && (
