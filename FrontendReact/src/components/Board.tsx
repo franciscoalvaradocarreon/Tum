@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Issue, Priority, Project, ProjectStatus } from '../types'
 import { PRIORITY_META } from '../types'
@@ -70,6 +70,9 @@ export function Board({
   const [quickAdd, setQuickAdd] = useState<string | null>(null)
   const [quickTitle, setQuickTitle] = useState('')
   const [confirmClose, setConfirmClose] = useState(false)
+  const [editingTheme, setEditingTheme] = useState(false)
+  const [themeDraft, setThemeDraft] = useState('')
+  const [savingTheme, setSavingTheme] = useState(false)
 
   useEffect(() => {
     try {
@@ -198,6 +201,19 @@ export function Board({
     if (await actions.createSprint(project.id, activate)) notify('Sprint creado')
   }
 
+  async function saveSprintTheme() {
+    if (!sprint || savingTheme) return
+    setSavingTheme(true)
+    const ok = await actions.updateSprintTheme(sprint.id, themeDraft.trim())
+    setSavingTheme(false)
+    if (ok) {
+      setEditingTheme(false)
+      notify('Descripción del sprint actualizada')
+    } else {
+      notify('No se pudo actualizar la descripción')
+    }
+  }
+
   async function finishSprint() {
     if (!sprint) return
     if (await actions.completeSprint(sprint.id)) {
@@ -290,7 +306,43 @@ export function Board({
                 </>
               )}
             </p>
-            <h1>{isKanban ? project.name : sprint!.theme}</h1>
+            {isKanban ? (
+              <h1>{project.name}</h1>
+            ) : editingTheme ? (
+              <div className="board-title-edit">
+                <input
+                  className="input"
+                  value={themeDraft}
+                  onChange={(event) => setThemeDraft(event.target.value)}
+                  aria-label="Descripción del sprint"
+                  autoFocus
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void saveSprintTheme()
+                    if (event.key === 'Escape') setEditingTheme(false)
+                  }}
+                />
+                <button type="button" className="btn btn--primary btn--sm" disabled={savingTheme} onClick={() => void saveSprintTheme()}>Guardar</button>
+                <button type="button" className="btn btn--quiet btn--sm" onClick={() => setEditingTheme(false)}>Cancelar</button>
+              </div>
+            ) : (
+              <h1 className="board-title">
+                {sprint!.theme || 'Sin definir'}
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="icon-btn board-title__edit"
+                    aria-label="Editar descripción del sprint"
+                    title="Editar descripción del sprint"
+                    onClick={() => {
+                      setThemeDraft(sprint!.theme === 'Sin definir' ? '' : sprint!.theme)
+                      setEditingTheme(true)
+                    }}
+                  >
+                    <Pencil size={14} strokeWidth={1.8} />
+                  </button>
+                )}
+              </h1>
+            )}
             <div className="measure-row">
               <div
                 className="measure"

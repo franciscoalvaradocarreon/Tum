@@ -618,3 +618,33 @@
     backdrop-filter: none;
   }
 }
+
+.board-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-title__edit {
+  color: var(--ink-3);
+  opacity: .55;
+}
+
+.board-title:hover .board-title__edit,
+.board-title__edit:focus-visible {
+  opacity: 1;
+}
+
+.board-title-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.board-title-edit .input {
+  width: min(420px, 100%);
+  height: 36px;
+  font-size: 18px;
+}
+
