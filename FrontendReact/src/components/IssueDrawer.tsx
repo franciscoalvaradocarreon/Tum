@@ -1210,6 +1210,34 @@ export function IssueDrawer({
             )}
 
             <div className="field">
+              <span className="field__label">Inicio</span>
+              <input
+                className="input input--sm"
+                type="date"
+                aria-label="Fecha de inicio"
+                disabled={readOnly}
+                value={issue.startDate ?? ''}
+                onChange={(event) => {
+                  void actions.updateIssue(issue, { startDate: event.target.value || null })
+                }}
+              />
+            </div>
+
+            <div className="field">
+              <span className="field__label">Vencimiento</span>
+              <input
+                className="input input--sm"
+                type="date"
+                aria-label="Fecha de vencimiento"
+                disabled={readOnly}
+                value={issue.dueDate ?? ''}
+                onChange={(event) => {
+                  void actions.updateIssue(issue, { dueDate: event.target.value || null })
+                }}
+              />
+            </div>
+
+            <div className="field">
               <span className="field__label">Sprint</span>
               {issue.type === 'epic' || issue.type === 'subtask' ? (
                 <span className="meta-static">

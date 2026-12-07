@@ -184,6 +184,8 @@ function updatePayload(issue: Issue, patch: IssuePatch) {
     issueTypeId: patch.issueTypeId !== undefined ? patch.issueTypeId : issue.issueTypeId,
     labels: patch.labels ?? issue.labels,
     status: patch.status ?? issue.status,
+    startDate: patch.startDate !== undefined ? patch.startDate : issue.startDate,
+    dueDate: patch.dueDate !== undefined ? patch.dueDate : issue.dueDate,
   }
 }
 

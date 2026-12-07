@@ -9,6 +9,7 @@ import { Overview } from './components/Overview'
 import { Board } from './components/Board'
 import { Backlog } from './components/Backlog'
 import { Roadmap } from './components/Roadmap'
+import { Gantt } from './components/Gantt'
 import { Reports } from './components/Reports'
 import { IssueDrawer } from './components/IssueDrawer'
 import { CreateIssueModal } from './components/CreateIssueModal'
@@ -34,6 +35,7 @@ const VIEW_SLUGS: Record<View, string> = {
   board: 'tablero',
   backlog: 'backlog',
   roadmap: 'roadmap',
+  timeline: 'planificacion',
   reports: 'informes',
 }
 
@@ -42,6 +44,7 @@ const SLUG_VIEWS: Record<string, View> = {
   tablero: 'board',
   backlog: 'backlog',
   roadmap: 'roadmap',
+  planificacion: 'timeline',
   informes: 'reports',
 }
 
@@ -287,6 +290,9 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             />
           )}
           {current === 'reports' && <Reports key={project.id} project={project} />}
+          {current === 'timeline' && (
+            <Gantt key={project.id} project={project} onOpenIssue={openIssue} />
+          )}
           {current === 'roadmap' && (
             <Roadmap key={project.id} project={project} onOpenIssue={openIssue} />
           )}

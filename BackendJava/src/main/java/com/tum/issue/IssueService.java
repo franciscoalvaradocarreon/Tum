@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -150,6 +151,7 @@ public class IssueService {
         issue.setCreatedAt(now);
         issue.setUpdatedAt(now);
         issue.setLabels(resolveLabels(project.getWorkspace(), request.labels()));
+        applyPlanDates(issue, request.startDate(), request.dueDate());
         applyStatus(issue, status, now);
 
         issueRepository.save(issue);
@@ -247,6 +249,7 @@ public class IssueService {
             issue.setPoints(request.points());
         }
         issue.setLabels(labels);
+        applyPlanDates(issue, request.startDate(), request.dueDate());
         issue.setUpdatedAt(now);
         recordIfChanged(issue, actor, "status", statusName(oldColumn, oldStatus), statusName(column, status), now);
         applyStatus(issue, status, now);
@@ -736,5 +739,13 @@ public class IssueService {
     }
 
     private record Hierarchy(IssueType type, Issue epic, Issue parent) {
+    }
+
+    private void applyPlanDates(Issue issue, LocalDate startDate, LocalDate dueDate) {
+        if (startDate != null && dueDate != null && dueDate.isBefore(startDate)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La fecha de fin no puede ser anterior al inicio.");
+        }
+        issue.setStartDate(startDate);
+        issue.setDueDate(dueDate);
     }
 }

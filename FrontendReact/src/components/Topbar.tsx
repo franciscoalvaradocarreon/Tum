@@ -6,6 +6,7 @@ const VIEW_LABEL: Record<View, string> = {
   board: 'Tablero',
   backlog: 'Backlog',
   roadmap: 'Roadmap',
+  timeline: 'Planificación',
   reports: 'Informes',
 }
 

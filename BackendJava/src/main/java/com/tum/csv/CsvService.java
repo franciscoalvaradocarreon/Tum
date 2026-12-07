@@ -97,7 +97,7 @@ public class CsvService {
                             : List.of(value(header, values, "labels").split("\\|"));
                     issueService.create(principal, new IssueDtos.CreateIssueRequest(
                             projectId, title, value(header, values, "description"), type, priority,
-                            null, points, null, null, null, null, null, null, null, labels, null
+                            null, points, null, null, null, null, null, null, null, labels, null, null, null
                     ));
                     imported++;
                 } catch (RuntimeException error) {

@@ -30,6 +30,7 @@ import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -132,6 +133,12 @@ public class Issue {
 
     @Column(name = "resolved_at")
     private Instant resolvedAt;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)

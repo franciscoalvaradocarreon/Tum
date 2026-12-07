@@ -157,7 +157,9 @@ public final class Dtos {
             Instant updatedAt,
             Instant resolvedAt,
             String recurrence,
-            List<CommentDto> comments
+            List<CommentDto> comments,
+            java.time.LocalDate startDate,
+            java.time.LocalDate dueDate
     ) {
     }
 

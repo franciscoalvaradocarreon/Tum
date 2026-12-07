@@ -431,3 +431,25 @@ test('cambia la contraseña desde la cuenta', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.waitForSelector('.app-main')
 })
+
+
+test('planifica una tarea en el Gantt', async ({ page }) => {
+  const title = `E2E gantt ${Date.now()}`
+  await login(page)
+  await createTask(page, title)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.locator('.card').filter({ hasText: title }).click()
+  const drawer = page.locator('.drawer')
+  const start = new Date()
+  start.setDate(start.getDate() + 1)
+  const end = new Date()
+  end.setDate(end.getDate() + 5)
+  const iso = (date: Date) => date.toISOString().slice(0, 10)
+  await drawer.getByLabel('Fecha de inicio').fill(iso(start))
+  await drawer.getByLabel('Fecha de vencimiento').fill(iso(end))
+  await page.waitForTimeout(500)
+  await drawer.getByLabel('Cerrar').click()
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await expect(page.locator('.gantt')).toBeVisible()
+  await expect(page.locator('.gantt__bar').filter({ hasText: title })).toBeVisible()
+})

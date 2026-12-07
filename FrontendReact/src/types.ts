@@ -5,7 +5,7 @@ export type Priority = 'urgent' | 'high' | 'medium' | 'low'
 export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done'
 export type SprintState = 'future' | 'active' | 'closed'
 export type Theme = 'light' | 'dark'
-export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'reports'
+export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'reports'
 
 export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
 export type ProjectRole = 'manager' | 'member' | 'commenter' | 'viewer'
@@ -125,6 +125,8 @@ export interface Issue {
   createdAt: string
   updatedAt: string
   resolvedAt: string | null
+  startDate: string | null
+  dueDate: string | null
   recurrence: Recurrence
   comments: Comment[]
 }
@@ -261,6 +263,8 @@ export interface IssueDraft {
   componentId?: string | null
   issueTypeId?: string | null
   status?: Status
+  startDate?: string | null
+  dueDate?: string | null
 }
 
 export interface IssuePatch {
@@ -279,6 +283,8 @@ export interface IssuePatch {
   componentId?: string | null
   issueTypeId?: string | null
   status?: Status
+  startDate?: string | null
+  dueDate?: string | null
 }
 
 export const STATUS_ORDER: Status[] = ['todo', 'progress', 'review', 'done']

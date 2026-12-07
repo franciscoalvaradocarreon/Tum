@@ -2124,3 +2124,10 @@
   gap: 3px;
 }
 
+
+.input--sm {
+  height: 30px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+

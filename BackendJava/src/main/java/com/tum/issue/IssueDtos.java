@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,7 +55,11 @@ public final class IssueDtos {
             @Size(max = 8, message = "Una tarea no puede tener más de 8 etiquetas.")
             List<@Size(max = 50, message = "Una etiqueta es demasiado larga.") String> labels,
 
-            Status status
+            Status status,
+
+            LocalDate startDate,
+
+            LocalDate dueDate
     ) {
     }
 
@@ -96,7 +101,11 @@ public final class IssueDtos {
             List<@Size(max = 50, message = "Una etiqueta es demasiado larga.") String> labels,
 
             @NotNull(message = "Elige un estado.")
-            Status status
+            Status status,
+
+            LocalDate startDate,
+
+            LocalDate dueDate
     ) {
     }
 
