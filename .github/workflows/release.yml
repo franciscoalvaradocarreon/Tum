@@ -85,7 +85,7 @@ jobs:
         working-directory: BackendJava
         run: mvn -B clean package -DskipTests
       - name: Publicar Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: BackendJava/target/tum-api-0.1.0.jar
           generate_release_notes: true
