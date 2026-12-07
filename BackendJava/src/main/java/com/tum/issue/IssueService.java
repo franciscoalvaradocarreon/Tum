@@ -468,6 +468,7 @@ public class IssueService {
     public void delete(AuthPrincipal principal, UUID issueId) {
         Issue issue = requireIssue(principal, issueId);
         projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        attachmentService.deleteForIssue(issueId);
         issueRepository.delete(issue);
     }
 

@@ -105,7 +105,7 @@ public class ChatService {
     public Download download(AuthPrincipal principal, UUID attachmentId) {
         ChatAttachment attachment = attachments.findById(attachmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe."));
-        if (!attachment.getMessage().getWorkspace().getId().equals(principal.workspaceId())) {
+        if (attachment.getDeletedAt() != null || !attachment.getMessage().getWorkspace().getId().equals(principal.workspaceId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe.");
         }
         return new Download(attachment, storage.resolve(attachment.getStorageKey()));
@@ -122,7 +122,7 @@ public class ChatService {
 
     private ChatDtos.ChatMessageDto dto(ChatMessage message) {
         User sender = message.getSender();
-        List<ChatDtos.AttachmentDto> files = attachments.findAllByMessageIdOrderByCreatedAtAsc(message.getId())
+        List<ChatDtos.AttachmentDto> files = attachments.findAllByMessageIdAndDeletedAtIsNullOrderByCreatedAtAsc(message.getId())
                 .stream()
                 .map(file -> new ChatDtos.AttachmentDto(file.getId(), file.getOriginalName(), file.getContentType(), file.getSizeBytes()))
                 .toList();

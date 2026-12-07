@@ -30,6 +30,7 @@ public class AttachmentService {
     private final ProjectAccessService projectAccess;
     private final AttachmentStorageService storage;
     private final MalwareScanService malwareScan;
+    private final AttachmentPurgeQueueRepository purgeQueue;
 
     public AttachmentService(
             AttachmentRepository attachmentRepository,
@@ -38,7 +39,8 @@ public class AttachmentService {
             UserRepository userRepository,
             ProjectAccessService projectAccess,
             AttachmentStorageService storage,
-            MalwareScanService malwareScan
+            MalwareScanService malwareScan,
+            AttachmentPurgeQueueRepository purgeQueue
     ) {
         this.attachmentRepository = attachmentRepository;
         this.issueRepository = issueRepository;
@@ -47,6 +49,7 @@ public class AttachmentService {
         this.projectAccess = projectAccess;
         this.storage = storage;
         this.malwareScan = malwareScan;
+        this.purgeQueue = purgeQueue;
     }
 
     @Transactional
@@ -99,7 +102,7 @@ public class AttachmentService {
     public List<AttachmentDtos.AttachmentDto> list(AuthPrincipal principal, UUID issueId) {
         Issue issue = issue(principal, issueId);
         projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
-        return attachmentRepository.findAllByIssueIdOrderByCreatedAtAsc(issueId)
+        return attachmentRepository.findAllByIssueIdAndDeletedAtIsNullOrderByCreatedAtAsc(issueId)
                 .stream()
                 .map(this::toDto)
                 .toList();
@@ -109,7 +112,7 @@ public class AttachmentService {
     public AttachmentFile download(AuthPrincipal principal, UUID attachmentId) {
         Attachment attachment = attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El adjunto no existe."));
-        if (!attachment.getWorkspace().getId().equals(principal.workspaceId())) {
+        if (attachment.getDeletedAt() != null || !attachment.getWorkspace().getId().equals(principal.workspaceId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "El adjunto no existe.");
         }
         projectAccess.requireEditor(attachment.getIssue().getProject().getId(), principal.userId());
@@ -121,7 +124,7 @@ public class AttachmentService {
     public void delete(AuthPrincipal principal, UUID attachmentId) {
         Attachment attachment = attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El adjunto no existe."));
-        if (!attachment.getWorkspace().getId().equals(principal.workspaceId())) {
+        if (attachment.getDeletedAt() != null || !attachment.getWorkspace().getId().equals(principal.workspaceId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "El adjunto no existe.");
         }
         projectAccess.requireEditor(attachment.getIssue().getProject().getId(), principal.userId());
@@ -131,15 +134,26 @@ public class AttachmentService {
         if (!isUploader && !isManager) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo quien subió el archivo o un manager puede eliminarlo.");
         }
-        attachmentRepository.delete(attachment);
-        storage.delete(attachment.getStorageKey());
+        attachment.setDeletedAt(Instant.now());
     }
 
     @Transactional
     public void deleteForComment(UUID commentId) {
         List<Attachment> attachments = attachmentRepository.findAllByCommentId(commentId);
-        attachments.forEach(attachment -> storage.delete(attachment.getStorageKey()));
-        attachmentRepository.deleteAll(attachments);
+        Instant now = Instant.now();
+        attachments.forEach(attachment -> attachment.setDeletedAt(now));
+    }
+
+    @Transactional
+    public void deleteForIssue(UUID issueId) {
+        Instant now = Instant.now();
+        for (Attachment attachment : attachmentRepository.findAllByIssueId(issueId)) {
+            AttachmentPurgeQueue item = new AttachmentPurgeQueue();
+            item.setStorageKey(attachment.getStorageKey());
+            item.setDeletedAt(now);
+            purgeQueue.save(item);
+            attachmentRepository.delete(attachment);
+        }
     }
 
     private Issue issue(AuthPrincipal principal, UUID issueId) {
