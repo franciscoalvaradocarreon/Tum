@@ -104,6 +104,15 @@ public class SprintService {
     }
 
     @Transactional
+    public void updateTheme(AuthPrincipal principal, UUID sprintId, String theme) {
+        Sprint sprint = sprintRepository.findInWorkspace(sprintId, principal.workspaceId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El sprint no existe."));
+        projectAccess.requireEditor(sprint.getProject().getId(), principal.userId());
+        sprint.setTheme(theme == null ? "" : theme.trim());
+        sprintRepository.save(sprint);
+    }
+
+    @Transactional
     public void start(AuthPrincipal principal, UUID sprintId) {
         Sprint sprint = sprintRepository.findInWorkspace(sprintId, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El sprint no existe."));

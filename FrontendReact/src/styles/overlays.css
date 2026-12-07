@@ -2131,3 +2131,26 @@
   font-size: 11px;
 }
 
+
+.sprint-group__theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sprint-group__theme-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sprint-group__theme-edit .input {
+  width: 190px;
+}
+

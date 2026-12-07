@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Flag } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -135,6 +135,14 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     })
   }
 
+  function toggleDone(issue: Issue) {
+    const next = issue.status === 'done' ? 'todo' : 'done'
+    const column = project.statuses.find((status) => status.legacyStatus === next)
+    void actions.updateIssue(issue, { status: next, columnId: column?.id ?? issue.columnId }).then((ok) => {
+      if (!ok) notify('No se pudo cambiar el estado de la tarea')
+    })
+  }
+
   function bar(issue: Issue) {
     const start = dayStart(issue.startDate) ?? dayStart(issue.dueDate)
     const due = dayStart(issue.dueDate) ?? dayStart(issue.startDate)
@@ -197,18 +205,27 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                   {group.tasks.map((issue) => {
                     const member = memberById(data, issue.assigneeId)
                     return (
-                      <button
-                        type="button"
-                        key={issue.id}
-                        className="gantt__task-label"
-                        style={{ height: ROW_HEIGHT }}
-                        onClick={() => onOpenIssue(issue.key)}
-                      >
-                        <StatusDot status={issue.status} />
-                        <span className="gantt__task-key">{issue.key}</span>
-                        <span className="gantt__task-title">{issue.title}</span>
-                        <Avatar member={member} size="xs" />
-                      </button>
+                      <div className="gantt__task-cell" key={issue.id} style={{ height: ROW_HEIGHT }}>
+                        <button
+                          type="button"
+                          className={issue.status === 'done' ? 'gantt__done gantt__done--active' : 'gantt__done'}
+                          aria-label={issue.status === 'done' ? `Reabrir ${issue.key}` : `Marcar ${issue.key} como terminada`}
+                          title={issue.status === 'done' ? 'Reabrir tarea' : 'Marcar como terminada'}
+                          onClick={() => toggleDone(issue)}
+                        >
+                          {issue.status === 'done' ? <Check size={12} strokeWidth={2.2} /> : <Circle size={12} strokeWidth={1.8} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="gantt__task-label"
+                          onClick={() => onOpenIssue(issue.key)}
+                        >
+                          <StatusDot status={issue.status} />
+                          <span className="gantt__task-key">{issue.key}</span>
+                          <span className="gantt__task-title">{issue.title}</span>
+                          <Avatar member={member} size="xs" />
+                        </button>
+                      </div>
                     )
                   })}
                 </div>

@@ -544,6 +544,13 @@ export const api = {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
   },
 
+  updateSprintTheme(id: string, theme: string) {
+    return request<BootstrapResponse>(`/sprints/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ theme }),
+    })
+  },
+
   completeSprint(id: string) {
     return request<BootstrapResponse>(`/sprints/${id}/complete`, { method: 'POST' })
   },

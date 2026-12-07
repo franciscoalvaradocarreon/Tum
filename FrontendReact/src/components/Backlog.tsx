@@ -1,4 +1,4 @@
-import { Copy, Download, GripVertical, LockKeyhole, MoveDown, MoveUp, Plus, Trash2, Upload, X } from 'lucide-react'
+import { Copy, Download, GripVertical, LockKeyhole, MoveDown, MoveUp, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useEffect } from 'react'
 import type { Issue, IssueType, Priority, Project, SavedFilter } from '../types'
@@ -41,6 +41,8 @@ export function Backlog({
   const [bulkBusy, setBulkBusy] = useState(false)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false)
   const [confirmSprintDelete, setConfirmSprintDelete] = useState<string | null>(null)
+  const [editingSprint, setEditingSprint] = useState<string | null>(null)
+  const [themeDraft, setThemeDraft] = useState('')
   const [csvBusy, setCsvBusy] = useState(false)
   const csvInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -174,6 +176,13 @@ export function Backlog({
     if (await actions.deleteSprint(sprintId)) {
       setConfirmSprintDelete(null)
       notify(`${name} eliminado`)
+    }
+  }
+
+  async function saveSprintTheme(sprintId: string, name: string) {
+    if (await actions.updateSprintTheme(sprintId, themeDraft.trim())) {
+      setEditingSprint(null)
+      notify(`${name} actualizado`)
     }
   }
 
@@ -663,6 +672,41 @@ export function Backlog({
                           {formatRange(group.sprint.start, group.sprint.end)}
                         </span>
                         <span className="sprint-group__state">Próximo</span>
+                        {editingSprint === group.sprint.id ? (
+                          <span className="sprint-group__theme-edit">
+                            <input
+                              className="input input--sm"
+                              value={themeDraft}
+                              onChange={(event) => setThemeDraft(event.target.value)}
+                              aria-label={`Descripción de ${group.sprint.name}`}
+                              autoFocus
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter') void saveSprintTheme(group.sprint!.id, group.sprint!.name)
+                                if (event.key === 'Escape') setEditingSprint(null)
+                              }}
+                            />
+                            <button type="button" className="btn btn--primary btn--sm" onClick={() => void saveSprintTheme(group.sprint!.id, group.sprint!.name)}>Guardar</button>
+                            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setEditingSprint(null)}>Cancelar</button>
+                          </span>
+                        ) : (
+                          <span className="sprint-group__theme">
+                            {group.sprint.theme || 'Sin descripción'}
+                            {canEdit && (
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn--sm"
+                                aria-label={`Editar descripción de ${group.sprint.name}`}
+                                title="Editar descripción del sprint"
+                                onClick={() => {
+                                  setThemeDraft(group.sprint!.theme || '')
+                                  setEditingSprint(group.sprint!.id)
+                                }}
+                              >
+                                <Pencil size={11} strokeWidth={1.8} />
+                              </button>
+                            )}
+                          </span>
+                        )}
                       </>
                     ) : (
                       <span className="sprint-group__name">Backlog</span>

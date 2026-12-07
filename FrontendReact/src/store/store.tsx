@@ -38,6 +38,7 @@ interface StoreActions {
   createSprint: (projectId: string, activate?: boolean) => Promise<boolean>
   startSprint: (id: string) => Promise<boolean>
   deleteSprint: (id: string) => Promise<boolean>
+  updateSprintTheme: (id: string, theme: string) => Promise<boolean>
   completeSprint: (id: string) => Promise<boolean>
   createProject: (input: {
     key: string
@@ -582,6 +583,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [run, commit],
   )
 
+  const updateSprintTheme = useCallback(
+    async (id: string, theme: string): Promise<boolean> => {
+      const result = await run(() => api.updateSprintTheme(id, theme))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
   const completeSprint = useCallback(
     async (id: string): Promise<boolean> => {
       const result = await run(() => api.completeSprint(id))
@@ -952,6 +963,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createSprint,
       startSprint,
       deleteSprint,
+      updateSprintTheme,
       completeSprint,
       createProject,
       updateProject,
@@ -1002,6 +1014,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createSprint,
       startSprint,
       deleteSprint,
+      updateSprintTheme,
       completeSprint,
       createProject,
       updateProject,

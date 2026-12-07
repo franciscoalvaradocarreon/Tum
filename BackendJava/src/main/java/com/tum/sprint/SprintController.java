@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -42,6 +43,18 @@ public class SprintController {
             @Valid @RequestBody SprintDtos.CreateSprintRequest request
     ) {
         sprintService.create(principal, request);
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
+    @PatchMapping("/{id}")
+    public BootstrapDto update(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @RequestBody SprintDtos.UpdateSprintRequest request
+    ) {
+        sprintService.updateTheme(principal, id, request.theme());
         BootstrapDto data = snapshotService.bootstrap(principal);
         eventsService.publish(principal.workspaceId());
         return data;
