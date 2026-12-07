@@ -141,7 +141,11 @@ public class AttachmentService {
     public void deleteForComment(UUID commentId) {
         List<Attachment> attachments = attachmentRepository.findAllByCommentId(commentId);
         Instant now = Instant.now();
-        attachments.forEach(attachment -> attachment.setDeletedAt(now));
+        attachments.forEach(attachment -> {
+            attachment.setDeletedAt(now);
+            // El comentario se elimina físicamente; el adjunto queda en papelera sin FK viva.
+            attachment.setComment(null);
+        });
     }
 
     @Transactional
