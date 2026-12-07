@@ -291,6 +291,20 @@
   line-height: 1.3;
 }
 
+.user-chip__name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.user-chip__version {
+  flex: none;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
 .user-chip__name {
   overflow: hidden;
   color: var(--ink);

@@ -192,6 +192,10 @@ function updatePayload(issue: Issue, patch: IssuePatch) {
 }
 
 export const api = {
+  version() {
+    return request<{ version: string; commit: string; construido: string }>('/version')
+  },
+
   login(email: string, password: string) {
     return request<AuthResponse>('/auth/login', {
       method: 'POST',

@@ -1,8 +1,9 @@
 import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
+import { api } from '../lib/api'
 import { projectById } from '../lib/selectors'
 import { Avatar, useToast } from './ui'
 import { Logo } from './Logo'
@@ -50,8 +51,13 @@ export function Sidebar({
   const notify = useToast()
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [newWorkspace, setNewWorkspace] = useState('')
+  const [version, setVersion] = useState('')
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
+  useEffect(() => {
+    void api.version().then((result) => setVersion(result.version)).catch(() => undefined)
+  }, [])
+
   const workspaceInitials = data.workspace.name
     .split(/\s+/)
     .slice(0, 2)
@@ -269,7 +275,10 @@ export function Sidebar({
           <div className="user-chip__identity">
             <Avatar member={currentUser} size="md" />
             <span className="user-chip__text">
-              <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
+              <span className="user-chip__name-row">
+                <span className="user-chip__name">{currentUser?.name ?? 'Sin sesión'}</span>
+                {version && <span className="user-chip__version">{version === 'dev' ? 'dev' : `v${version.replace(/^v/, '')}`}</span>}
+              </span>
               <span className="user-chip__role">{currentUser?.role ?? ''}</span>
             </span>
           </div>
