@@ -2289,3 +2289,37 @@
   font-size: 8px;
   font-weight: 500;
 }
+
+.gantt__weekends {
+  position: absolute;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gantt__weekends span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: block;
+  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: color-mix(in srgb, var(--ink) 6.5%, transparent);
+}
+
+:root[data-theme='dark'] .gantt__weekends span {
+  background: color-mix(in srgb, #fff 5%, transparent);
+}
+
+.gantt__bar,
+.gantt__missing {
+  z-index: 2;
+}
+
+.gantt__today {
+  z-index: 3;
+}
+

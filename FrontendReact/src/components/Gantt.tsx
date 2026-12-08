@@ -75,6 +75,20 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     { id: 'backlog', label: 'Sin sprint', state: 'backlog' as const, tasks: tasks.filter((task) => !task.sprintId) },
   ].filter((group) => group.tasks.length > 0)
 
+  const weekendBands = useMemo(() => {
+    const bands: Array<{ left: number; width: number }> = []
+    let start: number | null = null
+    for (let index = 0; index <= bounds.days; index++) {
+      const weekend = index < bounds.days && [0, 6].includes(addDays(bounds.start, index).getDay())
+      if (weekend && start === null) start = index
+      if (!weekend && start !== null) {
+        bands.push({ left: start * DAY_WIDTH, width: (index - start) * DAY_WIDTH })
+        start = null
+      }
+    }
+    return bands
+  }, [bounds])
+
   const today = dayStart(new Date().toISOString().slice(0, 10))
   const todayLeft = today ? dayDiff(today, bounds.start) * DAY_WIDTH : -1
 
@@ -180,7 +194,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
         </div>
 
         <p className="gantt__hint">
-          {canEdit ? 'Arrastra una barra para reprogramar la tarea. También puedes usar las flechas ← →.' : 'Vista de planificación de solo lectura.'}
+          {canEdit ? 'Arrastra una barra para reprogramar la tarea. También puedes usar las flechas ← →. Sábados y domingos están sombreados.' : 'Vista de planificación de solo lectura.'}
         </p>
 
         {dated.length === 0 ? (
@@ -314,6 +328,11 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                     })}
                   </div>
                 ))}
+                <div className="gantt__weekends" aria-hidden="true">
+                  {weekendBands.map((band) => (
+                    <span key={band.left} style={{ left: band.left, width: band.width }} />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
