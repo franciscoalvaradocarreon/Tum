@@ -6,6 +6,7 @@ import type {
   IssueDraft,
   ChatAttachment,
   ChatMessage,
+  ChatUnread,
   IssuePatch,
   Issue,
   IssueLinkType,
@@ -548,6 +549,17 @@ export const api = {
 
   deleteSprint(id: string) {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
+  },
+
+  chatUnread() {
+    return request<ChatUnread>('/chat/unread')
+  },
+
+  chatRead(peerId: string | null) {
+    return request<void>('/chat/read', {
+      method: 'POST',
+      body: JSON.stringify({ peerId }),
+    })
   },
 
   chatMessages(withUserId?: string | null) {

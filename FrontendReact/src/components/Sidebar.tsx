@@ -52,10 +52,24 @@ export function Sidebar({
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [newWorkspace, setNewWorkspace] = useState('')
   const [version, setVersion] = useState('')
+  const [chatUnread, setChatUnread] = useState(0)
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
   useEffect(() => {
     void api.version().then((result) => setVersion(result.version)).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    const load = () => {
+      void api.chatUnread().then((result) => setChatUnread(result.total)).catch(() => undefined)
+    }
+    load()
+    const timer = window.setInterval(load, 15000)
+    window.addEventListener('tum-chat-read', load)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('tum-chat-read', load)
+    }
   }, [])
 
   const workspaceInitials = data.workspace.name
@@ -165,6 +179,7 @@ export function Sidebar({
             >
               <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
               <span>{item.label}</span>
+              {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge">{chatUnread}</span>}
             </button>
           )
         })}

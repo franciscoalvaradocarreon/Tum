@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class ChatDtos {
@@ -24,6 +25,12 @@ public final class ChatDtos {
             String contentType,
             long size
     ) {
+    }
+
+    public record MarkReadRequest(UUID peerId) {
+    }
+
+    public record UnreadDto(long total, long general, Map<UUID, Long> direct) {
     }
 
     public record ChatMessageDto(

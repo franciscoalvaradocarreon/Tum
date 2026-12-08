@@ -100,6 +100,12 @@ export interface Comment {
 
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
 
+export interface ChatUnread {
+  total: number
+  general: number
+  direct: Record<string, number>
+}
+
 export interface ChatAttachment {
   id: string
   originalName: string

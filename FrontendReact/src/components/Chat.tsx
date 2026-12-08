@@ -1,5 +1,5 @@
 import { ArrowUp, FileText, MessageSquare, Paperclip, Plus, Users, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChatAttachment, ChatMessage } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
@@ -12,11 +12,27 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [unread, setUnread] = useState<{ total: number; general: number; direct: Record<string, number> }>({ total: 0, general: 0, direct: {} })
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const contacts = data.members.filter((member) => member.id !== data.currentUserId)
   const selected = contacts.find((member) => member.id === withUserId) ?? null
+
+  const refreshUnread = useCallback(async () => {
+    await api.chatUnread().then(setUnread).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    void refreshUnread()
+    const timer = window.setInterval(refreshUnread, 5000)
+    return () => window.clearInterval(timer)
+  }, [refreshUnread])
+
+  useEffect(() => {
+    void api.chatRead(withUserId).then(refreshUnread).catch(() => undefined)
+    window.dispatchEvent(new Event('tum-chat-read'))
+  }, [withUserId, refreshUnread])
 
   useEffect(() => {
     let active = true
@@ -46,7 +62,10 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
       }
       setDraft('')
       setPendingFiles([])
+      await api.chatRead(withUserId)
+      window.dispatchEvent(new Event('tum-chat-read'))
       setMessages(await api.chatMessages(withUserId))
+      await refreshUnread()
     } catch {
       notify('No se pudo enviar el mensaje o adjunto')
     } finally {
@@ -84,6 +103,7 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
             >
               <span className="chat__general"><MessageSquare size={15} strokeWidth={1.8} /></span>
               <span><strong>General</strong><small>Todo el espacio</small></span>
+              {unread.general > 0 && <span className="chat__unread">{unread.general}</span>}
             </button>
             {contacts.map((member) => (
               <button
@@ -94,6 +114,7 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
               >
                 <Avatar member={member} size="sm" />
                 <span><strong>{member.name}</strong><small>{member.email ?? member.role}</small></span>
+                {(unread.direct[member.id] ?? 0) > 0 && <span className="chat__unread">{unread.direct[member.id]}</span>}
               </button>
             ))}
           </aside>

@@ -2272,3 +2272,20 @@
   flex: none;
 }
 
+
+.nav__badge,
+.chat__unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: auto;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+}

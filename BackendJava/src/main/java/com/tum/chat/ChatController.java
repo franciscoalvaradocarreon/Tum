@@ -32,6 +32,20 @@ public class ChatController {
         return service.list(principal, withUserId);
     }
 
+    @GetMapping("/unread")
+    public ChatDtos.UnreadDto unread(@AuthenticationPrincipal AuthPrincipal principal) {
+        return service.unread(principal);
+    }
+
+    @PostMapping("/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void markRead(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @RequestBody(required = false) ChatDtos.MarkReadRequest request
+    ) {
+        service.markRead(principal, request == null ? null : request.peerId());
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ChatDtos.ChatMessageDto send(
