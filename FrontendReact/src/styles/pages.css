@@ -2026,7 +2026,7 @@
   background: var(--surface);
 }
 
-.chat__person > span:last-child {
+.chat__person-text {
   display: flex;
   flex-direction: column;
   min-width: 0;

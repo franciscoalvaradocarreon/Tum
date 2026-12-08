@@ -179,7 +179,7 @@ export function Sidebar({
             >
               <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
               <span>{item.label}</span>
-              {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge">{chatUnread}</span>}
+              {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge" aria-hidden="true">{chatUnread}</span>}
             </button>
           )
         })}

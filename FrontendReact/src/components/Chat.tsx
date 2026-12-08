@@ -102,7 +102,7 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
               onClick={() => setWithUserId(null)}
             >
               <span className="chat__general"><MessageSquare size={15} strokeWidth={1.8} /></span>
-              <span><strong>General</strong><small>Todo el espacio</small></span>
+              <span className="chat__person-text"><strong>General</strong><small>Todo el espacio</small></span>
               {unread.general > 0 && <span className="chat__unread">{unread.general}</span>}
             </button>
             {contacts.map((member) => (
@@ -113,7 +113,7 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
                 onClick={() => setWithUserId(member.id)}
               >
                 <Avatar member={member} size="sm" />
-                <span><strong>{member.name}</strong><small>{member.email ?? member.role}</small></span>
+                <span className="chat__person-text"><strong>{member.name}</strong><small>{member.email ?? member.role}</small></span>
                 {(unread.direct[member.id] ?? 0) > 0 && <span className="chat__unread">{unread.direct[member.id]}</span>}
               </button>
             ))}
