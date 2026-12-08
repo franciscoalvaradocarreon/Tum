@@ -47,13 +47,17 @@ public class TicketService {
     @Transactional(readOnly = true)
     public List<TicketDtos.TicketDto> list(AuthPrincipal principal) {
         return tickets.findAllByWorkspaceIdOrderByCreatedAtDesc(principal.workspaceId())
-                .stream().map(this::dto).toList();
+                .stream()
+                .filter(ticket -> visible(ticket, principal.userId()))
+                .map(this::dto).toList();
     }
 
     @Transactional(readOnly = true)
     public List<TicketDtos.TicketDto> forIssue(AuthPrincipal principal, UUID issueId) {
         return tickets.findAllByIssueIdOrderByCreatedAtDesc(issueId)
-                .stream().filter(t -> t.getWorkspace().getId().equals(principal.workspaceId()))
+                .stream()
+                .filter(t -> t.getWorkspace().getId().equals(principal.workspaceId()))
+                .filter(t -> visible(t, principal.userId()))
                 .map(this::dto).toList();
     }
 
@@ -142,8 +146,17 @@ public class TicketService {
     }
 
     private Ticket find(AuthPrincipal principal, UUID id) {
-        return tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
+        Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe."));
+        if (!visible(ticket, principal.userId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe.");
+        }
+        return ticket;
+    }
+
+    private boolean visible(Ticket ticket, UUID userId) {
+        return ticket.getRequester().getId().equals(userId)
+                || (ticket.getAssignee() != null && ticket.getAssignee().getId().equals(userId));
     }
 
     private User user(UUID id) {

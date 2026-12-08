@@ -503,6 +503,8 @@ test('asigna un ticket y el responsable recibe un mensaje en el chat', async ({ 
   await page.getByRole('option', { name: /Ana Ortega/ }).click()
   await page.waitForTimeout(500)
   await login(page, ANA.email, ANA.password)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toBeVisible()
   await page.getByRole('button', { name: 'Chat', exact: true }).click()
   const row = page.locator('.chat__person').filter({ hasText: 'Lucía Ferrer' })
   await row.click()
@@ -595,4 +597,18 @@ test('edita la descripción del sprint activo desde el Tablero', async ({ page }
   await page.reload()
   await page.getByRole('button', { name: 'Tablero', exact: true }).click()
   await expect(page.locator('.board-title')).toContainText(description)
+})
+
+
+test('no muestra a otra persona un ticket sin asignar', async ({ page }) => {
+  const title = `Ticket privado E2E ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await login(page, ANA.email, ANA.password)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toHaveCount(0)
 })
