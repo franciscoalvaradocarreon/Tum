@@ -6,6 +6,7 @@ const ADMIN = {
   password: process.env.TUM_E2E_ADMIN_PASSWORD ?? 'tum2026',
 }
 const BASE_URL = process.env.TUM_E2E_BASE_URL ?? 'http://127.0.0.1:5180'
+const API_URL = process.env.TUM_E2E_API_URL ?? 'http://127.0.0.1:4000/api'
 const ANA = {
   email: process.env.TUM_E2E_ANA_EMAIL ?? 'ana@estudionorte.mx',
   password: process.env.TUM_E2E_ANA_PASSWORD ?? 'tum2026',
@@ -466,4 +467,132 @@ test('envía un mensaje y prepara una tarea desde el chat', async ({ page }) => 
   await message.getByRole('button', { name: 'Convertir mensaje en tarea' }).click()
   await expect(page.locator('.modal').last().getByLabel('Título')).toHaveValue(text)
   await page.locator('.modal').last().locator('.modal__foot .btn--secondary').click()
+})
+
+
+test('crea un ticket y lo filtra por estado y prioridad', async ({ page }) => {
+  const title = `Ticket E2E ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('textbox', { name: 'Descripción' }).fill('Ticket de prueba E2E')
+  await modal.getByLabel('Prioridad inicial').click()
+  await page.getByRole('option', { name: 'Urgente', exact: true }).click()
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await expect(page.locator('.tickets__key')).toHaveText(/TCK-/)
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toBeVisible()
+  await page.getByLabel('Filtrar por prioridad').click()
+  await page.getByRole('option', { name: 'Urgente', exact: true }).click()
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toBeVisible()
+  await page.getByLabel('Filtrar por estado').click()
+  await page.getByRole('option', { name: 'Nuevo', exact: true }).click()
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toBeVisible()
+})
+
+test('asigna un ticket y el responsable recibe un mensaje en el chat', async ({ page }) => {
+  const title = `Ticket asignado ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByLabel('Responsable del ticket').click()
+  await page.getByRole('option', { name: /Ana Ortega/ }).click()
+  await page.waitForTimeout(500)
+  await login(page, ANA.email, ANA.password)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  const row = page.locator('.chat__person').filter({ hasText: 'Lucía Ferrer' })
+  await row.click()
+  await expect(page.getByText(new RegExp(title))).toBeVisible()
+})
+
+test('vincula un ticket con una tarea del proyecto', async ({ page }) => {
+  const title = `Ticket vinculado ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByLabel('Tarea vinculada').click()
+  const issue = page.getByRole('option').filter({ hasText: /ATL-/ }).first()
+  await issue.click()
+  await page.waitForTimeout(500)
+  await page.reload()
+  await expect(page.getByText(/ATL-/).first()).toBeVisible()
+})
+
+test('muestra los no leídos de un mensaje directo', async ({ page, request }) => {
+  const admin = await request.post(API_URL + '/auth/login', { data: ADMIN })
+  const ana = await request.post(API_URL + '/auth/login', { data: ANA })
+  const adminData = await admin.json()
+  const anaData = await ana.json()
+  const headersAdmin = { Authorization: `Bearer ${adminData.token}` }
+  const headersAna = { Authorization: `Bearer ${anaData.token}` }
+  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers: headersAdmin })).json()
+  const anaId = bootstrap.members.find((member: { email: string }) => member.email === ANA.email).id
+  const text = `No leído E2E ${Date.now()}`
+  await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
+  await request.post(API_URL + '/chat', { headers: headersAna, data: { recipientId: bootstrap.user.id, body: text } })
+  await login(page)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  const row = page.locator('.chat__person').filter({ hasText: 'Ana Ortega' })
+  await expect(row.locator('.chat__unread')).toBeVisible()
+  await row.click()
+  await expect(page.getByText(text)).toBeVisible()
+  await expect(row.locator('.chat__unread')).toHaveCount(0)
+})
+
+test('adjunta un archivo en el chat', async ({ page }) => {
+  const name = `e2e-chat-${Date.now()}.txt`
+  await login(page)
+  await page.getByRole('button', { name: 'Chat', exact: true }).click()
+  await page.locator('.chat input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('archivo de prueba') })
+  await page.getByRole('textbox', { name: 'Mensaje' }).fill('Adjunto de prueba')
+  await page.getByRole('button', { name: 'Enviar mensaje' }).click()
+  await expect(page.locator('.chat__file').filter({ hasText: name })).toBeVisible()
+})
+
+test('reprograma una tarea arrastrando su barra en el Gantt', async ({ page, request }) => {
+  const title = `E2E drag ${Date.now()}`
+  await login(page)
+  await createTask(page, title)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.locator('.card').filter({ hasText: title }).click()
+  const drawer = page.locator('.drawer')
+  const start = new Date(); start.setDate(start.getDate() + 1)
+  const end = new Date(); end.setDate(end.getDate() + 5)
+  const iso = (date: Date) => date.toISOString().slice(0, 10)
+  await drawer.getByLabel('Fecha de inicio').fill(iso(start))
+  await drawer.getByLabel('Fecha de vencimiento').fill(iso(end))
+  await page.waitForTimeout(400)
+  await drawer.getByLabel('Cerrar').click()
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  const bar = page.locator('.gantt__bar').filter({ hasText: title })
+  await expect(bar).toBeVisible()
+  await bar.scrollIntoViewIfNeeded()
+  const box = await bar.boundingBox()
+  if (!box) throw new Error('No se encontró la barra')
+  const y = box.y + 11
+  await page.mouse.move(box.x + 20, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 80, y, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByText(/Tarea movida/)).toBeVisible()
+})
+
+test('edita la descripción del sprint activo desde el Tablero', async ({ page }) => {
+  const description = `Sprint E2E ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.getByRole('button', { name: 'Editar descripción del sprint' }).click()
+  await page.getByLabel('Descripción del sprint').fill(description)
+  await page.locator('.board-title-edit').getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('.board-title')).toContainText(description)
+  await page.reload()
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await expect(page.locator('.board-title')).toContainText(description)
 })
