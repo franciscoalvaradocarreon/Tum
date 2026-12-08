@@ -2305,13 +2305,25 @@
   top: 0;
   bottom: 0;
   display: block;
-  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  border-left: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  background: color-mix(in srgb, var(--ink) 6.5%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--ink) 4%, transparent) 0 5px,
+      transparent 5px 10px
+    ),
+    color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 :root[data-theme='dark'] .gantt__weekends span {
-  background: color-mix(in srgb, #fff 5%, transparent);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, #fff 4%, transparent) 0 5px,
+      transparent 5px 10px
+    ),
+    color-mix(in srgb, #fff 7%, transparent);
 }
 
 .gantt__bar,
