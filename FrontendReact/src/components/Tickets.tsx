@@ -96,6 +96,16 @@ export function Tickets() {
               <input ref={attachmentInput} type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAttachment(file); event.target.value = '' }} />
               <button type="button" className="tickets__attach" onClick={() => attachmentInput.current?.click()}><Paperclip size={12} /> Adjuntar archivo</button>
             </div>
+            <div className="tickets__history">
+              <h3>Historial</h3>
+              {selected.history.map((entry) => (
+                <div className="tickets__history-row" key={entry.id}>
+                  <span>{entry.actorName}</span>
+                  <span>{historyText(entry.field, entry.oldValue, entry.newValue)}</span>
+                  <small>{new Date(entry.createdAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+                </div>
+              ))}
+            </div>
             <div className="tickets__comments">{selected.comments.map((item) => <div key={item.id} className="tickets__comment"><strong>{item.authorName}</strong><span>{item.body}</span></div>)}{selected.comments.length === 0 && <p className="tickets__empty">Sin comentarios.</p>}</div>
             <div className="tickets__composer"><input className="input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Agregar comentario" aria-label="Comentario del ticket" onKeyDown={(event) => { if (event.key === 'Enter') void sendComment() }} /><button type="button" className="btn btn--secondary btn--sm" onClick={() => void sendComment()}>Comentar</button></div>
           </>}
@@ -124,4 +134,19 @@ function TicketAttachmentView({ attachment }: { attachment: { id: string; origin
   }, [attachment.id])
   if (image) return url ? <a className="tickets__image" href={url} target="_blank" rel="noreferrer"><img src={url} alt={attachment.originalName} /></a> : null
   return url ? <a className="tickets__file" href={url} download={attachment.originalName}><FileText size={12} /> {attachment.originalName}</a> : null
+}
+
+
+function historyText(field: string, _oldValue: string | null, newValue: string | null) {
+  if (field === 'created') return `creó el ticket ${newValue ?? ''}`
+  if (field === 'comment') return 'agregó un comentario'
+  if (field === 'attachment') return `adjuntó ${newValue ?? 'un archivo'}`
+  if (field === 'assignee') return `asignó el ticket a ${newValue ?? 'nadie'}`
+  if (field === 'issue') return `vinculó la tarea ${newValue ?? ''}`
+  if (field === 'status') return `cambió el estado a ${newValue ?? ''}`
+  if (field === 'priority') return `cambió la prioridad a ${newValue ?? ''}`
+  if (field === 'category') return `cambió la categoría a ${newValue ?? ''}`
+  if (field === 'title') return 'cambió el asunto'
+  if (field === 'description') return 'cambió la descripción'
+  return `actualizó ${field}`
 }

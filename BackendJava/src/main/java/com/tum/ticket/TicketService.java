@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -38,6 +39,7 @@ public class TicketService {
     private final ChatMessageRepository chatMessages;
     private final EmailService emailService;
     private final TicketAttachmentRepository attachments;
+    private final TicketHistoryRepository histories;
     private final AttachmentStorageService storage;
     private final MalwareScanService malwareScan;
     private final String frontendUrl;
@@ -46,13 +48,14 @@ public class TicketService {
                          WorkspaceRepository workspaces, WorkspaceMemberRepository members,
                          UserRepository users, IssueRepository issues,
                          ChatMessageRepository chatMessages, EmailService emailService,
-                         TicketAttachmentRepository attachments, AttachmentStorageService storage,
-                         MalwareScanService malwareScan,
+                         TicketAttachmentRepository attachments, TicketHistoryRepository histories,
+                         AttachmentStorageService storage, MalwareScanService malwareScan,
                          @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
         this.chatMessages = chatMessages; this.emailService = emailService;
-        this.attachments = attachments; this.storage = storage; this.malwareScan = malwareScan;
+        this.attachments = attachments; this.histories = histories;
+        this.storage = storage; this.malwareScan = malwareScan;
         this.frontendUrl = frontendUrl;
     }
 
@@ -93,16 +96,29 @@ public class TicketService {
         ticket.setSlaMinutes(slaMinutes(request.priority()));
         ticket.setDueAt(now.plus(ticket.getSlaMinutes(), ChronoUnit.MINUTES));
         ticket.setCreatedAt(now); ticket.setUpdatedAt(now);
-        return dto(tickets.save(ticket));
+        Ticket saved = tickets.save(ticket);
+        record(saved, requester, "created", null, saved.getKey());
+        return dto(saved);
     }
 
     @Transactional
     public TicketDtos.TicketDto update(AuthPrincipal principal, UUID id, TicketDtos.UpdateTicketRequest request) {
         Ticket ticket = find(principal, id);
-        if (request.title() != null && !request.title().isBlank()) ticket.setTitle(request.title().trim());
-        if (request.description() != null) ticket.setDescription(request.description().trim());
-        if (request.category() != null && !request.category().isBlank()) ticket.setCategory(request.category().trim());
+        User actor = user(principal.userId());
+        if (request.title() != null && !request.title().isBlank()) {
+            recordIfChanged(ticket, actor, "title", ticket.getTitle(), request.title().trim());
+            ticket.setTitle(request.title().trim());
+        }
+        if (request.description() != null) {
+            recordIfChanged(ticket, actor, "description", ticket.getDescription(), request.description().trim());
+            ticket.setDescription(request.description().trim());
+        }
+        if (request.category() != null && !request.category().isBlank()) {
+            recordIfChanged(ticket, actor, "category", ticket.getCategory(), request.category().trim());
+            ticket.setCategory(request.category().trim());
+        }
         if (request.priority() != null) {
+            recordIfChanged(ticket, actor, "priority", ticket.getPriority().name(), request.priority().name());
             ticket.setPriority(request.priority());
             ticket.setSlaMinutes(slaMinutes(request.priority()));
         }
@@ -110,15 +126,18 @@ public class TicketService {
             User nextAssignee = user(request.assigneeId());
             User previousAssignee = ticket.getAssignee();
             boolean changed = previousAssignee == null || !previousAssignee.getId().equals(nextAssignee.getId());
+            recordIfChanged(ticket, actor, "assignee", previousAssignee == null ? null : previousAssignee.getName(), nextAssignee.getName());
             ticket.setAssignee(nextAssignee);
-            if (changed) notifyAssignment(ticket, user(principal.userId()), nextAssignee);
+            if (changed) notifyAssignment(ticket, actor, nextAssignee);
         }
         if (request.issueId() != null) {
             Issue issue = issues.findInWorkspace(request.issueId(), principal.workspaceId())
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La tarea no existe."));
+            recordIfChanged(ticket, actor, "issue", ticket.getIssue() == null ? null : ticket.getIssue().getKey(), issue.getKey());
             ticket.setIssue(issue);
         }
         if (request.status() != null) {
+            recordIfChanged(ticket, actor, "status", ticket.getStatus().name(), request.status().name());
             ticket.setStatus(request.status());
             ticket.setResolvedAt(request.status() == TicketStatus.resuelto || request.status() == TicketStatus.cerrado ? Instant.now() : null);
         }
@@ -133,6 +152,7 @@ public class TicketService {
         comment.setTicket(ticket); comment.setAuthor(user(principal.userId()));
         comment.setBody(body.trim()); comment.setCreatedAt(Instant.now());
         comments.save(comment); ticket.setUpdatedAt(Instant.now());
+        record(ticket, comment.getAuthor(), "comment", null, body.trim());
         return dto(ticket);
     }
 
@@ -176,6 +196,7 @@ public class TicketService {
         attachment.setCreatedAt(Instant.now());
         TicketAttachment saved = attachments.save(attachment);
         ticket.setUpdatedAt(Instant.now());
+        record(ticket, user(principal.userId()), "attachment", null, saved.getOriginalName());
         return new TicketDtos.AttachmentDto(saved.getId(), saved.getOriginalName(), saved.getContentType(), saved.getSizeBytes());
     }
 
@@ -190,6 +211,17 @@ public class TicketService {
     }
 
     public record Download(TicketAttachment attachment, Path path) {}
+
+    private void recordIfChanged(Ticket ticket, User actor, String field, String oldValue, String newValue) {
+        if (!Objects.equals(oldValue, newValue)) record(ticket, actor, field, oldValue, newValue);
+    }
+
+    private void record(Ticket ticket, User actor, String field, String oldValue, String newValue) {
+        TicketHistory history = new TicketHistory();
+        history.setTicket(ticket); history.setActor(actor); history.setField(field);
+        history.setOldValue(oldValue); history.setNewValue(newValue); history.setCreatedAt(Instant.now());
+        histories.save(history);
+    }
 
     private Ticket find(AuthPrincipal principal, UUID id) {
         Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
@@ -234,6 +266,11 @@ public class TicketService {
                         .toList(),
                 attachments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
                         .map(a -> new TicketDtos.AttachmentDto(a.getId(), a.getOriginalName(), a.getContentType(), a.getSizeBytes()))
+                        .toList(),
+                histories.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
+                        .map(h -> new TicketDtos.HistoryDto(h.getId(), h.getActor() == null ? null : h.getActor().getId(),
+                                h.getActor() == null ? "Sistema" : h.getActor().getName(), h.getField(),
+                                h.getOldValue(), h.getNewValue(), h.getCreatedAt()))
                         .toList()
         );
     }

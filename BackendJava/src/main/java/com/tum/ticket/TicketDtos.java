@@ -27,6 +27,8 @@ public final class TicketDtos {
 
     public record CommentDto(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
+    public record HistoryDto(UUID id, UUID actorId, String actorName, String field, String oldValue, String newValue, Instant createdAt) {}
+
     public record AttachmentDto(UUID id, String originalName, String contentType, long size) {}
 
     public record TicketDto(
@@ -35,6 +37,6 @@ public final class TicketDtos {
             UUID issueId, String issueKey, String category,
             String priority, String status, int slaMinutes, Instant dueAt,
             Instant resolvedAt, Instant createdAt, Instant updatedAt,
-            boolean slaBreached, List<CommentDto> comments, List<AttachmentDto> attachments
+            boolean slaBreached, List<CommentDto> comments, List<AttachmentDto> attachments, List<HistoryDto> history
     ) {}
 }
