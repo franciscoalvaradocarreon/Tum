@@ -2371,9 +2371,21 @@
 @media (max-width:760px) { .tickets { grid-template-columns:1fr; } .tickets__list { max-height:220px; border-right:0; border-bottom:1px solid var(--line); } .tickets__meta { grid-template-columns:1fr; } }
 
 .tickets__filters {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 5px;
   padding: 8px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+
+.tickets__filters > * {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .tickets__filters {
+    display: grid;
+  }
 }

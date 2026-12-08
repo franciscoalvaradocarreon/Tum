@@ -58,8 +58,8 @@ export function Tickets() {
       <div className="tickets">
         <aside className="tickets__list">
           <div className="tickets__filters">
-            <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Todos los estados' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
-            <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Todas las prioridades' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
+            <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
+            <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Prioridad: todas' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
           </div>
           {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
           {filtered.map((ticket) => (
