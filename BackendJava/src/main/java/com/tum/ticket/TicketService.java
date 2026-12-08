@@ -4,11 +4,15 @@ import com.tum.auth.AuthPrincipal;
 import com.tum.common.ApiException;
 import com.tum.issue.Issue;
 import com.tum.issue.IssueRepository;
+import com.tum.chat.ChatMessage;
+import com.tum.chat.ChatMessageRepository;
+import com.tum.notification.EmailService;
 import com.tum.user.User;
 import com.tum.user.UserRepository;
 import com.tum.workspace.Workspace;
 import com.tum.workspace.WorkspaceMemberRepository;
 import com.tum.workspace.WorkspaceRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,12 +30,18 @@ public class TicketService {
     private final WorkspaceMemberRepository members;
     private final UserRepository users;
     private final IssueRepository issues;
+    private final ChatMessageRepository chatMessages;
+    private final EmailService emailService;
+    private final String frontendUrl;
 
     public TicketService(TicketRepository tickets, TicketCommentRepository comments,
                          WorkspaceRepository workspaces, WorkspaceMemberRepository members,
-                         UserRepository users, IssueRepository issues) {
+                         UserRepository users, IssueRepository issues,
+                         ChatMessageRepository chatMessages, EmailService emailService,
+                         @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
+        this.chatMessages = chatMessages; this.emailService = emailService; this.frontendUrl = frontendUrl;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +90,13 @@ public class TicketService {
             ticket.setPriority(request.priority());
             ticket.setSlaMinutes(slaMinutes(request.priority()));
         }
-        if (request.assigneeId() != null) ticket.setAssignee(request.assigneeId() == null ? null : user(request.assigneeId()));
+        if (request.assigneeId() != null) {
+            User nextAssignee = user(request.assigneeId());
+            User previousAssignee = ticket.getAssignee();
+            boolean changed = previousAssignee == null || !previousAssignee.getId().equals(nextAssignee.getId());
+            ticket.setAssignee(nextAssignee);
+            if (changed) notifyAssignment(ticket, user(principal.userId()), nextAssignee);
+        }
         if (request.issueId() != null) {
             Issue issue = issues.findInWorkspace(request.issueId(), principal.workspaceId())
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La tarea no existe."));
@@ -102,6 +118,27 @@ public class TicketService {
         comment.setBody(body.trim()); comment.setCreatedAt(Instant.now());
         comments.save(comment); ticket.setUpdatedAt(Instant.now());
         return dto(ticket);
+    }
+
+    private void notifyAssignment(Ticket ticket, User actor, User assignee) {
+        if (assignee.getId().equals(actor.getId())) return;
+        String message = actor.getName() + " te asignó el ticket " + ticket.getKey() + ": " + ticket.getTitle();
+        ChatMessage chat = new ChatMessage();
+        chat.setWorkspace(ticket.getWorkspace());
+        chat.setSender(actor);
+        chat.setRecipient(assignee);
+        chat.setBody(message);
+        chat.setCreatedAt(Instant.now());
+        chatMessages.save(chat);
+        emailService.send(
+                assignee.getEmail(),
+                "Tum: te asignaron " + ticket.getKey(),
+                "Hola " + assignee.getName() + ",\n\n" + message + "\n\n"
+                        + "Prioridad: " + ticket.getPriority().name() + "\n"
+                        + "Solicitante: " + ticket.getRequester().getName() + "\n\n"
+                        + "Abrir Tum: " + frontendUrl + "\n\n"
+                        + "Puedes desactivar estas alertas en Tum, Preferencias de correo."
+        );
     }
 
     private Ticket find(AuthPrincipal principal, UUID id) {

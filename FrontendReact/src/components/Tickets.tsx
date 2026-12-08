@@ -19,6 +19,8 @@ export function Tickets() {
   const [priority, setPriority] = useState<TicketPriority>('media')
   const [category, setCategory] = useState('General')
   const [comment, setComment] = useState('')
+  const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all')
+  const [priorityFilter, setPriorityFilter] = useState<TicketPriority | 'all'>('all')
 
   const load = () => api.tickets().then((result) => {
     setTickets(result)
@@ -27,6 +29,7 @@ export function Tickets() {
 
   useEffect(() => { void load() }, [])
 
+  const filtered = tickets.filter((ticket) => (statusFilter === 'all' || ticket.status === statusFilter) && (priorityFilter === 'all' || ticket.priority === priorityFilter))
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null
   const issueOptions = [{ value: 'none', label: 'Sin tarea vinculada' }, ...data.issues.filter((issue) => issue.type !== 'epic').map((issue) => ({ value: issue.id, label: `${issue.key} · ${issue.title}` }))]
   const assigneeOptions = [{ value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]
@@ -54,8 +57,12 @@ export function Tickets() {
       <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div>
       <div className="tickets">
         <aside className="tickets__list">
-          {tickets.length === 0 && <p className="tickets__empty">Todavía no hay tickets.</p>}
-          {tickets.map((ticket) => (
+          <div className="tickets__filters">
+            <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Todos los estados' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
+            <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Todas las prioridades' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
+          </div>
+          {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
+          {filtered.map((ticket) => (
             <button type="button" key={ticket.id} className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
               <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span></span>
               <span>{ticket.title}</span>
