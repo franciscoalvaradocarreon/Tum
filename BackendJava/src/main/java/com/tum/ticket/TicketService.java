@@ -40,6 +40,7 @@ public class TicketService {
     private final EmailService emailService;
     private final TicketAttachmentRepository attachments;
     private final TicketHistoryRepository histories;
+    private final TicketNotificationService notifications;
     private final AttachmentStorageService storage;
     private final MalwareScanService malwareScan;
     private final String frontendUrl;
@@ -49,12 +50,13 @@ public class TicketService {
                          UserRepository users, IssueRepository issues,
                          ChatMessageRepository chatMessages, EmailService emailService,
                          TicketAttachmentRepository attachments, TicketHistoryRepository histories,
+                         TicketNotificationService notifications,
                          AttachmentStorageService storage, MalwareScanService malwareScan,
                          @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
         this.chatMessages = chatMessages; this.emailService = emailService;
-        this.attachments = attachments; this.histories = histories;
+        this.attachments = attachments; this.histories = histories; this.notifications = notifications;
         this.storage = storage; this.malwareScan = malwareScan;
         this.frontendUrl = frontendUrl;
     }
@@ -105,6 +107,8 @@ public class TicketService {
     public TicketDtos.TicketDto update(AuthPrincipal principal, UUID id, TicketDtos.UpdateTicketRequest request) {
         Ticket ticket = find(principal, id);
         User actor = user(principal.userId());
+        TicketStatus oldStatus = ticket.getStatus();
+        TicketPriority oldPriority = ticket.getPriority();
         if (request.title() != null && !request.title().isBlank()) {
             recordIfChanged(ticket, actor, "title", ticket.getTitle(), request.title().trim());
             ticket.setTitle(request.title().trim());
@@ -141,6 +145,18 @@ public class TicketService {
             ticket.setStatus(request.status());
             ticket.setResolvedAt(request.status() == TicketStatus.resuelto || request.status() == TicketStatus.cerrado ? Instant.now() : null);
         }
+        if (oldStatus != ticket.getStatus()) {
+            boolean reopened = (oldStatus == TicketStatus.resuelto || oldStatus == TicketStatus.cerrado)
+                    && ticket.getStatus() != TicketStatus.resuelto && ticket.getStatus() != TicketStatus.cerrado;
+            notifications.notify(ticket, actor, reopened ? "Ticket reabierto" : "Estado actualizado",
+                    (reopened ? "Se reabrió el ticket " : "El ticket ") + ticket.getKey()
+                            + " cambió de " + oldStatus.name() + " a " + ticket.getStatus().name());
+        }
+        if (oldPriority != ticket.getPriority()) {
+            notifications.notify(ticket, actor, "Prioridad actualizada",
+                    "La prioridad del ticket " + ticket.getKey() + " cambió de "
+                            + oldPriority.name() + " a " + ticket.getPriority().name());
+        }
         ticket.setUpdatedAt(Instant.now());
         return dto(ticket);
     }
@@ -153,6 +169,8 @@ public class TicketService {
         comment.setBody(body.trim()); comment.setCreatedAt(Instant.now());
         comments.save(comment); ticket.setUpdatedAt(Instant.now());
         record(ticket, comment.getAuthor(), "comment", null, body.trim());
+        notifications.notify(ticket, comment.getAuthor(), "Nuevo comentario",
+                comment.getAuthor().getName() + " comentó en " + ticket.getKey() + ": " + body.trim());
         return dto(ticket);
     }
 

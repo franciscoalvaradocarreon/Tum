@@ -68,6 +68,9 @@ public class Ticket {
     @Column(name = "resolved_at")
     private Instant resolvedAt;
 
+    @Column(name = "sla_notified_at")
+    private Instant slaNotifiedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
