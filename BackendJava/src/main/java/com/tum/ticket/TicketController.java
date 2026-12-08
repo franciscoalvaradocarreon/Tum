@@ -2,9 +2,15 @@ package com.tum.ticket;
 
 import com.tum.auth.AuthPrincipal;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -39,5 +45,34 @@ public class TicketController {
     @PostMapping("/{id}/comments")
     public TicketDtos.TicketDto comment(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @Valid @RequestBody TicketDtos.CommentRequest request) {
         return service.comment(principal, id, request.body());
+    }
+    @PostMapping(value = "/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public TicketDtos.AttachmentDto upload(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id,
+            @RequestPart("file") MultipartFile file
+    ) {
+        return service.upload(principal, id, file);
+    }
+
+    @GetMapping("/attachments/{attachmentId}")
+    public ResponseEntity<org.springframework.core.io.Resource> download(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID attachmentId
+    ) {
+        TicketService.Download download = service.download(principal, attachmentId);
+        if (!Files.isRegularFile(download.path())) {
+            throw new com.tum.common.ApiException(HttpStatus.NOT_FOUND, "El archivo no está disponible.");
+        }
+        TicketAttachment attachment = download.attachment();
+        String disposition = ContentDisposition.attachment()
+                .filename(attachment.getOriginalName(), StandardCharsets.UTF_8)
+                .build().toString();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .contentType(MediaType.parseMediaType(attachment.getContentType()))
+                .contentLength(attachment.getSizeBytes())
+                .body(new FileSystemResource(download.path()));
     }
 }

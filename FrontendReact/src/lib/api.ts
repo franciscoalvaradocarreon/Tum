@@ -556,6 +556,23 @@ export const api = {
     return request<Ticket[]>('/tickets')
   },
 
+  uploadTicketAttachment(ticketId: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ id: string; originalName: string; contentType: string; size: number }>(`/tickets/${ticketId}/attachments`, {
+      method: 'POST',
+      body: form,
+    })
+  },
+
+  async ticketAttachmentBlob(id: string) {
+    const response = await fetch(`${API_BASE}/api/tickets/attachments/${id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+    if (!response.ok) throw new Error('No se pudo descargar el archivo')
+    return response.blob()
+  },
+
   createTicket(input: { title: string; description: string; priority: Ticket['priority']; category: string }) {
     return request<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(input) })
   },

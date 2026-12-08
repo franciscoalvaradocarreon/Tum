@@ -1,5 +1,5 @@
-import { AlertTriangle, Plus, Ticket as TicketIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AlertTriangle, Paperclip, Plus, Ticket as TicketIcon, FileText } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { Ticket, TicketPriority, TicketStatus } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
@@ -19,6 +19,7 @@ export function Tickets() {
   const [priority, setPriority] = useState<TicketPriority>('media')
   const [category, setCategory] = useState('General')
   const [comment, setComment] = useState('')
+  const attachmentInput = useRef<HTMLInputElement>(null)
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all')
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | 'all'>('all')
 
@@ -45,6 +46,15 @@ export function Tickets() {
 
   async function patch(id: string, body: Parameters<typeof api.updateTicket>[1]) {
     try { await api.updateTicket(id, body); await load() } catch { notify('No se pudo actualizar el ticket') }
+  }
+
+  async function uploadAttachment(file: File) {
+    if (!selected) return
+    try {
+      await api.uploadTicketAttachment(selected.id, file)
+      await load()
+      notify('Adjunto agregado')
+    } catch { notify('No se pudo adjuntar el archivo') }
   }
 
   async function sendComment() {
@@ -81,6 +91,11 @@ export function Tickets() {
             </div>
             <p className={`tickets__sla ${selected.slaBreached ? 'tickets__sla--late' : ''}`}>SLA {Math.round(selected.slaMinutes / 60)} h · vence {new Date(selected.dueAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{selected.slaBreached ? ' · vencido' : ''}</p>
             <p className="tickets__description">{selected.description || 'Sin descripción.'}</p>
+            <div className="tickets__attachments">
+              {selected.attachments.map((attachment) => <TicketAttachmentView key={attachment.id} attachment={attachment} />)}
+              <input ref={attachmentInput} type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAttachment(file); event.target.value = '' }} />
+              <button type="button" className="tickets__attach" onClick={() => attachmentInput.current?.click()}><Paperclip size={12} /> Adjuntar archivo</button>
+            </div>
             <div className="tickets__comments">{selected.comments.map((item) => <div key={item.id} className="tickets__comment"><strong>{item.authorName}</strong><span>{item.body}</span></div>)}{selected.comments.length === 0 && <p className="tickets__empty">Sin comentarios.</p>}</div>
             <div className="tickets__composer"><input className="input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Agregar comentario" aria-label="Comentario del ticket" onKeyDown={(event) => { if (event.key === 'Enter') void sendComment() }} /><button type="button" className="btn btn--secondary btn--sm" onClick={() => void sendComment()}>Comentar</button></div>
           </>}
@@ -91,4 +106,22 @@ export function Tickets() {
       </Modal>}
     </div></div>
   )
+}
+
+
+function TicketAttachmentView({ attachment }: { attachment: { id: string; originalName: string; contentType: string } }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const image = attachment.contentType.startsWith('image/')
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+    void api.ticketAttachmentBlob(attachment.id).then((blob) => {
+      if (!active) return
+      objectUrl = URL.createObjectURL(blob)
+      setUrl(objectUrl)
+    }).catch(() => undefined)
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [attachment.id])
+  if (image) return url ? <a className="tickets__image" href={url} target="_blank" rel="noreferrer"><img src={url} alt={attachment.originalName} /></a> : null
+  return url ? <a className="tickets__file" href={url} download={attachment.originalName}><FileText size={12} /> {attachment.originalName}</a> : null
 }

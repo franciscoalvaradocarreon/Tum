@@ -1,5 +1,7 @@
 package com.tum.ticket;
 
+import com.tum.attachment.AttachmentStorageService;
+import com.tum.attachment.MalwareScanService;
 import com.tum.auth.AuthPrincipal;
 import com.tum.common.ApiException;
 import com.tum.issue.Issue;
@@ -16,6 +18,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Path;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,16 +37,23 @@ public class TicketService {
     private final IssueRepository issues;
     private final ChatMessageRepository chatMessages;
     private final EmailService emailService;
+    private final TicketAttachmentRepository attachments;
+    private final AttachmentStorageService storage;
+    private final MalwareScanService malwareScan;
     private final String frontendUrl;
 
     public TicketService(TicketRepository tickets, TicketCommentRepository comments,
                          WorkspaceRepository workspaces, WorkspaceMemberRepository members,
                          UserRepository users, IssueRepository issues,
                          ChatMessageRepository chatMessages, EmailService emailService,
+                         TicketAttachmentRepository attachments, AttachmentStorageService storage,
+                         MalwareScanService malwareScan,
                          @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
-        this.chatMessages = chatMessages; this.emailService = emailService; this.frontendUrl = frontendUrl;
+        this.chatMessages = chatMessages; this.emailService = emailService;
+        this.attachments = attachments; this.storage = storage; this.malwareScan = malwareScan;
+        this.frontendUrl = frontendUrl;
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +157,40 @@ public class TicketService {
         );
     }
 
+    @Transactional
+    public TicketDtos.AttachmentDto upload(AuthPrincipal principal, UUID ticketId, MultipartFile file) {
+        Ticket ticket = find(principal, ticketId);
+        try {
+            malwareScan.scan(file.getInputStream(), file.getOriginalFilename());
+        } catch (java.io.IOException error) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo.");
+        }
+        AttachmentStorageService.StoredFile stored = storage.store(file, principal.workspaceId(), ticketId);
+        TicketAttachment attachment = new TicketAttachment();
+        attachment.setTicket(ticket);
+        attachment.setUploadedBy(user(principal.userId()));
+        attachment.setOriginalName(stored.originalName());
+        attachment.setContentType(stored.contentType());
+        attachment.setSizeBytes(stored.size());
+        attachment.setStorageKey(stored.storageKey());
+        attachment.setCreatedAt(Instant.now());
+        TicketAttachment saved = attachments.save(attachment);
+        ticket.setUpdatedAt(Instant.now());
+        return new TicketDtos.AttachmentDto(saved.getId(), saved.getOriginalName(), saved.getContentType(), saved.getSizeBytes());
+    }
+
+    @Transactional(readOnly = true)
+    public Download download(AuthPrincipal principal, UUID attachmentId) {
+        TicketAttachment attachment = attachments.findById(attachmentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe."));
+        if (!visible(attachment.getTicket(), principal.userId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe.");
+        }
+        return new Download(attachment, storage.resolve(attachment.getStorageKey()));
+    }
+
+    public record Download(TicketAttachment attachment, Path path) {}
+
     private Ticket find(AuthPrincipal principal, UUID id) {
         Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe."));
@@ -185,6 +231,9 @@ public class TicketService {
                 t.getSlaMinutes(), t.getDueAt(), t.getResolvedAt(), t.getCreatedAt(), t.getUpdatedAt(), breached,
                 comments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
                         .map(c -> new TicketDtos.CommentDto(c.getId(), c.getAuthor().getId(), c.getAuthor().getName(), c.getBody(), c.getCreatedAt()))
+                        .toList(),
+                attachments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
+                        .map(a -> new TicketDtos.AttachmentDto(a.getId(), a.getOriginalName(), a.getContentType(), a.getSizeBytes()))
                         .toList()
         );
     }

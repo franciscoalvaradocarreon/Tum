@@ -27,12 +27,14 @@ public final class TicketDtos {
 
     public record CommentDto(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
+    public record AttachmentDto(UUID id, String originalName, String contentType, long size) {}
+
     public record TicketDto(
             UUID id, String key, String title, String description,
             UUID requesterId, String requesterName, UUID assigneeId, String assigneeName,
             UUID issueId, String issueKey, String category,
             String priority, String status, int slaMinutes, Instant dueAt,
             Instant resolvedAt, Instant createdAt, Instant updatedAt,
-            boolean slaBreached, List<CommentDto> comments
+            boolean slaBreached, List<CommentDto> comments, List<AttachmentDto> attachments
     ) {}
 }

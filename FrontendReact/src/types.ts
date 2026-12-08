@@ -132,6 +132,7 @@ export interface Ticket {
   updatedAt: string
   slaBreached: boolean
   comments: TicketComment[]
+  attachments: Array<{ id: string; originalName: string; contentType: string; size: number }>
 }
 
 export interface ChatUnread {
