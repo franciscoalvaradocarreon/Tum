@@ -1,0 +1,87 @@
+import { AlertTriangle, Plus, Ticket as TicketIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { Ticket, TicketPriority, TicketStatus } from '../types'
+import { api } from '../lib/api'
+import { useWorkspace } from '../store/store'
+import { Modal, SelectMenu, useToast } from './ui'
+
+const STATUS_LABEL: Record<TicketStatus, string> = { nuevo: 'Nuevo', en_curso: 'En curso', en_espera: 'En espera', resuelto: 'Resuelto', cerrado: 'Cerrado' }
+const PRIORITY_LABEL: Record<TicketPriority, string> = { urgente: 'Urgente', alta: 'Alta', media: 'Media', baja: 'Baja' }
+
+export function Tickets() {
+  const { data } = useWorkspace()
+  const notify = useToast()
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState<TicketPriority>('media')
+  const [category, setCategory] = useState('General')
+  const [comment, setComment] = useState('')
+
+  const load = () => api.tickets().then((result) => {
+    setTickets(result)
+    if (!selectedId && result[0]) setSelectedId(result[0].id)
+  }).catch(() => notify('No se pudieron cargar los tickets'))
+
+  useEffect(() => { void load() }, [])
+
+  const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null
+  const issueOptions = [{ value: 'none', label: 'Sin tarea vinculada' }, ...data.issues.filter((issue) => issue.type !== 'epic').map((issue) => ({ value: issue.id, label: `${issue.key} · ${issue.title}` }))]
+  const assigneeOptions = [{ value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]
+
+  async function create() {
+    if (!title.trim()) return
+    try {
+      const ticket = await api.createTicket({ title: title.trim(), description: description.trim(), priority, category: category.trim() || 'General' })
+      setCreating(false); setTitle(''); setDescription(''); setSelectedId(ticket.id); await load()
+      notify('Ticket creado')
+    } catch { notify('No se pudo crear el ticket') }
+  }
+
+  async function patch(id: string, body: Parameters<typeof api.updateTicket>[1]) {
+    try { await api.updateTicket(id, body); await load() } catch { notify('No se pudo actualizar el ticket') }
+  }
+
+  async function sendComment() {
+    if (!selected || !comment.trim()) return
+    try { await api.addTicketComment(selected.id, comment.trim()); setComment(''); await load() } catch { notify('No se pudo agregar el comentario') }
+  }
+
+  return (
+    <div className="page"><div className="page__inner">
+      <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div>
+      <div className="tickets">
+        <aside className="tickets__list">
+          {tickets.length === 0 && <p className="tickets__empty">Todavía no hay tickets.</p>}
+          {tickets.map((ticket) => (
+            <button type="button" key={ticket.id} className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
+              <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span></span>
+              <span>{ticket.title}</span>
+              <small>{ticket.requesterName} · {PRIORITY_LABEL[ticket.priority]}{ticket.slaBreached && <b className="tickets__breach"><AlertTriangle size={10} /> SLA vencido</b>}</small>
+            </button>
+          ))}
+        </aside>
+        <section className="tickets__detail">
+          {!selected ? <div className="tickets__placeholder"><TicketIcon size={22} /><span>Selecciona un ticket</span></div> : <>
+            <header className="tickets__detail-head"><div><span className="tickets__key">{selected.key}</span><h2>{selected.title}</h2><p>Solicitó {selected.requesterName} · {new Date(selected.createdAt).toLocaleDateString('es-MX')}</p></div><span className={`tickets__status tickets__status--${selected.status}`}>{STATUS_LABEL[selected.status]}</span></header>
+            <div className="tickets__meta">
+              <div className="field"><span className="field__label">Estado</span><SelectMenu ariaLabel="Estado del ticket" variant="bare" value={selected.status} options={(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))} onChange={(value) => void patch(selected.id, { status: value as TicketStatus })} /></div>
+              <div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad del ticket" variant="bare" value={selected.priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => void patch(selected.id, { priority: value as TicketPriority })} /></div>
+              <div className="field"><span className="field__label">Responsable</span><SelectMenu ariaLabel="Responsable del ticket" variant="bare" value={selected.assigneeId ?? 'none'} options={assigneeOptions} onChange={(value) => void patch(selected.id, { assigneeId: value === 'none' ? null : value })} /></div>
+              <div className="field"><span className="field__label">Tarea vinculada</span><SelectMenu ariaLabel="Tarea vinculada" variant="bare" value={selected.issueId ?? 'none'} options={issueOptions} onChange={(value) => void patch(selected.id, { issueId: value === 'none' ? null : value })} /></div>
+            </div>
+            <p className={`tickets__sla ${selected.slaBreached ? 'tickets__sla--late' : ''}`}>SLA {Math.round(selected.slaMinutes / 60)} h · vence {new Date(selected.dueAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{selected.slaBreached ? ' · vencido' : ''}</p>
+            <p className="tickets__description">{selected.description || 'Sin descripción.'}</p>
+            <div className="tickets__comments">{selected.comments.map((item) => <div key={item.id} className="tickets__comment"><strong>{item.authorName}</strong><span>{item.body}</span></div>)}{selected.comments.length === 0 && <p className="tickets__empty">Sin comentarios.</p>}</div>
+            <div className="tickets__composer"><input className="input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Agregar comentario" aria-label="Comentario del ticket" onKeyDown={(event) => { if (event.key === 'Enter') void sendComment() }} /><button type="button" className="btn btn--secondary btn--sm" onClick={() => void sendComment()}>Comentar</button></div>
+          </>}
+        </section>
+      </div>
+      {creating && <Modal title="Nuevo ticket" description="Una solicitud general para todo el espacio." onClose={() => setCreating(false)} width={560} footer={<><button type="button" className="btn btn--quiet" onClick={() => setCreating(false)}>Cancelar</button><button type="button" className="btn btn--primary" onClick={() => void create()}>Crear ticket</button></>}>
+        <div className="tickets__form"><label className="form-field"><span className="field__label">Asunto</span><input className="input" value={title} onChange={(event) => setTitle(event.target.value)} autoFocus /></label><label className="form-field"><span className="field__label">Descripción</span><textarea className="input" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="tickets__form-row"><div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad inicial" value={priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => setPriority(value as TicketPriority)} /></div><label className="form-field"><span className="field__label">Categoría</span><input className="input" value={category} onChange={(event) => setCategory(event.target.value)} /></label></div></div>
+      </Modal>}
+    </div></div>
+  )
+}

@@ -1,0 +1,38 @@
+package com.tum.ticket;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public final class TicketDtos {
+    private TicketDtos() {}
+
+    public record CreateTicketRequest(
+            @NotBlank @Size(max=300) String title,
+            @Size(max=10000) String description,
+            @NotNull TicketPriority priority,
+            @Size(max=80) String category
+    ) {}
+
+    public record UpdateTicketRequest(
+            TicketStatus status, TicketPriority priority, UUID assigneeId,
+            UUID issueId, String title, String description, String category
+    ) {}
+
+    public record CommentRequest(@NotBlank @Size(max=4000) String body) {}
+
+    public record CommentDto(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
+
+    public record TicketDto(
+            UUID id, String key, String title, String description,
+            UUID requesterId, String requesterName, UUID assigneeId, String assigneeName,
+            UUID issueId, String issueKey, String category,
+            String priority, String status, int slaMinutes, Instant dueAt,
+            Instant resolvedAt, Instant createdAt, Instant updatedAt,
+            boolean slaBreached, List<CommentDto> comments
+    ) {}
+}

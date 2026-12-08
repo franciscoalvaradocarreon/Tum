@@ -5,7 +5,7 @@ export type Priority = 'urgent' | 'high' | 'medium' | 'low'
 export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done'
 export type SprintState = 'future' | 'active' | 'closed'
 export type Theme = 'light' | 'dark'
-export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'reports'
+export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'tickets' | 'reports'
 
 export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
 export type ProjectRole = 'manager' | 'member' | 'commenter' | 'viewer'
@@ -99,6 +99,40 @@ export interface Comment {
 }
 
 export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
+
+export type TicketPriority = 'urgente' | 'alta' | 'media' | 'baja'
+export type TicketStatus = 'nuevo' | 'en_curso' | 'en_espera' | 'resuelto' | 'cerrado'
+
+export interface TicketComment {
+  id: string
+  authorId: string
+  authorName: string
+  body: string
+  createdAt: string
+}
+
+export interface Ticket {
+  id: string
+  key: string
+  title: string
+  description: string
+  requesterId: string
+  requesterName: string
+  assigneeId: string | null
+  assigneeName: string | null
+  issueId: string | null
+  issueKey: string | null
+  category: string
+  priority: TicketPriority
+  status: TicketStatus
+  slaMinutes: number
+  dueAt: string
+  resolvedAt: string | null
+  createdAt: string
+  updatedAt: string
+  slaBreached: boolean
+  comments: TicketComment[]
+}
 
 export interface ChatUnread {
   total: number

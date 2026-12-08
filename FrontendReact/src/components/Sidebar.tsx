@@ -1,4 +1,4 @@
-import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
+import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
@@ -15,6 +15,7 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
   { view: 'roadmap', label: 'Roadmap', icon: Map },
   { view: 'timeline', label: 'Planificación', icon: CalendarRange },
   { view: 'chat', label: 'Chat', icon: MessageSquare },
+  { view: 'tickets', label: 'Tickets', icon: Ticket },
   { view: 'reports', label: 'Informes', icon: ChartNoAxesColumn },
 ]
 

@@ -7,6 +7,7 @@ import type {
   ChatAttachment,
   ChatMessage,
   ChatUnread,
+  Ticket,
   IssuePatch,
   Issue,
   IssueLinkType,
@@ -549,6 +550,22 @@ export const api = {
 
   deleteSprint(id: string) {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
+  },
+
+  tickets() {
+    return request<Ticket[]>('/tickets')
+  },
+
+  createTicket(input: { title: string; description: string; priority: Ticket['priority']; category: string }) {
+    return request<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  updateTicket(id: string, patch: Partial<Pick<Ticket, 'title' | 'description' | 'priority' | 'status' | 'assigneeId' | 'issueId' | 'category'>>) {
+    return request<Ticket>(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+  },
+
+  addTicketComment(id: string, body: string) {
+    return request<Ticket>(`/tickets/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) })
   },
 
   chatUnread() {

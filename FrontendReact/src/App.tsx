@@ -11,6 +11,7 @@ import { Backlog } from './components/Backlog'
 import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
 import { Chat } from './components/Chat'
+import { Tickets } from './components/Tickets'
 import { Reports } from './components/Reports'
 import { IssueDrawer } from './components/IssueDrawer'
 import { CreateIssueModal } from './components/CreateIssueModal'
@@ -38,6 +39,7 @@ const VIEW_SLUGS: Record<View, string> = {
   roadmap: 'roadmap',
   timeline: 'planificacion',
   chat: 'chat',
+  tickets: 'tickets',
   reports: 'informes',
 }
 
@@ -48,6 +50,7 @@ const SLUG_VIEWS: Record<string, View> = {
   roadmap: 'roadmap',
   planificacion: 'timeline',
   chat: 'chat',
+  tickets: 'tickets',
   informes: 'reports',
 }
 
@@ -300,6 +303,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
               if (canEdit) setCreateFor({ title, description: 'Creada desde el chat del espacio.' })
             }} />
           )}
+          {current === 'tickets' && <Tickets />}
           {current === 'timeline' && (
             <Gantt key={project.id} project={project} onOpenIssue={openIssue} />
           )}
