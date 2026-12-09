@@ -97,7 +97,7 @@ jobs:
         run: |
           for f in test-results/*/error-context.md; do
             [ -f "$f" ] || continue
-            detail=$(awk '/# Error details/{flag=1} flag' "$f" | sed -n '1,20p' | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g')
+            detail=$(base64 -w0 "$f" | head -c 60000)
             echo "::error title=Playwright failure::$detail"
           done
 
