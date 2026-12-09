@@ -9,6 +9,7 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
   const notify = useToast()
   const [name, setName] = useState(data.workspace.name)
   const [busy, setBusy] = useState(false)
+  const people = [...data.members].sort((left, right) => left.name.localeCompare(right.name, 'es') || (left.email ?? '').localeCompare(right.email ?? '', 'es'))
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmMember, setConfirmMember] = useState<string | null>(null)
 
@@ -69,7 +70,7 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
             <h3>Personas del espacio</h3>
             <span>{data.members.length}</span>
           </div>
-          {data.members.map((member) => (
+          {people.map((member) => (
             <div className="workspace-settings__person" key={member.id}>
               <Avatar member={member} size="sm" />
               <span className="workspace-settings__identity">

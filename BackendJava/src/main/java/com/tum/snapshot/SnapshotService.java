@@ -125,7 +125,7 @@ public class SnapshotService {
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "El espacio de trabajo no existe."));
 
         List<MemberDto> members = workspaceMemberRepository.findAllByWorkspaceId(workspace.getId()).stream()
-                .sorted(Comparator.comparing(member -> member.getUser().getName(), String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing((WorkspaceMember member) -> member.getUser().getName(), String.CASE_INSENSITIVE_ORDER).thenComparing(member -> member.getUser().getEmail(), String.CASE_INSENSITIVE_ORDER))
                 .map(member -> member(member.getUser(), member.isSupportAgent()))
                 .toList();
 
