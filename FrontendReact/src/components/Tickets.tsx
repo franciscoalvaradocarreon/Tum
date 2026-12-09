@@ -23,6 +23,7 @@ export function Tickets() {
   const [newCategory, setNewCategory] = useState('')
   const [comment, setComment] = useState('')
   const attachmentInput = useRef<HTMLInputElement>(null)
+  const detailRef = useRef<HTMLElement>(null)
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all')
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | 'all'>('all')
   const [search, setSearch] = useState('')
@@ -43,6 +44,7 @@ export function Tickets() {
   }).catch(() => notify('No se pudieron cargar los tickets'))
 
   useEffect(() => { void load() }, [])
+  useEffect(() => { detailRef.current?.scrollTo({ top: 0 }) }, [selectedId])
   useEffect(() => {
     try { const raw = localStorage.getItem(viewKey); if (raw) setSavedViews(JSON.parse(raw)) } catch { /* sin vistas guardadas */ }
   }, [viewKey])
@@ -156,7 +158,7 @@ export function Tickets() {
             </button>
           ))}
         </aside>
-        <section className="tickets__detail">
+        <section className="tickets__detail" ref={detailRef}>
           {!selected ? <div className="tickets__placeholder"><TicketIcon size={22} /><span>Selecciona un ticket</span></div> : <>
             <header className="tickets__detail-head"><div><span className="tickets__key">{selected.key}</span><h2>{selected.title}</h2><p>Solicitó {selected.requesterName} · {new Date(selected.createdAt).toLocaleDateString('es-MX')}</p></div><span className={`tickets__status tickets__status--${selected.status}`}>{STATUS_LABEL[selected.status]}</span></header>
             <div className="tickets__meta">
