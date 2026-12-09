@@ -183,8 +183,7 @@ public class SnapshotService {
                         workspaceMemberRepository.findByWorkspaceIdAndUserId(workspace.getId(), currentUser.getId())
                                 .map(member -> member.getRole().name()).orElse("member")),
                 workspaceMemberRepository.findAllByUserId(currentUser.getId()).stream()
-                        .map(WorkspaceMember::getWorkspace)
-                        .map(item -> new WorkspaceDto(item.getId(), item.getName(), item.getRole().name()))
+                        .map(member -> new WorkspaceDto(member.getWorkspace().getId(), member.getWorkspace().getName(), member.getRole().name()))
                         .toList(),
                 members,
                 projects,
