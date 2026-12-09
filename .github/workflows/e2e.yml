@@ -97,8 +97,8 @@ jobs:
         run: |
           for f in test-results/*/error-context.md; do
             [ -f "$f" ] || continue
-            echo "::error title=Playwright failure::$f"
-            sed -n '1,30p' "$f"
+            detail=$(sed -n '1,12p' "$f" | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g; s/\r//g')
+            echo "::error title=Playwright failure::$detail"
           done
 
       - name: Logs del backend si falla
