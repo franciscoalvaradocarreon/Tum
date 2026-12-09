@@ -1,4 +1,4 @@
-import { Plus, Trash2, Users } from 'lucide-react'
+import { Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { PendingInvitation, Project, ProjectRole } from '../types'
 import { canManageProject, memberById } from '../lib/selectors'
@@ -139,6 +139,7 @@ export function ProjectMembersModal({
                   </span>
                   <span className="member-row__role">{member.role}</span>
                   <span className="member-row__email">{member.email ?? 'Sin correo'}</span>
+                  {member.supportAgent && <span className="member-row__agent"><ShieldCheck size={10} strokeWidth={1.8} /> Agente de soporte</span>}
                 </span>
 
                 {confirming ? (
