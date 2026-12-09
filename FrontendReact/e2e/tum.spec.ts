@@ -615,3 +615,23 @@ test('no muestra a otra persona un ticket sin asignar', async ({ page }) => {
   await page.getByRole('button', { name: 'Tickets', exact: true }).click()
   await expect(page.locator('.tickets__item').filter({ hasText: title })).toHaveCount(0)
 })
+
+
+test('busca tickets y guarda una vista', async ({ page }) => {
+  const title = `Ticket búsqueda ${Date.now()}`
+  const view = `Vista ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByRole('textbox', { name: 'Buscar ticket' }).fill(title)
+  await expect(page.locator('.tickets__item').filter({ hasText: title })).toBeVisible()
+  await page.getByLabel('Nombre de la vista').fill(view)
+  await page.getByRole('button', { name: 'Guardar vista' }).click()
+  await expect(page.getByRole('button', { name: view, exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await expect(page.getByRole('button', { name: view, exact: true })).toBeVisible()
+})
