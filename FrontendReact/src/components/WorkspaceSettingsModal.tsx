@@ -77,7 +77,7 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
                 <strong>{member.name}</strong>
                 <small>{member.email ?? 'Sin correo visible'}</small>
               </span>
-              <button
+              {data.workspace.role === 'owner' && <button
                 type="button"
                 className={member.supportAgent ? 'workspace-settings__agent workspace-settings__agent--active' : 'workspace-settings__agent'}
                 aria-label={`${member.supportAgent ? 'Quitar' : 'Hacer'} agente de soporte a ${member.name}`}
@@ -87,7 +87,7 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
               >
                 <ShieldCheck size={13} strokeWidth={1.8} />
                 {member.supportAgent ? 'Agente' : 'Hacer agente'}
-              </button>
+              </button>}
               {member.id !== data.currentUserId && (
                 confirmMember === member.id ? (
                   <span className="workspace-settings__confirm">

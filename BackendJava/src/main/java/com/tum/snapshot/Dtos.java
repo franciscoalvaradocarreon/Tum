@@ -31,7 +31,7 @@ public final class Dtos {
     ) {
     }
 
-    public record WorkspaceDto(UUID id, String name) {
+    public record WorkspaceDto(UUID id, String name, String role) {
     }
 
     public record ProjectMemberDto(UUID userId, String role) {

@@ -179,10 +179,12 @@ public class SnapshotService {
                         currentUser.getTone(),
                         currentUser.isMfaEnabled()
                 ),
-                new WorkspaceDto(workspace.getId(), workspace.getName()),
+                new WorkspaceDto(workspace.getId(), workspace.getName(),
+                        workspaceMemberRepository.findByWorkspaceIdAndUserId(workspace.getId(), currentUser.getId())
+                                .map(member -> member.getRole().name()).orElse("member")),
                 workspaceMemberRepository.findAllByUserId(currentUser.getId()).stream()
                         .map(WorkspaceMember::getWorkspace)
-                        .map(item -> new WorkspaceDto(item.getId(), item.getName()))
+                        .map(item -> new WorkspaceDto(item.getId(), item.getName(), item.getRole().name()))
                         .toList(),
                 members,
                 projects,
