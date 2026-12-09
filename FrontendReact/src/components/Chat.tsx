@@ -25,7 +25,7 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
 
   useEffect(() => {
     void refreshUnread()
-    const timer = window.setInterval(refreshUnread, 5000)
+    const timer = window.setInterval(refreshUnread, 2000)
     return () => window.clearInterval(timer)
   }, [refreshUnread])
 
