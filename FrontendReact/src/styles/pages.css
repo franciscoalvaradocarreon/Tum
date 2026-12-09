@@ -2460,3 +2460,95 @@
   font-size: 11px;
 }
 
+
+.tickets__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.tickets__search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 240px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.tickets__search .input {
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tickets__presets,
+.tickets__saved-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.tickets__presets button,
+.tickets__saved-views button {
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.tickets__presets button:hover,
+.tickets__saved-views button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tickets__saved-views span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tickets__saved-views span > button:last-child {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+}
+
+.tickets__save-view {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.tickets__save-view .input {
+  width: 120px;
+}
+
+.tickets__filters--advanced {
+  display: grid;
+  gap: 5px;
+  border-top: 0;
+}
+
+.tickets__dates {
+  display: flex;
+  gap: 4px;
+}
+
+.tickets__overdue {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+

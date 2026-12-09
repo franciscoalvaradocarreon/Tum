@@ -1,4 +1,4 @@
-import { AlertTriangle, Paperclip, Plus, Settings2, Ticket as TicketIcon, FileText } from 'lucide-react'
+import { AlertTriangle, Bookmark, Paperclip, Plus, Search, Settings2, Ticket as TicketIcon, FileText, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Ticket, TicketCategory, TicketPriority, TicketStatus } from '../types'
 import { api } from '../lib/api'
@@ -25,6 +25,16 @@ export function Tickets() {
   const attachmentInput = useRef<HTMLInputElement>(null)
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all')
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | 'all'>('all')
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [assigneeFilter, setAssigneeFilter] = useState('all')
+  const [creatorFilter, setCreatorFilter] = useState('all')
+  const [overdueOnly, setOverdueOnly] = useState(false)
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const [viewName, setViewName] = useState('')
+  const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
+  const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
   const load = () => api.tickets().then((result) => {
     setTickets(result)
@@ -32,9 +42,57 @@ export function Tickets() {
   }).catch(() => notify('No se pudieron cargar los tickets'))
 
   useEffect(() => { void load() }, [])
+  useEffect(() => {
+    try { const raw = localStorage.getItem(viewKey); if (raw) setSavedViews(JSON.parse(raw)) } catch { /* sin vistas guardadas */ }
+  }, [viewKey])
+
+  function saveView() {
+    if (!viewName.trim()) return
+    const filters = { status: statusFilter, priority: priorityFilter, search, category: categoryFilter, assignee: assigneeFilter, creator: creatorFilter, overdue: overdueOnly, from: fromDate, to: toDate }
+    const next = [...savedViews.filter((view) => view.name !== viewName.trim()), { name: viewName.trim(), filters }]
+    setSavedViews(next); localStorage.setItem(viewKey, JSON.stringify(next)); setViewName(''); notify('Vista guardada')
+  }
+
+  function applyView(filters: Record<string, unknown>) {
+    setStatusFilter((filters.status as TicketStatus | 'all') ?? 'all')
+    setPriorityFilter((filters.priority as TicketPriority | 'all') ?? 'all')
+    setSearch(String(filters.search ?? ''))
+    setCategoryFilter(String(filters.category ?? 'all'))
+    setAssigneeFilter(String(filters.assignee ?? 'all'))
+    setCreatorFilter(String(filters.creator ?? 'all'))
+    setOverdueOnly(Boolean(filters.overdue))
+    setFromDate(String(filters.from ?? ''))
+    setToDate(String(filters.to ?? ''))
+  }
+
+  function preset(kind: 'all' | 'mine' | 'unassigned' | 'overdue') {
+    const base = { status: 'all', priority: 'all', search: '', category: 'all', creator: 'all', overdue: false, from: '', to: '' }
+    applyView(kind === 'mine' ? { ...base, assignee: 'me' } : kind === 'unassigned' ? { ...base, assignee: 'none' } : kind === 'overdue' ? { ...base, overdue: true } : { ...base, assignee: 'all' })
+  }
+
   useEffect(() => { void api.ticketCategories().then((result) => { setCategories(result); if (result[0]) setCategory(result[0].name) }).catch(() => undefined) }, [])
 
-  const filtered = tickets.filter((ticket) => (statusFilter === 'all' || ticket.status === statusFilter) && (priorityFilter === 'all' || ticket.priority === priorityFilter))
+  const filtered = tickets.filter((ticket) => {
+    const term = search.trim().toLowerCase()
+    const matchesText = !term || [ticket.key, ticket.title, ticket.requesterName, ticket.assigneeName ?? '', ticket.category, STATUS_LABEL[ticket.status]].some((value) => value.toLowerCase().includes(term))
+    const matchesAssignee = assigneeFilter === 'all'
+      ? true
+      : assigneeFilter === 'none'
+        ? !ticket.assigneeId
+        : assigneeFilter === 'me'
+          ? ticket.assigneeId === data.currentUserId
+          : ticket.assigneeId === assigneeFilter
+    const matchesCreator = creatorFilter === 'all' ? true : creatorFilter === 'me' ? ticket.requesterId === data.currentUserId : ticket.requesterId === creatorFilter
+    const createdAt = ticket.createdAt.slice(0, 10)
+    return matchesText
+      && (statusFilter === 'all' || ticket.status === statusFilter)
+      && (priorityFilter === 'all' || ticket.priority === priorityFilter)
+      && (categoryFilter === 'all' || ticket.category === categoryFilter)
+      && matchesAssignee && matchesCreator
+      && (!overdueOnly || (ticket.slaBreached && ticket.status !== 'resuelto' && ticket.status !== 'cerrado'))
+      && (!fromDate || createdAt >= fromDate)
+      && (!toDate || createdAt <= toDate)
+  })
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null
   const issueOptions = [{ value: 'none', label: 'Sin tarea vinculada' }, ...data.issues.filter((issue) => issue.type !== 'epic').map((issue) => ({ value: issue.id, label: `${issue.key} · ${issue.title}` }))]
   const assigneeOptions = [{ value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]
@@ -69,11 +127,24 @@ export function Tickets() {
   return (
     <div className="page"><div className="page__inner">
       <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
+      <div className="tickets__toolbar">
+        <label className="tickets__search"><Search size={13} strokeWidth={1.8} /><input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar ticket" aria-label="Buscar ticket" /></label>
+        <div className="tickets__presets"><button type="button" onClick={() => preset('all')}>Todos</button><button type="button" onClick={() => preset('mine')}>Mis tickets</button><button type="button" onClick={() => preset('unassigned')}>Sin asignar</button><button type="button" onClick={() => preset('overdue')}>Vencidos</button></div>
+        <div className="tickets__save-view"><input className="input input--sm" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="Guardar vista" aria-label="Nombre de la vista" /><button type="button" className="icon-btn" aria-label="Guardar vista" title="Guardar vista" onClick={saveView}><Bookmark size={14} /></button></div>
+        {savedViews.length > 0 && <div className="tickets__saved-views">{savedViews.map((view) => <span key={view.name}><button type="button" onClick={() => applyView(view.filters)}>{view.name}</button><button type="button" aria-label={`Eliminar vista ${view.name}`} onClick={() => { const next = savedViews.filter((item) => item.name !== view.name); setSavedViews(next); localStorage.setItem(viewKey, JSON.stringify(next)) }}><Trash2 size={10} /></button></span>)}</div>}
+      </div>
       <div className="tickets">
         <aside className="tickets__list">
           <div className="tickets__filters">
             <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
             <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Prioridad: todas' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
+          </div>
+          <div className="tickets__filters tickets__filters--advanced">
+            <SelectMenu ariaLabel="Filtrar por categoría" value={categoryFilter} options={[{ value: 'all', label: 'Categoría: todas' }, ...categories.map((item) => ({ value: item.name, label: item.name }))]} onChange={setCategoryFilter} />
+            <SelectMenu ariaLabel="Filtrar por responsable" value={assigneeFilter} options={[{ value: 'all', label: 'Responsable: todos' }, { value: 'none', label: 'Sin asignar' }, { value: 'me', label: 'Asignados a mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setAssigneeFilter} />
+            <SelectMenu ariaLabel="Filtrar por creador" value={creatorFilter} options={[{ value: 'all', label: 'Creador: todos' }, { value: 'me', label: 'Creados por mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setCreatorFilter} />
+            <div className="tickets__dates"><input className="input input--sm" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} aria-label="Fecha desde" /><input className="input input--sm" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label="Fecha hasta" /></div>
+            <label className="tickets__overdue"><input type="checkbox" checked={overdueOnly} onChange={(event) => setOverdueOnly(event.target.checked)} /> Solo SLA vencido</label>
           </div>
           {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
           {filtered.map((ticket) => (
