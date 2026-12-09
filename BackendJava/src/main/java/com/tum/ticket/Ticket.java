@@ -71,6 +71,15 @@ public class Ticket {
     @Column(name = "sla_notified_at")
     private Instant slaNotifiedAt;
 
+    @Column(name = "sla_warning_at")
+    private Instant slaWarningAt;
+
+    @Column(name = "sla_paused_at")
+    private Instant slaPausedAt;
+
+    @Column(name = "sla_paused_minutes", nullable = false)
+    private int slaPausedMinutes;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

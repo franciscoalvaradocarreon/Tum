@@ -128,6 +128,7 @@ export interface Ticket {
   slaMinutes: number
   dueAt: string
   resolvedAt: string | null
+  slaPaused: boolean
   createdAt: string
   updatedAt: string
   slaBreached: boolean

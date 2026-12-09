@@ -89,7 +89,10 @@ export function Tickets() {
               <div className="field"><span className="field__label">Responsable</span><SelectMenu ariaLabel="Responsable del ticket" variant="bare" value={selected.assigneeId ?? 'none'} options={assigneeOptions} onChange={(value) => void patch(selected.id, { assigneeId: value === 'none' ? null : value })} /></div>
               <div className="field"><span className="field__label">Tarea vinculada</span><SelectMenu ariaLabel="Tarea vinculada" variant="bare" value={selected.issueId ?? 'none'} options={issueOptions} onChange={(value) => void patch(selected.id, { issueId: value === 'none' ? null : value })} /></div>
             </div>
-            <p className={`tickets__sla ${selected.slaBreached ? 'tickets__sla--late' : ''}`}>SLA {Math.round(selected.slaMinutes / 60)} h · vence {new Date(selected.dueAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{selected.slaBreached ? ' · vencido' : ''}</p>
+            <p className={`tickets__sla ${selected.slaBreached ? 'tickets__sla--late' : ''}`}>
+              SLA {Math.round(selected.slaMinutes / 60)} h · vence {new Date(selected.dueAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              {selected.slaPaused ? ' · pausado' : ''}{selected.slaBreached ? ' · vencido' : ''}
+            </p>
             <p className="tickets__description">{selected.description || 'Sin descripción.'}</p>
             <div className="tickets__attachments">
               {selected.attachments.map((attachment) => <TicketAttachmentView key={attachment.id} attachment={attachment} />)}

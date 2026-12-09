@@ -16,4 +16,5 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     @Query("select coalesce(max(t.number), 0) from Ticket t where t.workspace.id = :workspaceId")
     int maxNumber(@Param("workspaceId") UUID workspaceId);
     List<Ticket> findAllByResolvedAtIsNullAndDueAtBeforeAndSlaNotifiedAtIsNull(Instant cutoff);
+    List<Ticket> findAllByResolvedAtIsNullAndSlaPausedAtIsNull();
 }

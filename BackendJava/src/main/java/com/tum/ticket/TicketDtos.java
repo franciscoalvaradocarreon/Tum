@@ -36,7 +36,7 @@ public final class TicketDtos {
             UUID requesterId, String requesterName, UUID assigneeId, String assigneeName,
             UUID issueId, String issueKey, String category,
             String priority, String status, int slaMinutes, Instant dueAt,
-            Instant resolvedAt, Instant createdAt, Instant updatedAt,
+            Instant resolvedAt, boolean slaPaused, Instant createdAt, Instant updatedAt,
             boolean slaBreached, List<CommentDto> comments, List<AttachmentDto> attachments, List<HistoryDto> history
     ) {}
 }

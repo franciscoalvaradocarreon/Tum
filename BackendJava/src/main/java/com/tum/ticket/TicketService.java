@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -41,6 +42,7 @@ public class TicketService {
     private final TicketAttachmentRepository attachments;
     private final TicketHistoryRepository histories;
     private final TicketNotificationService notifications;
+    private final TicketSlaCalculator sla;
     private final AttachmentStorageService storage;
     private final MalwareScanService malwareScan;
     private final String frontendUrl;
@@ -50,14 +52,14 @@ public class TicketService {
                          UserRepository users, IssueRepository issues,
                          ChatMessageRepository chatMessages, EmailService emailService,
                          TicketAttachmentRepository attachments, TicketHistoryRepository histories,
-                         TicketNotificationService notifications,
+                         TicketNotificationService notifications, TicketSlaCalculator sla,
                          AttachmentStorageService storage, MalwareScanService malwareScan,
                          @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
         this.chatMessages = chatMessages; this.emailService = emailService;
         this.attachments = attachments; this.histories = histories; this.notifications = notifications;
-        this.storage = storage; this.malwareScan = malwareScan;
+        this.sla = sla; this.storage = storage; this.malwareScan = malwareScan;
         this.frontendUrl = frontendUrl;
     }
 
@@ -96,7 +98,7 @@ public class TicketService {
         ticket.setPriority(request.priority());
         ticket.setStatus(TicketStatus.nuevo);
         ticket.setSlaMinutes(slaMinutes(request.priority()));
-        ticket.setDueAt(now.plus(ticket.getSlaMinutes(), ChronoUnit.MINUTES));
+        ticket.setDueAt(sla.dueAt(now, ticket.getSlaMinutes()));
         ticket.setCreatedAt(now); ticket.setUpdatedAt(now);
         Ticket saved = tickets.save(ticket);
         record(saved, requester, "created", null, saved.getKey());
@@ -125,6 +127,9 @@ public class TicketService {
             recordIfChanged(ticket, actor, "priority", ticket.getPriority().name(), request.priority().name());
             ticket.setPriority(request.priority());
             ticket.setSlaMinutes(slaMinutes(request.priority()));
+            if (ticket.getSlaPausedAt() == null) {
+                ticket.setDueAt(sla.dueAt(ticket.getCreatedAt(), ticket.getSlaMinutes()));
+            }
         }
         if (request.assigneeId() != null) {
             User nextAssignee = user(request.assigneeId());
@@ -142,8 +147,21 @@ public class TicketService {
         }
         if (request.status() != null) {
             recordIfChanged(ticket, actor, "status", ticket.getStatus().name(), request.status().name());
-            ticket.setStatus(request.status());
-            ticket.setResolvedAt(request.status() == TicketStatus.resuelto || request.status() == TicketStatus.cerrado ? Instant.now() : null);
+            TicketStatus nextStatus = request.status();
+            Instant now = Instant.now();
+            if (ticket.getStatus() == TicketStatus.en_espera && nextStatus != TicketStatus.en_espera) {
+                if (ticket.getSlaPausedAt() != null) {
+                    ticket.setDueAt(sla.addPause(ticket.getDueAt(), ticket.getSlaPausedAt(), now));
+                    ticket.setSlaPausedMinutes(ticket.getSlaPausedMinutes()
+                            + (int) Duration.between(ticket.getSlaPausedAt(), now).toMinutes());
+                    ticket.setSlaPausedAt(null);
+                }
+            }
+            ticket.setStatus(nextStatus);
+            if (nextStatus == TicketStatus.en_espera && ticket.getSlaPausedAt() == null) {
+                ticket.setSlaPausedAt(now);
+            }
+            ticket.setResolvedAt(nextStatus == TicketStatus.resuelto || nextStatus == TicketStatus.cerrado ? now : null);
         }
         if (oldStatus != ticket.getStatus()) {
             boolean reopened = (oldStatus == TicketStatus.resuelto || oldStatus == TicketStatus.cerrado)
@@ -278,7 +296,8 @@ public class TicketService {
                 t.getIssue() == null ? null : t.getIssue().getId(),
                 t.getIssue() == null ? null : t.getIssue().getKey(),
                 t.getCategory(), t.getPriority().name(), t.getStatus().name(),
-                t.getSlaMinutes(), t.getDueAt(), t.getResolvedAt(), t.getCreatedAt(), t.getUpdatedAt(), breached,
+                t.getSlaMinutes(), t.getDueAt(), t.getResolvedAt(), t.getSlaPausedAt() != null,
+                t.getCreatedAt(), t.getUpdatedAt(), breached,
                 comments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
                         .map(c -> new TicketDtos.CommentDto(c.getId(), c.getAuthor().getId(), c.getAuthor().getName(), c.getBody(), c.getCreatedAt()))
                         .toList(),
