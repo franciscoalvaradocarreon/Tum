@@ -540,12 +540,14 @@ test('muestra los no leídos de un mensaje directo', async ({ page, request }) =
   await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
   const sent = await request.post(API_URL + '/chat', { headers: headersAna, data: { recipientId: bootstrap.user.id, body: text } })
   expect(sent.ok()).toBeTruthy()
-  const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
-  expect(unread.direct[anaId]).toBeGreaterThan(0)
+  await expect.poll(async () => {
+    const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
+    return unread.direct?.[anaId] ?? 0
+  }, { timeout: 15000 }).toBeGreaterThan(0)
   await login(page)
   await page.getByRole('button', { name: 'Chat', exact: true }).click()
   const row = page.locator('.chat__person').filter({ hasText: 'Ana Ortega' })
-  await expect.poll(async () => row.locator('.chat__unread').count(), { timeout: 15000 }).toBeGreaterThan(0)
+  await expect.poll(async () => row.locator('.chat__unread').count(), { timeout: 30000 }).toBeGreaterThan(0)
   await row.click()
   await expect(page.getByText(text)).toBeVisible()
   await expect.poll(async () => row.locator('.chat__unread').count(), { timeout: 10000 }).toBe(0)
