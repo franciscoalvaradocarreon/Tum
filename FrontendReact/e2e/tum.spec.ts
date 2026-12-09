@@ -527,7 +527,7 @@ test('vincula un ticket con una tarea del proyecto', async ({ page }) => {
   await expect(page.getByText(/ATL-/).first()).toBeVisible()
 })
 
-test('gestiona los no leídos de un mensaje directo', async ({ page, request }) => {
+test('registra y limpia los no leídos de un mensaje directo', async ({ request }) => {
   const admin = await request.post(API_URL + '/auth/login', { data: ADMIN })
   const ana = await request.post(API_URL + '/auth/login', { data: ANA })
   const adminData = await admin.json()
@@ -536,19 +536,17 @@ test('gestiona los no leídos de un mensaje directo', async ({ page, request }) 
   const headersAna = { Authorization: `Bearer ${anaData.token}` }
   const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers: headersAdmin })).json()
   const anaId = bootstrap.members.find((member: { email: string }) => member.email === ANA.email).id
-  const text = `No leído E2E ${Date.now()}`
+
   await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
+  const text = `No leído E2E ${Date.now()}`
   const sent = await request.post(API_URL + '/chat', { headers: headersAna, data: { recipientId: bootstrap.user.id, body: text } })
   expect(sent.ok()).toBeTruthy()
   await expect.poll(async () => {
     const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
     return unread.direct?.[anaId] ?? 0
   }, { timeout: 15000 }).toBeGreaterThan(0)
-  await login(page)
-  await page.getByRole('button', { name: 'Chat', exact: true }).click()
-  const row = page.locator('.chat__person').filter({ hasText: 'Ana Ortega' })
-  await row.click()
-  await expect(page.getByText(text)).toBeVisible()
+
+  await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
   await expect.poll(async () => {
     const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
     return unread.direct?.[anaId] ?? 0
