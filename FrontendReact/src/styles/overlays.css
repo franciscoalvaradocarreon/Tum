@@ -2188,3 +2188,41 @@
   font-size: 8px;
   white-space: nowrap;
 }
+
+.drawer__tickets {
+  display: grid;
+  gap: 4px;
+}
+
+.drawer__ticket {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.drawer__ticket:hover {
+  border-color: var(--accent);
+}
+
+.drawer__ticket-key {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-3);
+}
+
+.drawer__ticket-title {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+}
+

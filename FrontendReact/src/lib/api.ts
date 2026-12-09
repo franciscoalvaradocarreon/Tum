@@ -576,6 +576,10 @@ export const api = {
     return request<Ticket[]>('/tickets')
   },
 
+  ticketsForIssue(issueId: string) {
+    return request<Ticket[]>(`/tickets/for-issue/${issueId}`)
+  },
+
   uploadTicketAttachment(ticketId: string, file: File) {
     const form = new FormData()
     form.append('file', file)

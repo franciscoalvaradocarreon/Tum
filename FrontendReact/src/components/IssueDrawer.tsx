@@ -1,6 +1,6 @@
-import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, LockKeyhole, MessageSquare, Paperclip, Plus, SquarePen, Tag, Trash2, X } from 'lucide-react'
+import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, LockKeyhole, MessageSquare, Paperclip, Plus, SquarePen, Tag, Ticket as TicketIcon, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project } from '../types'
+import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project, Ticket } from '../types'
 import { PRIORITY_META, TYPE_META } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canCommentProject, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
@@ -78,6 +78,7 @@ export function IssueDrawer({
   const commentFileInput = useRef<HTMLInputElement>(null)
   const [addingLabel, setAddingLabel] = useState(false)
   const [labelDraft, setLabelDraft] = useState('')
+  const [linkedTickets, setLinkedTickets] = useState<Ticket[]>([])
   const [linkType, setLinkType] = useState<IssueLinkType>('relates')
   const [linkTarget, setLinkTarget] = useState('')
   const panelRef = useRef<HTMLDivElement>(null)
@@ -196,6 +197,12 @@ export function IssueDrawer({
       active = false
     }
   }, [issue.id, project.id])
+
+  useEffect(() => {
+    let active = true
+    void api.ticketsForIssue(issue.id).then((result) => { if (active) setLinkedTickets(result) }).catch(() => undefined)
+    return () => { active = false }
+  }, [issue.id])
 
   async function saveCustomFields() {
     if (customBusy) return
@@ -734,6 +741,33 @@ export function IssueDrawer({
                       : 'Sin subtareas. Divide el trabajo cuando haga falta.'}
                   </p>
                 )}
+              </section>
+            )}
+
+            {linkedTickets.length > 0 && (
+              <section className="drawer__section">
+                <div className="drawer__section-head">
+                  <h3>Tickets vinculados <span className="count">{linkedTickets.length}</span></h3>
+                </div>
+                <div className="drawer__tickets">
+                  {linkedTickets.map((ticket) => (
+                    <button
+                      key={ticket.id}
+                      type="button"
+                      className="drawer__ticket"
+                      onClick={() => {
+                        sessionStorage.setItem('tum.openTicket', ticket.id)
+                        onClose()
+                        window.location.hash = '#/tickets'
+                      }}
+                    >
+                      <TicketIcon size={13} strokeWidth={1.8} />
+                      <span className="drawer__ticket-key">{ticket.key}</span>
+                      <span className="drawer__ticket-title">{ticket.title}</span>
+                      <span className={`badge badge--${ticket.status}`}>{ticket.status}</span>
+                    </button>
+                  ))}
+                </div>
               </section>
             )}
 

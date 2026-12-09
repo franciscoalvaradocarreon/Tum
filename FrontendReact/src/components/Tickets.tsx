@@ -40,7 +40,10 @@ export function Tickets() {
 
   const load = () => api.tickets().then((result) => {
     setTickets(result)
-    if (!selectedId && result[0]) setSelectedId(result[0].id)
+    const pending = sessionStorage.getItem('tum.openTicket')
+    if (pending && result.some((ticket) => ticket.id === pending)) {
+      setSelectedId(pending); sessionStorage.removeItem('tum.openTicket')
+    } else if (!selectedId && result[0]) setSelectedId(result[0].id)
   }).catch(() => notify('No se pudieron cargar los tickets'))
 
   useEffect(() => { void load() }, [])
