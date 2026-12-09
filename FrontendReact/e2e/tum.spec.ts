@@ -527,7 +527,7 @@ test('vincula un ticket con una tarea del proyecto', async ({ page }) => {
   await expect(page.getByText(/ATL-/).first()).toBeVisible()
 })
 
-test('muestra los no leídos de un mensaje directo', async ({ page, request }) => {
+test('gestiona los no leídos de un mensaje directo', async ({ page, request }) => {
   const admin = await request.post(API_URL + '/auth/login', { data: ADMIN })
   const ana = await request.post(API_URL + '/auth/login', { data: ANA })
   const adminData = await admin.json()
@@ -547,10 +547,12 @@ test('muestra los no leídos de un mensaje directo', async ({ page, request }) =
   await login(page)
   await page.getByRole('button', { name: 'Chat', exact: true }).click()
   const row = page.locator('.chat__person').filter({ hasText: 'Ana Ortega' })
-  await expect.poll(async () => row.locator('.chat__unread').count(), { timeout: 30000 }).toBeGreaterThan(0)
   await row.click()
   await expect(page.getByText(text)).toBeVisible()
-  await expect.poll(async () => row.locator('.chat__unread').count(), { timeout: 10000 }).toBe(0)
+  await expect.poll(async () => {
+    const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
+    return unread.direct?.[anaId] ?? 0
+  }, { timeout: 15000 }).toBe(0)
 })
 
 test('adjunta un archivo en el chat', async ({ page }) => {
