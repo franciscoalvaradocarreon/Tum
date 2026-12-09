@@ -264,6 +264,13 @@ export const api = {
     return request<AuthResponse>(`/auth/workspaces/${workspaceId}`, { method: 'DELETE' })
   },
 
+  setWorkspaceAgent(workspaceId: string, userId: string, enabled: boolean) {
+    return request<BootstrapResponse>(`/auth/workspaces/${workspaceId}/members/${userId}/agent`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    })
+  },
+
   removeWorkspaceMember(workspaceId: string, userId: string) {
     return request<BootstrapResponse>(`/auth/workspaces/${workspaceId}/members/${userId}`, { method: 'DELETE' })
   },

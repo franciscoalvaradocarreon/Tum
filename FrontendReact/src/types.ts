@@ -58,6 +58,7 @@ export interface Member {
   role: string
   tone: AvatarTone
   email?: string
+  supportAgent?: boolean
 }
 
 export interface Project {

@@ -62,6 +62,16 @@ public class WorkspaceSwitchController {
         return authService.removeWorkspaceMember(principal, workspaceId, userId);
     }
 
+    @PatchMapping("/workspaces/{workspaceId}/members/{userId}/agent")
+    public BootstrapDto setAgent(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID workspaceId,
+            @PathVariable UUID userId,
+            @RequestBody Map<String, Boolean> body
+    ) {
+        return authService.setSupportAgent(principal, workspaceId, userId, Boolean.TRUE.equals(body.get("enabled")));
+    }
+
     @PostMapping("/workspaces")
     public com.tum.snapshot.Dtos.AuthResponse createWorkspace(
             @AuthenticationPrincipal AuthPrincipal principal,

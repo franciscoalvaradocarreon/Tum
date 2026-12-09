@@ -125,9 +125,8 @@ public class SnapshotService {
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "El espacio de trabajo no existe."));
 
         List<MemberDto> members = workspaceMemberRepository.findAllByWorkspaceId(workspace.getId()).stream()
-                .map(WorkspaceMember::getUser)
-                .sorted(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER))
-                .map(this::member)
+                .sorted(Comparator.comparing(member -> member.getUser().getName(), String.CASE_INSENSITIVE_ORDER))
+                .map(member -> member(member.getUser(), member.isSupportAgent()))
                 .toList();
 
         List<Project> visible = projectRepository
@@ -196,13 +195,18 @@ public class SnapshotService {
     }
 
     public MemberDto member(User user) {
+        return member(user, false);
+    }
+
+    public MemberDto member(User user, boolean supportAgent) {
         return new MemberDto(
                 user.getId(),
                 user.getName(),
                 Text.initials(user.getName()),
                 user.getJobRole(),
                 user.getTone(),
-                user.getEmail()
+                user.getEmail(),
+                supportAgent
         );
     }
 

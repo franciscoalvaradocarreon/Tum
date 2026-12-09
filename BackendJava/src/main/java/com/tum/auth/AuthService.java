@@ -249,6 +249,20 @@ public class AuthService {
     }
 
     @Transactional
+    public BootstrapDto setSupportAgent(AuthPrincipal principal, UUID workspaceId, UUID userId, boolean enabled) {
+        WorkspaceMember owner = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, principal.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a ese espacio."));
+        if (owner.getRole() != MemberRole.owner) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo el propietario puede asignar agentes.");
+        }
+        WorkspaceMember member = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "La persona no pertenece al espacio."));
+        member.setSupportAgent(enabled);
+        workspaceMemberRepository.save(member);
+        return snapshotService.bootstrap(principal);
+    }
+
+    @Transactional
     public AuthResponse refresh(String rawRefreshToken) {
         RefreshTokenService.Rotated rotated = refreshTokenService.rotate(rawRefreshToken);
         User user = rotated.user();

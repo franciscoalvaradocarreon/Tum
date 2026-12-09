@@ -26,7 +26,8 @@ public final class Dtos {
             String initials,
             String role,
             String tone,
-            String email
+            String email,
+            boolean supportAgent
     ) {
     }
 

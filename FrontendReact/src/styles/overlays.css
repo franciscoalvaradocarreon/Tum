@@ -2154,3 +2154,23 @@
   width: 190px;
 }
 
+
+.workspace-settings__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.workspace-settings__agent--active {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+

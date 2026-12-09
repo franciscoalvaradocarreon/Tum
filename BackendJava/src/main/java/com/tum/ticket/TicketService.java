@@ -14,6 +14,7 @@ import com.tum.user.UserRepository;
 import com.tum.workspace.Workspace;
 import com.tum.workspace.WorkspaceMemberRepository;
 import com.tum.workspace.WorkspaceRepository;
+import com.tum.workspace.WorkspaceMemberRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -68,18 +69,20 @@ public class TicketService {
 
     @Transactional(readOnly = true)
     public List<TicketDtos.TicketDto> list(AuthPrincipal principal) {
+        boolean agent = isAgent(principal);
         return tickets.findAllByWorkspaceIdOrderByCreatedAtDesc(principal.workspaceId())
                 .stream()
-                .filter(ticket -> visible(ticket, principal.userId()))
+                .filter(ticket -> visible(ticket, principal.userId(), agent))
                 .map(this::dto).toList();
     }
 
     @Transactional(readOnly = true)
     public List<TicketDtos.TicketDto> forIssue(AuthPrincipal principal, UUID issueId) {
+        boolean agent = isAgent(principal);
         return tickets.findAllByIssueIdOrderByCreatedAtDesc(issueId)
                 .stream()
                 .filter(t -> t.getWorkspace().getId().equals(principal.workspaceId()))
-                .filter(t -> visible(t, principal.userId()))
+                .filter(t -> visible(t, principal.userId(), agent))
                 .map(this::dto).toList();
     }
 
@@ -251,7 +254,7 @@ public class TicketService {
     public Download download(AuthPrincipal principal, UUID attachmentId) {
         TicketAttachment attachment = attachments.findById(attachmentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe."));
-        if (!visible(attachment.getTicket(), principal.userId())) {
+        if (!visible(attachment.getTicket(), principal.userId(), isAgent(principal))) {
             throw new ApiException(HttpStatus.NOT_FOUND, "El archivo no existe.");
         }
         return new Download(attachment, storage.resolve(attachment.getStorageKey()));
@@ -273,15 +276,21 @@ public class TicketService {
     private Ticket find(AuthPrincipal principal, UUID id) {
         Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe."));
-        if (!visible(ticket, principal.userId())) {
+        if (!visible(ticket, principal.userId(), isAgent(principal))) {
             throw new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe.");
         }
         return ticket;
     }
 
-    private boolean visible(Ticket ticket, UUID userId) {
-        return ticket.getRequester().getId().equals(userId)
+    private boolean visible(Ticket ticket, UUID userId, boolean agent) {
+        return agent || ticket.getRequester().getId().equals(userId)
                 || (ticket.getAssignee() != null && ticket.getAssignee().getId().equals(userId));
+    }
+
+    private boolean isAgent(AuthPrincipal principal) {
+        return members.findByWorkspaceIdAndUserId(principal.workspaceId(), principal.userId())
+                .map(member -> member.isSupportAgent())
+                .orElse(false);
     }
 
     private User user(UUID id) {

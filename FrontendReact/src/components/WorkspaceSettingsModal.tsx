@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Trash2, UserX } from 'lucide-react'
+import { ShieldCheck, Trash2, UserX } from 'lucide-react'
+import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
 import { Avatar, Modal, useToast } from './ui'
 
@@ -17,6 +18,11 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
     const ok = await actions.renameWorkspace(name.trim())
     setBusy(false)
     notify(ok ? 'Nombre del espacio actualizado' : 'No se pudo cambiar el nombre')
+  }
+
+  async function toggleAgent(userId: string, enabled: boolean) {
+    setBusy(true)
+    try { await api.setWorkspaceAgent(data.workspace.id, userId, enabled); await actions.refresh(); notify(enabled ? 'Agente de soporte activado' : 'Agente de soporte desactivado') } catch { notify('No se pudo cambiar el rol de agente') } finally { setBusy(false) }
   }
 
   async function removeMember(userId: string) {
@@ -70,6 +76,17 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
                 <strong>{member.name}</strong>
                 <small>{member.email ?? 'Sin correo visible'}</small>
               </span>
+              <button
+                type="button"
+                className={member.supportAgent ? 'workspace-settings__agent workspace-settings__agent--active' : 'workspace-settings__agent'}
+                aria-label={`${member.supportAgent ? 'Quitar' : 'Hacer'} agente de soporte a ${member.name}`}
+                title="Agente de soporte"
+                disabled={busy || member.id === data.currentUserId}
+                onClick={() => void toggleAgent(member.id, !member.supportAgent)}
+              >
+                <ShieldCheck size={13} strokeWidth={1.8} />
+                {member.supportAgent ? 'Agente' : 'Hacer agente'}
+              </button>
               {member.id !== data.currentUserId && (
                 confirmMember === member.id ? (
                   <span className="workspace-settings__confirm">

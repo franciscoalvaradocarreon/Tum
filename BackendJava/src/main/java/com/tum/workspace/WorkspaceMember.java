@@ -48,4 +48,7 @@ public class WorkspaceMember {
 
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
+
+    @Column(name = "support_agent", nullable = false)
+    private boolean supportAgent;
 }
