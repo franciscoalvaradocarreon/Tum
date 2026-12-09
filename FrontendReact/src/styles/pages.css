@@ -2600,3 +2600,29 @@
   }
 }
 
+
+.tickets__meta .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tickets__meta .field__label {
+  flex: none;
+  width: 86px;
+  font-size: 9px;
+}
+
+.tickets__meta .field > .select {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .tickets__meta .field__label {
+    width: 76px;
+  }
+}
+
