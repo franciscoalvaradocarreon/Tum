@@ -43,6 +43,7 @@ public class TicketService {
     private final TicketHistoryRepository histories;
     private final TicketNotificationService notifications;
     private final TicketSlaCalculator sla;
+    private final TicketCategoryRepository categories;
     private final AttachmentStorageService storage;
     private final MalwareScanService malwareScan;
     private final String frontendUrl;
@@ -53,13 +54,15 @@ public class TicketService {
                          ChatMessageRepository chatMessages, EmailService emailService,
                          TicketAttachmentRepository attachments, TicketHistoryRepository histories,
                          TicketNotificationService notifications, TicketSlaCalculator sla,
+                         TicketCategoryRepository categories,
                          AttachmentStorageService storage, MalwareScanService malwareScan,
                          @Value("${app.frontend-url:http://127.0.0.1:5180}") String frontendUrl) {
         this.tickets = tickets; this.comments = comments; this.workspaces = workspaces;
         this.members = members; this.users = users; this.issues = issues;
         this.chatMessages = chatMessages; this.emailService = emailService;
         this.attachments = attachments; this.histories = histories; this.notifications = notifications;
-        this.sla = sla; this.storage = storage; this.malwareScan = malwareScan;
+        this.sla = sla; this.categories = categories;
+        this.storage = storage; this.malwareScan = malwareScan;
         this.frontendUrl = frontendUrl;
     }
 
@@ -120,8 +123,16 @@ public class TicketService {
             ticket.setDescription(request.description().trim());
         }
         if (request.category() != null && !request.category().isBlank()) {
-            recordIfChanged(ticket, actor, "category", ticket.getCategory(), request.category().trim());
-            ticket.setCategory(request.category().trim());
+            String categoryName = request.category().trim();
+            TicketCategory category = categories.findAllByWorkspaceIdAndActiveTrueOrderByNameAsc(principal.workspaceId())
+                    .stream().filter(item -> item.getName().equalsIgnoreCase(categoryName)).findFirst().orElse(null);
+            recordIfChanged(ticket, actor, "category", ticket.getCategory(), category == null ? categoryName : category.getName());
+            ticket.setCategory(category == null ? categoryName : category.getName());
+            ticket.setCategoryRef(category);
+            if (category != null && category.getSlaMinutes() != null) {
+                ticket.setSlaMinutes(category.getSlaMinutes());
+                if (ticket.getSlaPausedAt() == null) ticket.setDueAt(sla.dueAt(ticket.getCreatedAt(), ticket.getSlaMinutes()));
+            }
         }
         if (request.priority() != null) {
             recordIfChanged(ticket, actor, "priority", ticket.getPriority().name(), request.priority().name());

@@ -51,6 +51,10 @@ public class Ticket {
     @Column(nullable = false, length = 80)
     private String category = "General";
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private TicketCategory categoryRef;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TicketPriority priority;

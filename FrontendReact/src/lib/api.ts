@@ -8,6 +8,7 @@ import type {
   ChatMessage,
   ChatUnread,
   Ticket,
+  TicketCategory,
   IssuePatch,
   Issue,
   IssueLinkType,
@@ -550,6 +551,18 @@ export const api = {
 
   deleteSprint(id: string) {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
+  },
+
+  ticketCategories() {
+    return request<TicketCategory[]>('/ticket-categories')
+  },
+
+  createTicketCategory(input: { name: string; parentId?: string | null; slaMinutes?: number | null }) {
+    return request<TicketCategory>('/ticket-categories', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  deleteTicketCategory(id: string) {
+    return request<void>(`/ticket-categories/${id}`, { method: 'DELETE' })
   },
 
   tickets() {

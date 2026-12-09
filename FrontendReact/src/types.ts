@@ -111,6 +111,14 @@ export interface TicketComment {
   createdAt: string
 }
 
+export interface TicketCategory {
+  id: string
+  parentId: string | null
+  parentName: string | null
+  name: string
+  slaMinutes: number | null
+}
+
 export interface Ticket {
   id: string
   key: string

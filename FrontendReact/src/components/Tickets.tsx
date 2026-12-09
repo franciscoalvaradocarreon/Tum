@@ -1,6 +1,6 @@
-import { AlertTriangle, Paperclip, Plus, Ticket as TicketIcon, FileText } from 'lucide-react'
+import { AlertTriangle, Paperclip, Plus, Settings2, Ticket as TicketIcon, FileText } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Ticket, TicketPriority, TicketStatus } from '../types'
+import type { Ticket, TicketCategory, TicketPriority, TicketStatus } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
 import { Modal, SelectMenu, useToast } from './ui'
@@ -18,6 +18,9 @@ export function Tickets() {
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<TicketPriority>('media')
   const [category, setCategory] = useState('General')
+  const [categories, setCategories] = useState<TicketCategory[]>([])
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [newCategory, setNewCategory] = useState('')
   const [comment, setComment] = useState('')
   const attachmentInput = useRef<HTMLInputElement>(null)
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'all'>('all')
@@ -29,6 +32,7 @@ export function Tickets() {
   }).catch(() => notify('No se pudieron cargar los tickets'))
 
   useEffect(() => { void load() }, [])
+  useEffect(() => { void api.ticketCategories().then((result) => { setCategories(result); if (result[0]) setCategory(result[0].name) }).catch(() => undefined) }, [])
 
   const filtered = tickets.filter((ticket) => (statusFilter === 'all' || ticket.status === statusFilter) && (priorityFilter === 'all' || ticket.priority === priorityFilter))
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null
@@ -64,7 +68,7 @@ export function Tickets() {
 
   return (
     <div className="page"><div className="page__inner">
-      <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div>
+      <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
       <div className="tickets">
         <aside className="tickets__list">
           <div className="tickets__filters">
@@ -115,8 +119,9 @@ export function Tickets() {
         </section>
       </div>
       {creating && <Modal title="Nuevo ticket" description="Una solicitud general para todo el espacio." onClose={() => setCreating(false)} width={560} footer={<><button type="button" className="btn btn--quiet" onClick={() => setCreating(false)}>Cancelar</button><button type="button" className="btn btn--primary" onClick={() => void create()}>Crear ticket</button></>}>
-        <div className="tickets__form"><label className="form-field"><span className="field__label">Asunto</span><input className="input" value={title} onChange={(event) => setTitle(event.target.value)} autoFocus /></label><label className="form-field"><span className="field__label">Descripción</span><textarea className="input" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="tickets__form-row"><div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad inicial" value={priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => setPriority(value as TicketPriority)} /></div><label className="form-field"><span className="field__label">Categoría</span><input className="input" value={category} onChange={(event) => setCategory(event.target.value)} /></label></div></div>
+        <div className="tickets__form"><label className="form-field"><span className="field__label">Asunto</span><input className="input" value={title} onChange={(event) => setTitle(event.target.value)} autoFocus /></label><label className="form-field"><span className="field__label">Descripción</span><textarea className="input" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="tickets__form-row"><div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad inicial" value={priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => setPriority(value as TicketPriority)} /></div><div className="field"><span className="field__label">Categoría</span><SelectMenu ariaLabel="Categoría del ticket" value={category} options={categories.map((item) => ({ value: item.name, label: item.parentName ? `${item.parentName} / ${item.name}` : item.name }))} onChange={setCategory} /></div></div></div>
       </Modal>}
+      {categoriesOpen && <Modal title="Categorías de tickets" description="Catálogo de categorías del espacio." onClose={() => setCategoriesOpen(false)} width={520} footer={<button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(false)}>Cerrar</button>}><div className="tickets__categories"><div className="tickets__category-add"><input className="input" value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder="Nueva categoría" aria-label="Nueva categoría" /><button type="button" className="btn btn--primary btn--sm" onClick={() => { if (!newCategory.trim()) return; void api.createTicketCategory({ name: newCategory.trim() }).then(async () => { setNewCategory(''); setCategories(await api.ticketCategories()) }).catch(() => notify('No se pudo crear la categoría')) }}>Agregar</button></div>{categories.map((item) => <div className="tickets__category-row" key={item.id}><span>{item.parentName ? `${item.parentName} / ` : ''}{item.name}</span><button type="button" className="icon-btn" aria-label={`Eliminar categoría ${item.name}`} onClick={() => void api.deleteTicketCategory(item.id).then(async () => setCategories(await api.ticketCategories()))}>×</button></div>)}</div></Modal>}
     </div></div>
   )
 }
