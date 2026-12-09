@@ -2552,3 +2552,51 @@
   font-size: 9px;
 }
 
+
+.tickets__toolbar > .select {
+  width: 145px;
+}
+
+.tickets__filter-toggle {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.tickets__filter-toggle--active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tickets__filter-panel {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.tickets__filter-panel .tickets__overdue {
+  align-self: end;
+  padding-bottom: 6px;
+}
+
+@media (max-width: 760px) {
+  .tickets__filter-panel {
+    grid-template-columns: 1fr;
+  }
+  .tickets__toolbar > .select {
+    width: calc(50% - 4px);
+  }
+  .tickets__search {
+    width: 100%;
+  }
+}
+

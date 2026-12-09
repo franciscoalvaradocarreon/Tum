@@ -33,6 +33,7 @@ export function Tickets() {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [viewName, setViewName] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
   const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
@@ -129,23 +130,23 @@ export function Tickets() {
       <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
       <div className="tickets__toolbar">
         <label className="tickets__search"><Search size={13} strokeWidth={1.8} /><input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar ticket" aria-label="Buscar ticket" /></label>
+        <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
+        <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Prioridad: todas' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
+        <button type="button" className={`tickets__filter-toggle ${filtersOpen ? 'tickets__filter-toggle--active' : ''}`} onClick={() => setFiltersOpen((value) => !value)}>Filtros{filtersOpen ? ' ▴' : ' ▾'}</button>
         <div className="tickets__presets"><button type="button" onClick={() => preset('all')}>Todos</button><button type="button" onClick={() => preset('mine')}>Mis tickets</button><button type="button" onClick={() => preset('unassigned')}>Sin asignar</button><button type="button" onClick={() => preset('overdue')}>Vencidos</button></div>
         <div className="tickets__save-view"><input className="input input--sm" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="Guardar vista" aria-label="Nombre de la vista" /><button type="button" className="icon-btn" aria-label="Guardar vista" title="Guardar vista" onClick={saveView}><Bookmark size={14} /></button></div>
         {savedViews.length > 0 && <div className="tickets__saved-views">{savedViews.map((view) => <span key={view.name}><button type="button" onClick={() => applyView(view.filters)}>{view.name}</button><button type="button" aria-label={`Eliminar vista ${view.name}`} onClick={() => { const next = savedViews.filter((item) => item.name !== view.name); setSavedViews(next); localStorage.setItem(viewKey, JSON.stringify(next)) }}><Trash2 size={10} /></button></span>)}</div>}
+        {filtersOpen && <div className="tickets__filter-panel">
+          <div className="field"><span className="field__label">Categoría</span><SelectMenu ariaLabel="Filtrar por categoría" value={categoryFilter} options={[{ value: 'all', label: 'Categoría: todas' }, ...categories.map((item) => ({ value: item.name, label: item.name }))]} onChange={setCategoryFilter} /></div>
+          <div className="field"><span className="field__label">Responsable</span><SelectMenu ariaLabel="Filtrar por responsable" value={assigneeFilter} options={[{ value: 'all', label: 'Responsable: todos' }, { value: 'none', label: 'Sin asignar' }, { value: 'me', label: 'Asignados a mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setAssigneeFilter} /></div>
+          <div className="field"><span className="field__label">Creador</span><SelectMenu ariaLabel="Filtrar por creador" value={creatorFilter} options={[{ value: 'all', label: 'Creador: todos' }, { value: 'me', label: 'Creados por mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setCreatorFilter} /></div>
+          <div className="field"><span className="field__label">Creado entre</span><div className="tickets__dates"><input className="input input--sm" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} aria-label="Fecha desde" /><input className="input input--sm" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label="Fecha hasta" /></div></div>
+          <label className="tickets__overdue"><input type="checkbox" checked={overdueOnly} onChange={(event) => setOverdueOnly(event.target.checked)} /> Solo SLA vencido</label>
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => preset('all')}>Limpiar</button>
+        </div>}
       </div>
       <div className="tickets">
         <aside className="tickets__list">
-          <div className="tickets__filters">
-            <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
-            <SelectMenu ariaLabel="Filtrar por prioridad" value={priorityFilter} options={[{ value: 'all', label: 'Prioridad: todas' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => setPriorityFilter(value as TicketPriority | 'all')} />
-          </div>
-          <div className="tickets__filters tickets__filters--advanced">
-            <SelectMenu ariaLabel="Filtrar por categoría" value={categoryFilter} options={[{ value: 'all', label: 'Categoría: todas' }, ...categories.map((item) => ({ value: item.name, label: item.name }))]} onChange={setCategoryFilter} />
-            <SelectMenu ariaLabel="Filtrar por responsable" value={assigneeFilter} options={[{ value: 'all', label: 'Responsable: todos' }, { value: 'none', label: 'Sin asignar' }, { value: 'me', label: 'Asignados a mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setAssigneeFilter} />
-            <SelectMenu ariaLabel="Filtrar por creador" value={creatorFilter} options={[{ value: 'all', label: 'Creador: todos' }, { value: 'me', label: 'Creados por mí' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setCreatorFilter} />
-            <div className="tickets__dates"><input className="input input--sm" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} aria-label="Fecha desde" /><input className="input input--sm" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label="Fecha hasta" /></div>
-            <label className="tickets__overdue"><input type="checkbox" checked={overdueOnly} onChange={(event) => setOverdueOnly(event.target.checked)} /> Solo SLA vencido</label>
-          </div>
           {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
           {filtered.map((ticket) => (
             <button type="button" key={ticket.id} className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
