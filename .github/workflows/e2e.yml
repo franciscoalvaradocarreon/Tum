@@ -91,6 +91,16 @@ jobs:
             FrontendReact/test-results
             FrontendReact/playwright-report
           if-no-files-found: ignore
+      - name: Contexto de fallo E2E
+        if: failure()
+        working-directory: FrontendReact
+        run: |
+          for f in test-results/*/error-context.md; do
+            [ -f "$f" ] || continue
+            detail=$(base64 -w0 "$f" | head -c 60000)
+            echo "::error title=Playwright failure::$detail"
+          done
+
       - name: Logs del backend si falla
         if: failure()
         run: tail -100 /tmp/tum-api.log || true
