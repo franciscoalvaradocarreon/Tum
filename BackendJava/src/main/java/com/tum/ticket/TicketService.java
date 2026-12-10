@@ -28,10 +28,15 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;
 
 @Service
 public class TicketService {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final TicketRepository tickets;
     private final TicketCommentRepository comments;
     private final WorkspaceRepository workspaces;
@@ -159,6 +164,18 @@ public class TicketService {
             recordIfChanged(ticket, actor, "issue", ticket.getIssue() == null ? null : ticket.getIssue().getKey(), issue.getKey());
             ticket.setIssue(issue);
         }
+        if (request.tags() != null) {
+            String value = request.tags().stream().map(String::trim).filter(tag -> !tag.isBlank()).distinct().collect(java.util.stream.Collectors.joining(","));
+            recordIfChanged(ticket, actor, "tags", ticket.getTags(), value);
+            ticket.setTags(value.isBlank() ? null : value);
+        }
+        if (request.customFields() != null) {
+            try {
+                ticket.setCustomFields(JSON.writeValueAsString(request.customFields()));
+            } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Los campos personalizados no son válidos.");
+            }
+        }
         if (request.status() != null) {
             recordIfChanged(ticket, actor, "status", ticket.getStatus().name(), request.status().name());
             TicketStatus nextStatus = request.status();
@@ -280,7 +297,7 @@ public class TicketService {
             try {
                 update(principal, id, new TicketDtos.UpdateTicketRequest(
                         request.status(), request.priority(), request.assigneeId(),
-                        null, null, null, request.category()));
+                        null, null, null, request.category(), null, null));
                 updated++;
             } catch (ApiException ignored) {
                 // Tickets fuera del alcance del usuario se omiten.
@@ -316,6 +333,68 @@ public class TicketService {
         record(source, actor, "duplicate", null, target.getKey());
         return dto(target);
     }
+
+    private List<String> splitTags(String tags) {
+        return tags == null || tags.isBlank() ? List.of() : Arrays.stream(tags.split(",")).map(String::trim).filter(tag -> !tag.isBlank()).toList();
+    }
+
+    private Map<String, String> parseMap(String value) {
+        if (value == null || value.isBlank()) return Map.of();
+        try {
+            return JSON.readValue(value, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+        } catch (Exception error) {
+            return Map.of();
+        }
+    }
+
+    @Transactional
+    public TicketDtos.TicketDto rateSatisfaction(AuthPrincipal principal, UUID id, TicketDtos.SatisfactionRequest request) {
+        Ticket ticket = find(principal, id);
+        if (!ticket.getRequester().getId().equals(principal.userId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo quien creó el ticket puede calificar.");
+        }
+        if (ticket.getStatus() != TicketStatus.resuelto && ticket.getStatus() != TicketStatus.cerrado) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Solo se puede calificar un ticket resuelto o cerrado.");
+        }
+        if (ticket.getSatisfactionRating() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Este ticket ya fue calificado.");
+        }
+        ticket.setSatisfactionRating(request.rating());
+        ticket.setSatisfactionComment(request.comment() == null ? null : request.comment().trim());
+        ticket.setSatisfactionAt(Instant.now());
+        record(ticket, user(principal.userId()), "satisfaction", null, String.valueOf(request.rating()));
+        return dto(ticket);
+    }
+
+    @Transactional(readOnly = true)
+    public ReportDto report(AuthPrincipal principal) {
+        boolean agent = isAgent(principal);
+        List<Ticket> all = tickets.findAllByWorkspaceIdOrderByCreatedAtDesc(principal.workspaceId()).stream()
+                .filter(ticket -> visible(ticket, principal.userId(), agent)).toList();
+        long open = all.stream().filter(ticket -> ticket.getStatus() != TicketStatus.resuelto && ticket.getStatus() != TicketStatus.cerrado).count();
+        long overdue = all.stream().filter(ticket -> ticket.getDueAt().isBefore(Instant.now()) && ticket.getResolvedAt() == null).count();
+        long resolved = all.stream().filter(ticket -> ticket.getResolvedAt() != null).count();
+        long compliant = all.stream().filter(ticket -> ticket.getResolvedAt() != null && !ticket.getResolvedAt().isAfter(ticket.getDueAt())).count();
+        double sla = resolved == 0 ? 100 : Math.round(compliant * 1000.0 / resolved) / 10.0;
+        double averageMinutes = all.stream().filter(ticket -> ticket.getResolvedAt() != null)
+                .mapToLong(ticket -> java.time.Duration.between(ticket.getCreatedAt(), ticket.getResolvedAt()).toMinutes())
+                .average().orElse(0);
+        int satisfactionCount = (int) all.stream().filter(ticket -> ticket.getSatisfactionRating() != null).count();
+        double satisfactionAverage = all.stream().filter(ticket -> ticket.getSatisfactionRating() != null)
+                .mapToInt(Ticket::getSatisfactionRating).average().orElse(0);
+        Map<String, Long> byStatus = new LinkedHashMap<>();
+        for (TicketStatus status : TicketStatus.values()) byStatus.put(status.name(), all.stream().filter(ticket -> ticket.getStatus() == status).count());
+        Map<String, Long> byPriority = new LinkedHashMap<>();
+        for (TicketPriority priority : TicketPriority.values()) byPriority.put(priority.name(), all.stream().filter(ticket -> ticket.getPriority() == priority).count());
+        Map<String, Long> byCategory = new LinkedHashMap<>();
+        all.forEach(ticket -> byCategory.merge(ticket.getCategory(), 1L, Long::sum));
+        return new ReportDto(all.size(), open, overdue, resolved, sla, Math.round(averageMinutes * 10.0) / 10.0,
+                satisfactionCount, Math.round(satisfactionAverage * 10.0) / 10.0, byStatus, byPriority, byCategory);
+    }
+
+    public record ReportDto(int total, long open, long overdue, long resolved, double slaCompliance,
+                            double averageResolutionMinutes, int satisfactionCount, double satisfactionAverage,
+                            Map<String, Long> byStatus, Map<String, Long> byPriority, Map<String, Long> byCategory) {}
 
     private Ticket find(AuthPrincipal principal, UUID id) {
         Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
@@ -364,6 +443,7 @@ public class TicketService {
                 t.getCreatedAt(), t.getUpdatedAt(), breached,
                 t.getDuplicateOf() == null ? null : t.getDuplicateOf().getId(),
                 t.getDuplicateOf() == null ? null : t.getDuplicateOf().getKey(),
+                t.getSatisfactionRating(), t.getSatisfactionComment(), splitTags(t.getTags()), parseMap(t.getCustomFields()),
                 comments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
                         .map(c -> new TicketDtos.CommentDto(c.getId(), c.getAuthor().getId(), c.getAuthor().getName(), c.getBody(), c.getCreatedAt()))
                         .toList(),

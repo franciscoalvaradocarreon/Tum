@@ -37,6 +37,16 @@ public class TicketController {
         return service.create(principal, request);
     }
 
+    @GetMapping("/reports")
+    public TicketService.ReportDto report(@AuthenticationPrincipal AuthPrincipal principal) {
+        return service.report(principal);
+    }
+
+    @PostMapping("/{id}/satisfaction")
+    public TicketDtos.TicketDto satisfaction(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @Valid @RequestBody TicketDtos.SatisfactionRequest request) {
+        return service.rateSatisfaction(principal, id, request);
+    }
+
     @PostMapping("/bulk")
     public java.util.Map<String, Integer> bulk(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody TicketDtos.BulkUpdateRequest request) {
         return java.util.Map.of("updated", service.bulkUpdate(principal, request));

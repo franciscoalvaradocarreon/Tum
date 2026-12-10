@@ -59,6 +59,21 @@ public class Ticket {
     @JoinColumn(name = "duplicate_of_id")
     private Ticket duplicateOf;
 
+    @Column(name = "satisfaction_rating")
+    private Integer satisfactionRating;
+
+    @Column(name = "satisfaction_comment", columnDefinition = "text")
+    private String satisfactionComment;
+
+    @Column(name = "satisfaction_at")
+    private Instant satisfactionAt;
+
+    @Column(columnDefinition = "text")
+    private String tags;
+
+    @Column(name = "custom_fields", columnDefinition = "text")
+    private String customFields;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TicketPriority priority;

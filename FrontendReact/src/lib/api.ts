@@ -614,12 +614,20 @@ export const api = {
     return request<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(input) })
   },
 
-  updateTicket(id: string, patch: Partial<Pick<Ticket, 'title' | 'description' | 'priority' | 'status' | 'assigneeId' | 'issueId' | 'category'>>) {
+  updateTicket(id: string, patch: Partial<Pick<Ticket, 'title' | 'description' | 'priority' | 'status' | 'assigneeId' | 'issueId' | 'category' | 'tags' | 'customFields'>>) {
     return request<Ticket>(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
   },
 
   bulkUpdateTickets(input: { ids: string[]; status?: string; priority?: string; assigneeId?: string; category?: string }) {
     return request<{ updated: number }>('/tickets/bulk', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  rateTicket(id: string, rating: number, comment: string) {
+    return request<Ticket>(`/tickets/${id}/satisfaction`, { method: 'POST', body: JSON.stringify({ rating, comment }) })
+  },
+
+  ticketReports() {
+    return request<{ total: number; open: number; overdue: number; resolved: number; slaCompliance: number; averageResolutionMinutes: number; satisfactionCount: number; satisfactionAverage: number; byStatus: Record<string, number>; byPriority: Record<string, number>; byCategory: Record<string, number> }>('/tickets/reports')
   },
 
   mergeTicket(id: string, targetId: string) {

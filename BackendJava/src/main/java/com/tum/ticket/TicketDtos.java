@@ -20,8 +20,11 @@ public final class TicketDtos {
 
     public record UpdateTicketRequest(
             TicketStatus status, TicketPriority priority, UUID assigneeId,
-            UUID issueId, String title, String description, String category
+            UUID issueId, String title, String description, String category,
+            List<String> tags, java.util.Map<String, String> customFields
     ) {}
+
+    public record SatisfactionRequest(@NotNull @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer rating, String comment) {}
 
     public record CommentRequest(@NotBlank @Size(max=4000) String body) {}
 
@@ -48,6 +51,8 @@ public final class TicketDtos {
             String priority, String status, int slaMinutes, Instant dueAt,
             Instant resolvedAt, boolean slaPaused, Instant createdAt, Instant updatedAt,
             boolean slaBreached, UUID duplicateOfId, String duplicateOfKey,
+            Integer satisfactionRating, String satisfactionComment, List<String> tags,
+            java.util.Map<String, String> customFields,
             List<CommentDto> comments, List<AttachmentDto> attachments, List<HistoryDto> history
     ) {}
 }

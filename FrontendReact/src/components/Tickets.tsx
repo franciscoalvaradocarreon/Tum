@@ -44,6 +44,12 @@ export function Tickets() {
   const [responsesOpen, setResponsesOpen] = useState(false)
   const [responseTitle, setResponseTitle] = useState('')
   const [responseBody, setResponseBody] = useState('')
+  const [tagsDraft, setTagsDraft] = useState('')
+  const [customDraft, setCustomDraft] = useState<Record<string, string>>({})
+  const [rating, setRating] = useState(0)
+  const [ratingComment, setRatingComment] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
+  const [report, setReport] = useState<Awaited<ReturnType<typeof api.ticketReports>> | null>(null)
   const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
   const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
@@ -111,6 +117,11 @@ export function Tickets() {
       && (!toDate || createdAt <= toDate)
   })
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null
+  useEffect(() => {
+    setTagsDraft(selected?.tags.join(', ') ?? '')
+    setCustomDraft(selected?.customFields ?? {})
+    setRating(0); setRatingComment('')
+  }, [selectedId, selected?.tags, selected?.customFields])
   const issueOptions = [{ value: 'none', label: 'Sin tarea vinculada' }, ...data.issues.filter((issue) => issue.type !== 'epic').map((issue) => ({ value: issue.id, label: `${issue.key} · ${issue.title}` }))]
   const assigneeOptions = [{ value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]
 
@@ -161,7 +172,7 @@ export function Tickets() {
 
   return (
     <div className="page"><div className="page__inner">
-      <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
+      <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => { setReportOpen(true); void api.ticketReports().then(setReport).catch(() => notify('No se pudieron cargar los reportes')) }}>Reportes</button><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
       <div className="tickets__toolbar">
         <label className="tickets__search"><Search size={13} strokeWidth={1.8} /><input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar ticket" aria-label="Buscar ticket" /></label>
         <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))]} onChange={(value) => setStatusFilter(value as TicketStatus | 'all')} />
@@ -218,11 +229,19 @@ export function Tickets() {
               <div className="field"><span className="field__label">Responsable</span><SelectMenu ariaLabel="Responsable del ticket" variant="bare" value={selected.assigneeId ?? 'none'} options={assigneeOptions} onChange={(value) => void patch(selected.id, { assigneeId: value === 'none' ? null : value })} /></div>
               <div className="field"><span className="field__label">Tarea vinculada</span><SelectMenu ariaLabel="Tarea vinculada" variant="bare" value={selected.issueId ?? 'none'} options={issueOptions} onChange={(value) => void patch(selected.id, { issueId: value === 'none' ? null : value })} /></div>
             </div>
+            <div className="tickets__custom-fields">
+              <label className="field"><span className="field__label">Etiquetas</span><input className="input input--sm" value={tagsDraft} onChange={(event) => setTagsDraft(event.target.value)} onBlur={() => void patch(selected.id, { tags: tagsDraft.split(',').map((tag) => tag.trim()).filter(Boolean) })} placeholder="separadas por coma" aria-label="Etiquetas del ticket" /></label>
+              {[['channel', 'Canal'], ['impact', 'Impacto'], ['urgency', 'Urgencia'], ['area', 'Área afectada']].map(([key, label]) => <label className="field" key={key}><span className="field__label">{label}</span><input className="input input--sm" value={customDraft[key] ?? ''} onChange={(event) => setCustomDraft((current) => ({ ...current, [key]: event.target.value }))} onBlur={() => void patch(selected.id, { customFields: { ...customDraft, [key]: customDraft[key] ?? '' } })} aria-label={label} /></label>)}
+            </div>
             <p className={`tickets__sla ${selected.slaBreached ? 'tickets__sla--late' : ''}`}>
               SLA {Math.round(selected.slaMinutes / 60)} h · vence {new Date(selected.dueAt).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
               {selected.slaPaused ? ' · pausado' : ''}{selected.slaBreached ? ' · vencido' : ''}
             </p>
             <p className="tickets__description">{selected.description || 'Sin descripción.'}</p>
+            {(selected.status === 'resuelto' || selected.status === 'cerrado') && <div className="tickets__satisfaction">
+              <h3>Satisfacción</h3>
+              {selected.satisfactionRating ? <p>{'★'.repeat(selected.satisfactionRating)}{'☆'.repeat(5 - selected.satisfactionRating)} <span>{selected.satisfactionRating}/5</span>{selected.satisfactionComment ? ` · ${selected.satisfactionComment}` : ''}</p> : selected.requesterId === data.currentUserId ? <div><div className="tickets__stars">{[1, 2, 3, 4, 5].map((value) => <button type="button" key={value} aria-label={`${value} estrellas`} onClick={() => setRating(value)}>{value <= rating ? '★' : '☆'}</button>)}</div><div className="tickets__rating-form"><input className="input input--sm" value={ratingComment} onChange={(event) => setRatingComment(event.target.value)} placeholder="Comentario opcional" aria-label="Comentario de satisfacción" /><button type="button" className="btn btn--primary btn--sm" disabled={!rating} onClick={() => { if (!selected || !rating) return; void api.rateTicket(selected.id, rating, ratingComment).then(async () => { await load(); notify('Gracias por tu calificación') }).catch(() => notify('No se pudo guardar la calificación')) }}>Enviar</button></div></div> : <p className="tickets__empty">Pendiente de calificar por quien creó el ticket.</p>}
+            </div>}
             <div className="tickets__attachments">
               {selected.attachments.map((attachment) => <TicketAttachmentView key={attachment.id} attachment={attachment} />)}
               <input ref={attachmentInput} type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAttachment(file); event.target.value = '' }} />
@@ -248,6 +267,9 @@ export function Tickets() {
       </Modal>}
       {mergeOpen && selected && <Modal title="Marcar como duplicado" description="Los comentarios se copiarán al ticket principal." onClose={() => setMergeOpen(false)} width={480} footer={<><button type="button" className="btn btn--quiet" onClick={() => setMergeOpen(false)}>Cancelar</button><button type="button" className="btn btn--primary" disabled={!mergeTargetId || mergeBusy} onClick={() => void mergeSelected()}>{mergeBusy ? 'Fusionando…' : 'Fusionar ticket'}</button></>}>
         <div className="field"><span className="field__label">Ticket principal</span><SelectMenu ariaLabel="Ticket principal" value={mergeTargetId} options={[{ value: '', label: 'Selecciona un ticket' }, ...tickets.filter((ticket) => ticket.id !== selected.id && !ticket.duplicateOfId).map((ticket) => ({ value: ticket.id, label: `${ticket.key} · ${ticket.title}` }))]} onChange={setMergeTargetId} /></div>
+      </Modal>}
+      {reportOpen && <Modal title="Reportes de tickets" description="Indicadores del espacio." onClose={() => setReportOpen(false)} width={620} footer={<button type="button" className="btn btn--secondary" onClick={() => setReportOpen(false)}>Cerrar</button>}>
+        {!report ? <p className="tickets__empty">Cargando…</p> : <div className="tickets__report"><div className="tickets__report-grid"><div><strong>{report.total}</strong><span>Total</span></div><div><strong>{report.open}</strong><span>Abiertos</span></div><div><strong>{report.overdue}</strong><span>Vencidos</span></div><div><strong>{report.resolved}</strong><span>Resueltos</span></div><div><strong>{report.slaCompliance}%</strong><span>Cumplimiento SLA</span></div><div><strong>{report.averageResolutionMinutes} min</strong><span>Resolución media</span></div><div><strong>{report.satisfactionAverage} / 5</strong><span>Satisfacción ({report.satisfactionCount})</span></div></div><div className="tickets__report-breakdown"><p><b>Por estado:</b> {Object.entries(report.byStatus).map(([key, value]) => `${STATUS_LABEL[key as TicketStatus]}: ${value}`).join(' · ')}</p><p><b>Por prioridad:</b> {Object.entries(report.byPriority).map(([key, value]) => `${PRIORITY_LABEL[key as TicketPriority]}: ${value}`).join(' · ')}</p><p><b>Por categoría:</b> {Object.entries(report.byCategory).map(([key, value]) => `${key}: ${value}`).join(' · ')}</p></div></div>}
       </Modal>}
       {responsesOpen && <Modal title="Respuestas rápidas" description="Plantillas para responder más rápido." onClose={() => setResponsesOpen(false)} width={560} footer={<button type="button" className="btn btn--secondary" onClick={() => setResponsesOpen(false)}>Cerrar</button>}>
         <div className="tickets__responses">

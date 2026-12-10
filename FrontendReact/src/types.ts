@@ -149,6 +149,10 @@ export interface Ticket {
   slaBreached: boolean
   duplicateOfId: string | null
   duplicateOfKey: string | null
+  satisfactionRating: number | null
+  satisfactionComment: string | null
+  tags: string[]
+  customFields: Record<string, string>
   comments: TicketComment[]
   attachments: Array<{ id: string; originalName: string; contentType: string; size: number }>
   history: Array<{ id: string; actorId: string | null; actorName: string; field: string; oldValue: string | null; newValue: string | null; createdAt: string }>

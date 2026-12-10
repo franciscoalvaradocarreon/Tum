@@ -671,3 +671,19 @@ test('crea y usa una respuesta rápida', async ({ page }) => {
   await modal.getByRole('button', { name: 'Usar', exact: true }).last().click()
   await expect(page.getByLabel('Comentario del ticket')).toHaveValue('Respondemos tu solicitud.')
 })
+
+
+test('califica un ticket cerrado', async ({ page }) => {
+  const title = `Satisfacción ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  await page.locator('.modal').last().getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await page.locator('.modal').last().getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByLabel('Estado del ticket').click()
+  await page.getByRole('option', { name: 'Cerrado', exact: true }).click()
+  await page.getByRole('button', { name: '5 estrellas' }).click()
+  await page.getByLabel('Comentario de satisfacción').fill('Excelente atención')
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  await expect(page.getByText('5/5')).toBeVisible()
+})
