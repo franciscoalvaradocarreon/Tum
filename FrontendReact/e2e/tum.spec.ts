@@ -544,7 +544,12 @@ test('registra y limpia los no leídos de un mensaje directo', async ({ request 
   expect(sent.ok()).toBeTruthy()
   await expect.poll(async () => {
     const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
-    return unread.direct?.[anaId] ?? 0
+    const count = unread.direct?.[anaId] ?? 0
+    if (count === 0) {
+      const sentBody = await sent.json()
+      throw new Error(`unread=${JSON.stringify(unread)} sent=${JSON.stringify(sentBody)} ana=${anaId} admin=${bootstrap.user.id}`)
+    }
+    return count
   }, { timeout: 15000 }).toBeGreaterThan(0)
 
   await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
