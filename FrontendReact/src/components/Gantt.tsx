@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -39,6 +39,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const notify = useToast()
   const [offset, setOffset] = useState(0)
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
   const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const skipClick = useRef(false)
   const canEdit = canEditProject(project)
@@ -74,6 +75,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
       .map((sprint) => ({ id: sprint.id, label: sprint.name, state: sprint.state, tasks: tasks.filter((task) => task.sprintId === sprint.id) })),
     { id: 'backlog', label: 'Sin sprint', state: 'backlog' as const, tasks: tasks.filter((task) => !task.sprintId) },
   ].filter((group) => group.tasks.length > 0)
+
+  const isCollapsed = (group: (typeof groups)[number]) => collapsedGroups[group.id] ?? group.tasks.every((task) => task.status === 'done')
+
+  function toggleGroup(id: string, group: (typeof groups)[number]) {
+    setCollapsedGroups((current) => ({ ...current, [id]: !(current[id] ?? group.tasks.every((task) => task.status === 'done')) }))
+  }
 
   const weekendBands = useMemo(() => {
     const bands: Array<{ left: number; width: number }> = []
@@ -212,11 +219,11 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
               </div>
               {groups.map((group) => (
                 <div key={group.id}>
-                  <div className="gantt__group" style={{ height: 30 }}>
-                    <span>{group.label}</span>
+                  <button type="button" className="gantt__group" style={{ height: 30 }} onClick={() => toggleGroup(group.id, group)} aria-expanded={!isCollapsed(group)}>
+                    <span>{isCollapsed(group) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}{group.label}</span>
                     <small>{group.tasks.length}</small>
-                  </div>
-                  {group.tasks.map((issue) => {
+                  </button>
+                  {!isCollapsed(group) && group.tasks.map((issue) => {
                     const member = memberById(data, issue.assigneeId)
                     return (
                       <div className="gantt__task-cell" key={issue.id} style={{ height: ROW_HEIGHT }}>
@@ -276,8 +283,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
 
                 {groups.map((group) => (
                   <div key={group.id}>
-                    <div className="gantt__group-row" style={{ height: 30 }} />
-                    {group.tasks.map((issue) => {
+                    <button type="button" className="gantt__group-row" style={{ height: 30 }} onClick={() => toggleGroup(group.id, group)} aria-label={`Alternar ${group.label}`} />
+                    {!isCollapsed(group) && group.tasks.map((issue) => {
                       const position = bar(issue)
                       return (
                         <div className="gantt__row" key={issue.id} style={{ height: ROW_HEIGHT }}>
