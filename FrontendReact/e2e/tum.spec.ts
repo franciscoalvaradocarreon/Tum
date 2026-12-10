@@ -669,16 +669,15 @@ test('fusiona un ticket duplicado conservando comentarios', async ({ page }) => 
 test('aplica acciones masivas a varios tickets', async ({ page }) => {
   await login(page)
   await page.getByRole('button', { name: 'Tickets', exact: true }).click()
-  for (const title of [`Masivo A ${Date.now()}`, `Masivo B ${Date.now()}`]) {
+  const stamp = Date.now()
+  for (const title of [`Masivo A ${stamp}`, `Masivo B ${stamp}`]) {
     await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
     const modal = page.locator('.modal').last()
     await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
     await modal.getByRole('button', { name: 'Crear ticket' }).click()
   }
-  const firstKey = await page.locator('.tickets__item strong').nth(0).innerText()
-  const secondKey = await page.locator('.tickets__item strong').nth(1).innerText()
-  await page.getByLabel(`Seleccionar ${firstKey}`).check()
-  await page.getByLabel(`Seleccionar ${secondKey}`).check()
+  await page.getByRole('textbox', { name: 'Buscar ticket' }).fill(String(stamp))
+  await page.getByRole('button', { name: 'Seleccionar todos' }).click()
   await expect(page.getByText('2 seleccionados')).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar seleccionados' }).click()
   await expect(page.getByText(/2 tickets actualizados/)).toBeVisible({ timeout: 10000 })
