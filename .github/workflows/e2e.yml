@@ -91,6 +91,16 @@ jobs:
             FrontendReact/test-results
             FrontendReact/playwright-report
           if-no-files-found: ignore
+      - name: Resumen de fallos
+        if: failure()
+        working-directory: FrontendReact
+        run: |
+          for f in test-results/*/error-context.md; do
+            [ -f "$f" ] || continue
+            echo "::error title=Playwright failure::$f"
+            sed -n '1,25p' "$f"
+          done
+
       - name: Logs del backend si falla
         if: failure()
         run: tail -100 /tmp/tum-api.log || true
