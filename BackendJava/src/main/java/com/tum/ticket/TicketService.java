@@ -273,6 +273,34 @@ public class TicketService {
         histories.save(history);
     }
 
+    @Transactional
+    public TicketDtos.TicketDto merge(AuthPrincipal principal, UUID id, UUID targetId) {
+        Ticket source = find(principal, id);
+        Ticket target = find(principal, targetId);
+        if (source.getId().equals(target.getId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No puedes fusionar un ticket consigo mismo.");
+        }
+        if (target.getDuplicateOf() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El ticket destino ya es un duplicado.");
+        }
+        User actor = user(principal.userId());
+        for (TicketComment original : comments.findAllByTicketIdOrderByCreatedAtAsc(source.getId())) {
+            TicketComment copy = new TicketComment();
+            copy.setTicket(target);
+            copy.setAuthor(original.getAuthor());
+            copy.setBody("[Fusionado de " + source.getKey() + "] " + original.getBody());
+            copy.setCreatedAt(original.getCreatedAt());
+            comments.save(copy);
+        }
+        record(target, actor, "merged", source.getKey(), target.getKey());
+        source.setDuplicateOf(target);
+        source.setStatus(TicketStatus.cerrado);
+        source.setResolvedAt(Instant.now());
+        source.setUpdatedAt(Instant.now());
+        record(source, actor, "duplicate", null, target.getKey());
+        return dto(target);
+    }
+
     private Ticket find(AuthPrincipal principal, UUID id) {
         Ticket ticket = tickets.findByIdAndWorkspaceId(id, principal.workspaceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "El ticket no existe."));
@@ -318,6 +346,8 @@ public class TicketService {
                 t.getCategory(), t.getPriority().name(), t.getStatus().name(),
                 t.getSlaMinutes(), t.getDueAt(), t.getResolvedAt(), t.getSlaPausedAt() != null,
                 t.getCreatedAt(), t.getUpdatedAt(), breached,
+                t.getDuplicateOf() == null ? null : t.getDuplicateOf().getId(),
+                t.getDuplicateOf() == null ? null : t.getDuplicateOf().getKey(),
                 comments.findAllByTicketIdOrderByCreatedAtAsc(t.getId()).stream()
                         .map(c -> new TicketDtos.CommentDto(c.getId(), c.getAuthor().getId(), c.getAuthor().getName(), c.getBody(), c.getCreatedAt()))
                         .toList(),

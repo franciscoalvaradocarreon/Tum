@@ -25,6 +25,8 @@ public final class TicketDtos {
 
     public record CommentRequest(@NotBlank @Size(max=4000) String body) {}
 
+    public record MergeRequest(@NotNull UUID targetId) {}
+
     public record CommentDto(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
     public record HistoryDto(UUID id, UUID actorId, String actorName, String field, String oldValue, String newValue, Instant createdAt) {}
@@ -37,6 +39,7 @@ public final class TicketDtos {
             UUID issueId, String issueKey, String category,
             String priority, String status, int slaMinutes, Instant dueAt,
             Instant resolvedAt, boolean slaPaused, Instant createdAt, Instant updatedAt,
-            boolean slaBreached, List<CommentDto> comments, List<AttachmentDto> attachments, List<HistoryDto> history
+            boolean slaBreached, UUID duplicateOfId, String duplicateOfKey,
+            List<CommentDto> comments, List<AttachmentDto> attachments, List<HistoryDto> history
     ) {}
 }

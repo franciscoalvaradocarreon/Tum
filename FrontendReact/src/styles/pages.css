@@ -2626,3 +2626,29 @@
   }
 }
 
+
+.tickets__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tickets__duplicate-link {
+  margin-top: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 9px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tickets__duplicate-chip {
+  margin-left: 5px;
+  color: var(--accent);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+

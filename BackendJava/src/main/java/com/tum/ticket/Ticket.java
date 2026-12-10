@@ -55,6 +55,10 @@ public class Ticket {
     @JoinColumn(name = "category_id")
     private TicketCategory categoryRef;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "duplicate_of_id")
+    private Ticket duplicateOf;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TicketPriority priority;

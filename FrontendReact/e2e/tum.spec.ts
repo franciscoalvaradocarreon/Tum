@@ -637,3 +637,29 @@ test('busca tickets y guarda una vista', async ({ page }) => {
   await page.getByRole('button', { name: 'Tickets', exact: true }).click()
   await expect(page.getByRole('button', { name: view, exact: true })).toBeVisible()
 })
+
+
+test('fusiona un ticket duplicado conservando comentarios', async ({ page }) => {
+  const first = `Principal ${Date.now()}`
+  const duplicate = `Duplicado ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  let modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(first)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(duplicate)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByPlaceholder('Agregar comentario').fill('Comentario del duplicado')
+  await page.getByRole('button', { name: 'Comentar', exact: true }).click()
+  await page.getByRole('button', { name: 'Marcar duplicado' }).click()
+  modal = page.locator('.modal').last()
+  await modal.getByLabel('Ticket principal').click()
+  await page.getByRole('option', { name: new RegExp(first) }).click()
+  await modal.getByRole('button', { name: 'Fusionar ticket' }).click()
+  await expect(page.locator('.tickets__detail-head h2')).toHaveText(first)
+  await expect(page.getByText('Comentario del duplicado')).toBeVisible()
+  await expect(page.locator('.tickets__duplicate-chip').first()).toBeVisible()
+})

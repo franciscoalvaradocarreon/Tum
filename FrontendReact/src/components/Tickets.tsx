@@ -35,6 +35,9 @@ export function Tickets() {
   const [toDate, setToDate] = useState('')
   const [viewName, setViewName] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [mergeOpen, setMergeOpen] = useState(false)
+  const [mergeTargetId, setMergeTargetId] = useState('')
+  const [mergeBusy, setMergeBusy] = useState(false)
   const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
   const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
@@ -130,6 +133,15 @@ export function Tickets() {
     try { await api.addTicketComment(selected.id, comment.trim()); setComment(''); await load() } catch { notify('No se pudo agregar el comentario') }
   }
 
+  async function mergeSelected() {
+    if (!selected || !mergeTargetId) return
+    setMergeBusy(true)
+    try {
+      const target = await api.mergeTicket(selected.id, mergeTargetId)
+      setMergeOpen(false); setSelectedId(target.id); await load(); notify('Ticket fusionado')
+    } catch { notify('No se pudo fusionar el ticket') } finally { setMergeBusy(false) }
+  }
+
   return (
     <div className="page"><div className="page__inner">
       <div className="page-head"><div><p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Soporte</p><h1>Tickets</h1><p className="page-head__sub">Solicitudes generales del espacio, con SLA y seguimiento compartido.</p></div><div className="page-head__actions"><button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(true)}><Settings2 size={14} /> Categorías</button><button type="button" className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={14} /> Nuevo ticket</button></div></div>
@@ -155,7 +167,7 @@ export function Tickets() {
           {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
           {filtered.map((ticket) => (
             <button type="button" key={ticket.id} className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
-              <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span></span>
+              <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span>{ticket.duplicateOfKey && <span className="tickets__duplicate-chip">Duplicado</span>}</span>
               <span>{ticket.title}</span>
               <small>{ticket.requesterName} · {PRIORITY_LABEL[ticket.priority]}{ticket.slaBreached && <b className="tickets__breach"><AlertTriangle size={10} /> SLA vencido</b>}</small>
             </button>
@@ -163,7 +175,7 @@ export function Tickets() {
         </aside>
         <section className="tickets__detail" ref={detailRef}>
           {!selected ? <div className="tickets__placeholder"><TicketIcon size={22} /><span>Selecciona un ticket</span></div> : <>
-            <header className="tickets__detail-head"><div><span className="tickets__key">{selected.key}</span><h2>{selected.title}</h2><p>Solicitó {selected.requesterName} · {new Date(selected.createdAt).toLocaleDateString('es-MX')}</p></div><span className={`tickets__status tickets__status--${selected.status}`}>{STATUS_LABEL[selected.status]}</span></header>
+            <header className="tickets__detail-head"><div><span className="tickets__key">{selected.key}</span><h2>{selected.title}</h2><p>Solicitó {selected.requesterName} · {new Date(selected.createdAt).toLocaleDateString('es-MX')}</p>{selected.duplicateOfKey && <button type="button" className="tickets__duplicate-link" onClick={() => { const original = tickets.find((ticket) => ticket.id === selected.duplicateOfId); if (original) setSelectedId(original.id) }}>Duplicado de {selected.duplicateOfKey}</button>}</div><div className="tickets__head-actions"><span className={`tickets__status tickets__status--${selected.status}`}>{STATUS_LABEL[selected.status]}</span>{!selected.duplicateOfId && <button type="button" className="btn btn--quiet btn--sm" onClick={() => { setMergeTargetId(''); setMergeOpen(true) }}>Marcar duplicado</button>}</div></header>
             <div className="tickets__meta">
               <div className="field"><span className="field__label">Estado</span><SelectMenu ariaLabel="Estado del ticket" variant="bare" value={selected.status} options={(Object.keys(STATUS_LABEL) as TicketStatus[]).map((value) => ({ value, label: STATUS_LABEL[value] }))} onChange={(value) => void patch(selected.id, { status: value as TicketStatus })} /></div>
               <div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad del ticket" variant="bare" value={selected.priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => void patch(selected.id, { priority: value as TicketPriority })} /></div>
@@ -198,6 +210,9 @@ export function Tickets() {
       </div>
       {creating && <Modal title="Nuevo ticket" description="Una solicitud general para todo el espacio." onClose={() => setCreating(false)} width={560} footer={<><button type="button" className="btn btn--quiet" onClick={() => setCreating(false)}>Cancelar</button><button type="button" className="btn btn--primary" onClick={() => void create()}>Crear ticket</button></>}>
         <div className="tickets__form"><label className="form-field"><span className="field__label">Asunto</span><input className="input" value={title} onChange={(event) => setTitle(event.target.value)} autoFocus /></label><label className="form-field"><span className="field__label">Descripción</span><textarea className="input" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="tickets__form-row"><div className="field"><span className="field__label">Prioridad</span><SelectMenu ariaLabel="Prioridad inicial" value={priority} options={(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))} onChange={(value) => setPriority(value as TicketPriority)} /></div><div className="field"><span className="field__label">Categoría</span><SelectMenu ariaLabel="Categoría del ticket" value={category} options={categories.map((item) => ({ value: item.name, label: item.parentName ? `${item.parentName} / ${item.name}` : item.name }))} onChange={setCategory} /></div></div></div>
+      </Modal>}
+      {mergeOpen && selected && <Modal title="Marcar como duplicado" description="Los comentarios se copiarán al ticket principal." onClose={() => setMergeOpen(false)} width={480} footer={<><button type="button" className="btn btn--quiet" onClick={() => setMergeOpen(false)}>Cancelar</button><button type="button" className="btn btn--primary" disabled={!mergeTargetId || mergeBusy} onClick={() => void mergeSelected()}>{mergeBusy ? 'Fusionando…' : 'Fusionar ticket'}</button></>}>
+        <div className="field"><span className="field__label">Ticket principal</span><SelectMenu ariaLabel="Ticket principal" value={mergeTargetId} options={[{ value: '', label: 'Selecciona un ticket' }, ...tickets.filter((ticket) => ticket.id !== selected.id && !ticket.duplicateOfId).map((ticket) => ({ value: ticket.id, label: `${ticket.key} · ${ticket.title}` }))]} onChange={setMergeTargetId} /></div>
       </Modal>}
       {categoriesOpen && <Modal title="Categorías de tickets" description="Catálogo de categorías del espacio." onClose={() => setCategoriesOpen(false)} width={520} footer={<button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(false)}>Cerrar</button>}><div className="tickets__categories"><div className="tickets__category-add"><input className="input" value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder="Nueva categoría" aria-label="Nueva categoría" /><button type="button" className="btn btn--primary btn--sm" onClick={() => { if (!newCategory.trim()) return; void api.createTicketCategory({ name: newCategory.trim() }).then(async () => { setNewCategory(''); setCategories(await api.ticketCategories()) }).catch(() => notify('No se pudo crear la categoría')) }}>Agregar</button></div>{categories.map((item) => <div className="tickets__category-row" key={item.id}><span>{item.parentName ? `${item.parentName} / ` : ''}{item.name}</span><button type="button" className="icon-btn" aria-label={`Eliminar categoría ${item.name}`} onClick={() => void api.deleteTicketCategory(item.id).then(async () => setCategories(await api.ticketCategories()))}>×</button></div>)}</div></Modal>}
     </div></div>

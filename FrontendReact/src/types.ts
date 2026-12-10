@@ -141,6 +141,8 @@ export interface Ticket {
   createdAt: string
   updatedAt: string
   slaBreached: boolean
+  duplicateOfId: string | null
+  duplicateOfKey: string | null
   comments: TicketComment[]
   attachments: Array<{ id: string; originalName: string; contentType: string; size: number }>
   history: Array<{ id: string; actorId: string | null; actorName: string; field: string; oldValue: string | null; newValue: string | null; createdAt: string }>

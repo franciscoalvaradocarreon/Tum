@@ -605,6 +605,10 @@ export const api = {
     return request<Ticket>(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
   },
 
+  mergeTicket(id: string, targetId: string) {
+    return request<Ticket>(`/tickets/${id}/merge`, { method: 'POST', body: JSON.stringify({ targetId }) })
+  },
+
   addTicketComment(id: string, body: string) {
     return request<Ticket>(`/tickets/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) })
   },

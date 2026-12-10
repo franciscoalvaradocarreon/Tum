@@ -42,6 +42,11 @@ public class TicketController {
         return service.update(principal, id, request);
     }
 
+    @PostMapping("/{id}/merge")
+    public TicketDtos.TicketDto merge(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @Valid @RequestBody TicketDtos.MergeRequest request) {
+        return service.merge(principal, id, request.targetId());
+    }
+
     @PostMapping("/{id}/comments")
     public TicketDtos.TicketDto comment(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @Valid @RequestBody TicketDtos.CommentRequest request) {
         return service.comment(principal, id, request.body());
