@@ -2652,3 +2652,45 @@
   letter-spacing: .04em;
 }
 
+
+.tickets__item-wrap {
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+
+.tickets__item-wrap .tickets__item {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.tickets__select {
+  margin: 11px 0 0 6px;
+  accent-color: var(--accent);
+}
+
+.tickets__bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 9px;
+}
+
+.tickets__bulk strong {
+  margin-right: 4px;
+  color: var(--ink);
+  font-size: 9px;
+}
+
+.tickets__bulk .select {
+  width: 125px;
+}
+

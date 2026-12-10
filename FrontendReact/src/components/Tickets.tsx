@@ -38,11 +38,14 @@ export function Tickets() {
   const [mergeOpen, setMergeOpen] = useState(false)
   const [mergeTargetId, setMergeTargetId] = useState('')
   const [mergeBusy, setMergeBusy] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkBusy, setBulkBusy] = useState(false)
   const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
   const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
   const load = () => api.tickets().then((result) => {
     setTickets(result)
+    setSelectedIds((current) => current.filter((id) => result.some((ticket) => ticket.id === id)))
     const pending = sessionStorage.getItem('tum.openTicket')
     if (pending && result.some((ticket) => ticket.id === pending)) {
       setSelectedId(pending); sessionStorage.removeItem('tum.openTicket')
@@ -133,6 +136,15 @@ export function Tickets() {
     try { await api.addTicketComment(selected.id, comment.trim()); setComment(''); await load() } catch { notify('No se pudo agregar el comentario') }
   }
 
+  async function bulkUpdate(input: { status?: TicketStatus; priority?: TicketPriority; assigneeId?: string; category?: string }) {
+    if (!selectedIds.length) return
+    setBulkBusy(true)
+    try {
+      const result = await api.bulkUpdateTickets({ ids: selectedIds, ...input })
+      setSelectedIds([]); await load(); notify(`${result.updated} ticket${result.updated === 1 ? '' : 's'} actualizado${result.updated === 1 ? '' : 's'}`)
+    } catch { notify('No se pudieron actualizar los tickets') } finally { setBulkBusy(false) }
+  }
+
   async function mergeSelected() {
     if (!selected || !mergeTargetId) return
     setMergeBusy(true)
@@ -162,15 +174,32 @@ export function Tickets() {
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => preset('all')}>Limpiar</button>
         </div>}
       </div>
+      {selectedIds.length > 0 && <div className="tickets__bulk">
+        <strong>{selectedIds.length} seleccionado{selectedIds.length === 1 ? '' : 's'}</strong>
+        <SelectMenu ariaLabel="Asignar varios tickets" value="" options={[{ value: '', label: 'Asignar a…' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={(value) => { if (value) void bulkUpdate({ assigneeId: value }) }} />
+        <SelectMenu ariaLabel="Prioridad masiva" value="" options={[{ value: '', label: 'Prioridad…' }, ...(Object.keys(PRIORITY_LABEL) as TicketPriority[]).map((value) => ({ value, label: PRIORITY_LABEL[value] }))]} onChange={(value) => { if (value) void bulkUpdate({ priority: value as TicketPriority }) }} />
+        <SelectMenu ariaLabel="Categoría masiva" value="" options={[{ value: '', label: 'Categoría…' }, ...categories.map((item) => ({ value: item.name, label: item.name }))]} onChange={(value) => { if (value) void bulkUpdate({ category: value }) }} />
+        <button type="button" className="btn btn--quiet btn--sm" disabled={bulkBusy} onClick={() => void bulkUpdate({ status: 'cerrado' })}>Cerrar seleccionados</button>
+        <button type="button" className="btn btn--quiet btn--sm" onClick={() => setSelectedIds([])}>Limpiar</button>
+      </div>}
       <div className="tickets">
         <aside className="tickets__list">
           {filtered.length === 0 && <p className="tickets__empty">No hay tickets con estos filtros.</p>}
           {filtered.map((ticket) => (
-            <button type="button" key={ticket.id} className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
-              <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span>{ticket.duplicateOfKey && <span className="tickets__duplicate-chip">Duplicado</span>}</span>
-              <span>{ticket.title}</span>
-              <small>{ticket.requesterName} · {PRIORITY_LABEL[ticket.priority]}{ticket.slaBreached && <b className="tickets__breach"><AlertTriangle size={10} /> SLA vencido</b>}</small>
-            </button>
+            <div className="tickets__item-wrap" key={ticket.id}>
+              <input
+                type="checkbox"
+                className="tickets__select"
+                aria-label={`Seleccionar ${ticket.key}`}
+                checked={selectedIds.includes(ticket.id)}
+                onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, ticket.id] : current.filter((id) => id !== ticket.id))}
+              />
+              <button type="button" className={`tickets__item ${ticket.id === selectedId ? 'tickets__item--active' : ''}`} onClick={() => setSelectedId(ticket.id)}>
+                <span className="tickets__item-top"><strong>{ticket.key}</strong><span className={`tickets__status tickets__status--${ticket.status}`}>{STATUS_LABEL[ticket.status]}</span>{ticket.duplicateOfKey && <span className="tickets__duplicate-chip">Duplicado</span>}</span>
+                <span>{ticket.title}</span>
+                <small>{ticket.requesterName} · {PRIORITY_LABEL[ticket.priority]}{ticket.slaBreached && <b className="tickets__breach"><AlertTriangle size={10} /> SLA vencido</b>}</small>
+              </button>
+            </div>
           ))}
         </aside>
         <section className="tickets__detail" ref={detailRef}>

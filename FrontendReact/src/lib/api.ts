@@ -605,6 +605,10 @@ export const api = {
     return request<Ticket>(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
   },
 
+  bulkUpdateTickets(input: { ids: string[]; status?: string; priority?: string; assigneeId?: string; category?: string }) {
+    return request<{ updated: number }>('/tickets/bulk', { method: 'POST', body: JSON.stringify(input) })
+  },
+
   mergeTicket(id: string, targetId: string) {
     return request<Ticket>(`/tickets/${id}/merge`, { method: 'POST', body: JSON.stringify({ targetId }) })
   },

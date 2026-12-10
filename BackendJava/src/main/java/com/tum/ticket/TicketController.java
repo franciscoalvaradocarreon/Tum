@@ -37,6 +37,11 @@ public class TicketController {
         return service.create(principal, request);
     }
 
+    @PostMapping("/bulk")
+    public java.util.Map<String, Integer> bulk(@AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody TicketDtos.BulkUpdateRequest request) {
+        return java.util.Map.of("updated", service.bulkUpdate(principal, request));
+    }
+
     @PatchMapping("/{id}")
     public TicketDtos.TicketDto update(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID id, @RequestBody TicketDtos.UpdateTicketRequest request) {
         return service.update(principal, id, request);

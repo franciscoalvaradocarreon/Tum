@@ -27,6 +27,14 @@ public final class TicketDtos {
 
     public record MergeRequest(@NotNull UUID targetId) {}
 
+    public record BulkUpdateRequest(
+            @NotNull List<UUID> ids,
+            TicketStatus status,
+            TicketPriority priority,
+            UUID assigneeId,
+            String category
+    ) {}
+
     public record CommentDto(UUID id, UUID authorId, String authorName, String body, Instant createdAt) {}
 
     public record HistoryDto(UUID id, UUID actorId, String actorName, String field, String oldValue, String newValue, Instant createdAt) {}

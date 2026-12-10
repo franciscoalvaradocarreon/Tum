@@ -274,6 +274,22 @@ public class TicketService {
     }
 
     @Transactional
+    public int bulkUpdate(AuthPrincipal principal, TicketDtos.BulkUpdateRequest request) {
+        int updated = 0;
+        for (UUID id : request.ids()) {
+            try {
+                update(principal, id, new TicketDtos.UpdateTicketRequest(
+                        request.status(), request.priority(), request.assigneeId(),
+                        null, null, null, request.category()));
+                updated++;
+            } catch (ApiException ignored) {
+                // Tickets fuera del alcance del usuario se omiten.
+            }
+        }
+        return updated;
+    }
+
+    @Transactional
     public TicketDtos.TicketDto merge(AuthPrincipal principal, UUID id, UUID targetId) {
         Ticket source = find(principal, id);
         Ticket target = find(principal, targetId);
