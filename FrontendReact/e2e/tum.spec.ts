@@ -538,6 +538,7 @@ test('registra y limpia los no leídos de un mensaje directo', async ({ request 
   const anaId = bootstrap.members.find((member: { email: string }) => member.email === ANA.email).id
 
   await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
+  await new Promise((resolve) => setTimeout(resolve, 500))
   const text = `No leído E2E ${Date.now()}`
   const sent = await request.post(API_URL + '/chat', { headers: headersAna, data: { recipientId: bootstrap.user.id, body: text } })
   expect(sent.ok()).toBeTruthy()
