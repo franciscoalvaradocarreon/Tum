@@ -8,6 +8,7 @@ import type {
   ChatMessage,
   ChatUnread,
   Ticket,
+  TicketCannedResponse,
   TicketCategory,
   IssuePatch,
   Issue,
@@ -558,6 +559,18 @@ export const api = {
 
   deleteSprint(id: string) {
     return request<void>(`/sprints/${id}`, { method: 'DELETE' })
+  },
+
+  ticketCannedResponses() {
+    return request<TicketCannedResponse[]>('/ticket-canned-responses')
+  },
+
+  createTicketCannedResponse(input: { title: string; body: string }) {
+    return request<TicketCannedResponse>('/ticket-canned-responses', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  deleteTicketCannedResponse(id: string) {
+    return request<void>(`/ticket-canned-responses/${id}`, { method: 'DELETE' })
   },
 
   ticketCategories() {

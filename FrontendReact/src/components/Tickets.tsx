@@ -1,6 +1,6 @@
 import { AlertTriangle, Bookmark, Paperclip, Plus, Search, Settings2, Ticket as TicketIcon, FileText, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Ticket, TicketCategory, TicketPriority, TicketStatus } from '../types'
+import type { Ticket, TicketCannedResponse, TicketCategory, TicketPriority, TicketStatus } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
 import { Modal, SelectMenu, useToast } from './ui'
@@ -40,6 +40,10 @@ export function Tickets() {
   const [mergeBusy, setMergeBusy] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [responses, setResponses] = useState<TicketCannedResponse[]>([])
+  const [responsesOpen, setResponsesOpen] = useState(false)
+  const [responseTitle, setResponseTitle] = useState('')
+  const [responseBody, setResponseBody] = useState('')
   const [savedViews, setSavedViews] = useState<Array<{ name: string; filters: Record<string, unknown> }>>([])
   const viewKey = `tum.ticket-views.${data.workspace.id}.${data.currentUserId}`
 
@@ -82,6 +86,7 @@ export function Tickets() {
     applyView(kind === 'mine' ? { ...base, assignee: 'me' } : kind === 'unassigned' ? { ...base, assignee: 'none' } : kind === 'overdue' ? { ...base, overdue: true } : { ...base, assignee: 'all' })
   }
 
+  useEffect(() => { void api.ticketCannedResponses().then(setResponses).catch(() => undefined) }, [])
   useEffect(() => { void api.ticketCategories().then((result) => { setCategories(result); if (result[0]) setCategory(result[0].name) }).catch(() => undefined) }, [])
 
   const filtered = tickets.filter((ticket) => {
@@ -233,7 +238,7 @@ export function Tickets() {
               ))}
             </div>
             <div className="tickets__comments">{selected.comments.map((item) => <div key={item.id} className="tickets__comment"><strong>{item.authorName}</strong><span>{item.body}</span></div>)}{selected.comments.length === 0 && <p className="tickets__empty">Sin comentarios.</p>}</div>
-            <div className="tickets__composer"><input className="input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Agregar comentario" aria-label="Comentario del ticket" onKeyDown={(event) => { if (event.key === 'Enter') void sendComment() }} /><button type="button" className="btn btn--secondary btn--sm" onClick={() => void sendComment()}>Comentar</button></div>
+            <div className="tickets__composer"><button type="button" className="btn btn--quiet btn--sm" onClick={() => setResponsesOpen(true)}>Respuestas rápidas</button><input className="input" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Agregar comentario" aria-label="Comentario del ticket" onKeyDown={(event) => { if (event.key === 'Enter') void sendComment() }} /><button type="button" className="btn btn--secondary btn--sm" onClick={() => void sendComment()}>Comentar</button></div>
           </>}
         </section>
       </div>
@@ -242,6 +247,12 @@ export function Tickets() {
       </Modal>}
       {mergeOpen && selected && <Modal title="Marcar como duplicado" description="Los comentarios se copiarán al ticket principal." onClose={() => setMergeOpen(false)} width={480} footer={<><button type="button" className="btn btn--quiet" onClick={() => setMergeOpen(false)}>Cancelar</button><button type="button" className="btn btn--primary" disabled={!mergeTargetId || mergeBusy} onClick={() => void mergeSelected()}>{mergeBusy ? 'Fusionando…' : 'Fusionar ticket'}</button></>}>
         <div className="field"><span className="field__label">Ticket principal</span><SelectMenu ariaLabel="Ticket principal" value={mergeTargetId} options={[{ value: '', label: 'Selecciona un ticket' }, ...tickets.filter((ticket) => ticket.id !== selected.id && !ticket.duplicateOfId).map((ticket) => ({ value: ticket.id, label: `${ticket.key} · ${ticket.title}` }))]} onChange={setMergeTargetId} /></div>
+      </Modal>}
+      {responsesOpen && <Modal title="Respuestas rápidas" description="Plantillas para responder más rápido." onClose={() => setResponsesOpen(false)} width={560} footer={<button type="button" className="btn btn--secondary" onClick={() => setResponsesOpen(false)}>Cerrar</button>}>
+        <div className="tickets__responses">
+          {responses.map((response) => <div className="tickets__response" key={response.id}><div><strong>{response.title}</strong><p>{response.body}</p></div><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setComment(response.body); setResponsesOpen(false) }}>Usar</button><button type="button" className="icon-btn" aria-label={`Eliminar respuesta ${response.title}`} onClick={() => void api.deleteTicketCannedResponse(response.id).then(async () => setResponses(await api.ticketCannedResponses()))}>×</button></div>)}
+          <div className="tickets__response-form"><input className="input" value={responseTitle} onChange={(event) => setResponseTitle(event.target.value)} placeholder="Título de la respuesta" aria-label="Título de la respuesta" /><textarea className="input" rows={2} value={responseBody} onChange={(event) => setResponseBody(event.target.value)} placeholder="Texto de la respuesta" aria-label="Texto de la respuesta" /><button type="button" className="btn btn--primary btn--sm" onClick={() => { if (!responseTitle.trim() || !responseBody.trim()) return; void api.createTicketCannedResponse({ title: responseTitle.trim(), body: responseBody.trim() }).then(async (created) => { setResponses((current) => [...current, created]); setResponseTitle(''); setResponseBody('') }).catch(() => notify('No se pudo crear la respuesta')) }}>Agregar plantilla</button></div>
+        </div>
       </Modal>}
       {categoriesOpen && <Modal title="Categorías de tickets" description="Catálogo de categorías del espacio." onClose={() => setCategoriesOpen(false)} width={520} footer={<button type="button" className="btn btn--secondary" onClick={() => setCategoriesOpen(false)}>Cerrar</button>}><div className="tickets__categories"><div className="tickets__category-add"><input className="input" value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder="Nueva categoría" aria-label="Nueva categoría" /><button type="button" className="btn btn--primary btn--sm" onClick={() => { if (!newCategory.trim()) return; void api.createTicketCategory({ name: newCategory.trim() }).then(async () => { setNewCategory(''); setCategories(await api.ticketCategories()) }).catch(() => notify('No se pudo crear la categoría')) }}>Agregar</button></div>{categories.map((item) => <div className="tickets__category-row" key={item.id}><span>{item.parentName ? `${item.parentName} / ` : ''}{item.name}</span><button type="button" className="icon-btn" aria-label={`Eliminar categoría ${item.name}`} onClick={() => void api.deleteTicketCategory(item.id).then(async () => setCategories(await api.ticketCategories()))}>×</button></div>)}</div></Modal>}
     </div></div>

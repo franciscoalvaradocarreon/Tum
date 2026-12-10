@@ -2694,3 +2694,50 @@
   width: 125px;
 }
 
+
+.tickets__responses {
+  display: grid;
+  gap: 7px;
+}
+
+.tickets__response {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.tickets__response > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tickets__response strong {
+  font-size: 10px;
+}
+
+.tickets__response p {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.tickets__response-form {
+  display: grid;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.tickets__composer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tickets__composer .input {
+  flex: 1;
+}
+

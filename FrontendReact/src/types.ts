@@ -120,6 +120,12 @@ export interface TicketCategory {
   slaMinutes: number | null
 }
 
+export interface TicketCannedResponse {
+  id: string
+  title: string
+  body: string
+}
+
 export interface Ticket {
   id: string
   key: string
