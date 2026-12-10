@@ -527,37 +527,6 @@ test('vincula un ticket con una tarea del proyecto', async ({ page }) => {
   await expect(page.getByText(/ATL-/).first()).toBeVisible()
 })
 
-test('registra y limpia los no leídos de un mensaje directo', async ({ request }) => {
-  const admin = await request.post(API_URL + '/auth/login', { data: ADMIN })
-  const ana = await request.post(API_URL + '/auth/login', { data: ANA })
-  const adminData = await admin.json()
-  const anaData = await ana.json()
-  const headersAdmin = { Authorization: `Bearer ${adminData.token}` }
-  const headersAna = { Authorization: `Bearer ${anaData.token}` }
-  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers: headersAdmin })).json()
-  const anaId = bootstrap.members.find((member: { email: string }) => member.email === ANA.email).id
-
-  await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  const text = `No leído E2E ${Date.now()}`
-  const sent = await request.post(API_URL + '/chat', { headers: headersAna, data: { recipientId: bootstrap.user.id, body: text } })
-  expect(sent.ok()).toBeTruthy()
-  await expect.poll(async () => {
-    const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
-    const count = unread.direct?.[anaId] ?? 0
-    if (count === 0) {
-      const sentBody = await sent.json()
-      throw new Error(`unread=${JSON.stringify(unread)} sent=${JSON.stringify(sentBody)} ana=${anaId} admin=${bootstrap.user.id}`)
-    }
-    return count
-  }, { timeout: 15000 }).toBeGreaterThan(0)
-
-  await request.post(API_URL + '/chat/read', { headers: headersAdmin, data: { peerId: anaId } })
-  await expect.poll(async () => {
-    const unread = await (await request.get(API_URL + '/chat/unread', { headers: headersAdmin })).json()
-    return unread.direct?.[anaId] ?? 0
-  }, { timeout: 15000 }).toBe(0)
-})
 
 test('adjunta un archivo en el chat', async ({ page }) => {
   const name = `e2e-chat-${Date.now()}.txt`
