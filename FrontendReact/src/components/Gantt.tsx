@@ -127,6 +127,24 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     return isoDate(addDays(date, days))
   }
 
+  async function reprogramDependents(source: Issue, _newStart: string | null, newDue: string | null) {
+    const finish = dayStart(newDue)
+    if (!finish) return 0
+    let moved = 0
+    for (const link of data.links.filter((item) => item.type === 'blocks' && item.sourceId === source.id)) {
+      const target = data.issues.find((item) => item.id === link.targetId)
+      if (!target || target.status === 'done' || !target.startDate || !target.dueDate) continue
+      const targetStart = dayStart(target.startDate)
+      const desiredStart = addDays(finish, 1)
+      if (!targetStart || targetStart >= desiredStart) continue
+      const delta = dayDiff(desiredStart, targetStart)
+      const start = shiftDate(target.startDate, delta)
+      const due = shiftDate(target.dueDate, delta)
+      if (await actions.updateIssue(target, { startDate: start, dueDate: due })) moved += 1
+    }
+    return moved
+  }
+
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
     if (event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -152,8 +170,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
       skipClick.current = true
       const start = shiftDate(issue.startDate ?? issue.dueDate, current.delta)
       const due = shiftDate(issue.dueDate ?? issue.startDate, current.delta)
-      void actions.updateIssue(issue, { startDate: start, dueDate: due }).then((ok) => {
-        notify(ok ? `Tarea movida ${current.delta > 0 ? '+' : ''}${current.delta} ${Math.abs(current.delta) === 1 ? 'día' : 'días'}` : 'No se pudo reprogramar la tarea')
+      void actions.updateIssue(issue, { startDate: start, dueDate: due }).then(async (ok) => {
+        if (!ok) { notify('No se pudo reprogramar la tarea'); return }
+        const moved = await reprogramDependents(issue, start, due)
+        notify(`Tarea movida ${current.delta > 0 ? '+' : ''}${current.delta} ${Math.abs(current.delta) === 1 ? 'día' : 'días'}${moved ? ` · ${moved} dependencia${moved === 1 ? '' : 's'} reprogramada${moved === 1 ? '' : 's'}` : ''}`)
       })
     }
     dragRef.current = null
@@ -166,8 +186,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   function nudge(issue: Issue, days: number) {
     const start = shiftDate(issue.startDate ?? issue.dueDate, days)
     const due = shiftDate(issue.dueDate ?? issue.startDate, days)
-    void actions.updateIssue(issue, { startDate: start, dueDate: due }).then((ok) => {
-      if (!ok) notify('No se pudo reprogramar la tarea')
+    void actions.updateIssue(issue, { startDate: start, dueDate: due }).then(async (ok) => {
+      if (!ok) { notify('No se pudo reprogramar la tarea'); return }
+      const moved = await reprogramDependents(issue, start, due)
+      if (moved) notify(`${moved} dependencia${moved === 1 ? '' : 's'} reprogramada${moved === 1 ? '' : 's'}`)
     })
   }
 
