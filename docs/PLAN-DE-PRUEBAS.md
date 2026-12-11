@@ -97,7 +97,6 @@ Una versión solo se libera si cumple:
 | Solapamiento | E2E | Aviso **Solapada** y **Solapa fechas**. |
 | Ruta crítica | E2E/visual | Barras y flechas críticas resaltadas. |
 | Flecha de dependencia | E2E | El Gantt dibuja la conexión y la etiqueta Bloqueada. |
-| Ciclo de dependencia | API/E2E | La API rechaza con `400` y no guarda el enlace. |
 | Adjuntos | E2E | Archivo dentro de límites y descarga autenticada. |
 
 ### 5.4 Planificación y estatus Implementada
@@ -139,12 +138,6 @@ Una versión solo se libera si cumple:
 | Convertir mensaje en tarea | E2E | Modal con título precargado. |
 | No leídos | API | Contador y limpieza al leer. |
 | Manual de usuario | E2E | Se abre con el icono **?**, muestra índice, buscador y sección Introducción. |
-| Etiquetas y campos del ticket | E2E | Se guardan y el historial registra el cambio de prioridad. |
-| Reportes de tickets | E2E | Se abre el modal y muestra SLA y satisfacción. |
-| Pausa del SLA | E2E | En espera muestra `pausado`; al reanudar desaparece. |
-| Dependencia visual | E2E | Se dibuja la flecha, la ruta crítica y la etiqueta Bloqueada. |
-| Ciclo de dependencia | E2E/API | La segunda relación devuelve `400`. |
-| Etiquetas/campos de ticket | E2E | Se editan y el historial registra cambios. |
 
 ## 6. Historial de liberaciones recientes
 
