@@ -73,8 +73,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     ...data.sprints
       .filter((sprint) => sprint.projectId === project.id)
       .sort((left, right) => left.start.localeCompare(right.start))
-      .map((sprint) => ({ id: sprint.id, label: sprint.name, state: sprint.state, tasks: tasks.filter((task) => task.sprintId === sprint.id) })),
-    { id: 'backlog', label: 'Sin sprint', state: 'backlog' as const, tasks: tasks.filter((task) => !task.sprintId) },
+      .map((sprint) => ({ id: sprint.id, label: sprint.name, description: sprint.theme, state: sprint.state, tasks: tasks.filter((task) => task.sprintId === sprint.id) })),
+    { id: 'backlog', label: 'Sin sprint', description: '', state: 'backlog' as const, tasks: tasks.filter((task) => !task.sprintId) },
   ].filter((group) => group.tasks.length > 0)
 
   const isCollapsed = (group: (typeof groups)[number]) => collapsedGroups[group.id] ?? group.tasks.every((task) => isCompletedStatus(task.status))
@@ -307,7 +307,11 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
               {groups.map((group) => (
                 <div key={group.id}>
                   <button type="button" className="gantt__group" style={{ height: 30 }} onClick={() => toggleGroup(group.id, group)} aria-expanded={!isCollapsed(group)}>
-                    <span>{isCollapsed(group) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}{group.label}</span>
+                    <span className="gantt__group-label" title={group.description || group.label}>
+                      {isCollapsed(group) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                      {group.label}
+                      {group.description && <em className="gantt__group-description">{group.description}</em>}
+                    </span>
                     <small>{group.tasks.length}</small>
                   </button>
                   {!isCollapsed(group) && group.tasks.map((issue) => {

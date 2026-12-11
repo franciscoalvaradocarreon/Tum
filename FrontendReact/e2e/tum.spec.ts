@@ -577,6 +577,8 @@ test('edita la descripción del sprint activo desde el Tablero', async ({ page }
   await page.reload()
   await page.getByRole('button', { name: 'Tablero', exact: true }).click()
   await expect(page.locator('.board-title')).toContainText(description)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await expect(page.locator('.gantt__group').filter({ hasText: description })).toBeVisible()
 })
 
 

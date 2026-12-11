@@ -2902,3 +2902,22 @@
   letter-spacing: .03em;
 }
 
+
+.gantt__group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gantt__group-description {
+  overflow: hidden;
+  max-width: 150px;
+  color: var(--ink-3);
+  font-size: 8px;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
