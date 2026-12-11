@@ -19,6 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -65,6 +72,9 @@ public class IssueLinkController {
         if (linkRepository.existsBySourceIdAndTargetIdAndType(source.getId(), target.getId(), request.type())) {
             throw new ApiException(HttpStatus.CONFLICT, "Ese enlace ya existe.");
         }
+        if (request.type() == IssueLinkType.blocks && createsCycle(principal, source.getId(), target.getId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La dependencia crea un ciclo entre tareas.");
+        }
 
         IssueLink link = new IssueLink();
         link.setSource(source);
@@ -101,6 +111,25 @@ public class IssueLinkController {
         BootstrapDto data = snapshotService.bootstrap(principal);
         eventsService.publish(principal.workspaceId());
         return data;
+    }
+
+    private boolean createsCycle(AuthPrincipal principal, UUID sourceId, UUID targetId) {
+        Map<UUID, List<UUID>> graph = new HashMap<>();
+        for (IssueLink link : linkRepository.findAllInWorkspace(principal.workspaceId())) {
+            if (link.getType() == IssueLinkType.blocks) {
+                graph.computeIfAbsent(link.getSource().getId(), key -> new ArrayList<>()).add(link.getTarget().getId());
+            }
+        }
+        Set<UUID> visited = new HashSet<>();
+        ArrayDeque<UUID> queue = new ArrayDeque<>();
+        queue.add(targetId);
+        while (!queue.isEmpty()) {
+            UUID current = queue.removeFirst();
+            if (current.equals(sourceId)) return true;
+            if (!visited.add(current)) continue;
+            for (UUID next : graph.getOrDefault(current, List.of())) queue.add(next);
+        }
+        return false;
     }
 
     private Issue issue(AuthPrincipal principal, UUID issueId) {

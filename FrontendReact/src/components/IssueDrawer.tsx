@@ -364,6 +364,8 @@ export function IssueDrawer({
     if (await actions.addIssueLink(issue.id, linkTarget, linkType)) {
       notify('Enlace añadido')
       setLinkTarget('')
+    } else {
+      notify('No se pudo enlazar: revisa si la dependencia crea un ciclo')
     }
   }
 
