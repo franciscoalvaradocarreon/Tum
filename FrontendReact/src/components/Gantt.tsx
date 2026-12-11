@@ -82,6 +82,20 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     setCollapsedGroups((current) => ({ ...current, [id]: !(current[id] ?? group.tasks.every((task) => task.status === 'done')) }))
   }
 
+  const rowTops = new Map<string, number>()
+  let ganttHeight = 0
+  for (const group of groups) {
+    ganttHeight += 30
+    if (isCollapsed(group)) continue
+    for (const task of group.tasks) {
+      rowTops.set(task.id, ganttHeight)
+      ganttHeight += ROW_HEIGHT
+    }
+  }
+
+  const dependencies = data.links.filter((link) => link.type === 'blocks' && rowTops.has(link.sourceId) && rowTops.has(link.targetId))
+
+
   const weekendBands = useMemo(() => {
     const bands: Array<{ left: number; width: number }> = []
     let start: number | null = null
@@ -245,6 +259,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                           <StatusDot status={issue.status} />
                           <span className="gantt__task-key">{issue.key}</span>
                           <span className="gantt__task-title">{issue.title}</span>
+                          {data.links.some((link) => link.type === 'blocks' && link.targetId === issue.id && data.issues.some((item) => item.id === link.sourceId && item.status !== 'done')) && <span className="gantt__blocked" title="Tiene una dependencia pendiente">Bloqueada</span>}
                           <Avatar member={member} size="xs" />
                         </button>
                       </div>
@@ -336,6 +351,29 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                     })}
                   </div>
                 ))}
+                {dependencies.length > 0 && (
+                  <svg className="gantt__deps" width={bounds.days * DAY_WIDTH} height={ganttHeight} aria-hidden="true">
+                    <defs>
+                      <marker id="gantt-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                        <path d="M 0 0 L 6 3 L 0 6 z" fill="currentColor" />
+                      </marker>
+                    </defs>
+                    {dependencies.map((link) => {
+                      const source = tasks.find((task) => task.id === link.sourceId)
+                      const target = tasks.find((task) => task.id === link.targetId)
+                      if (!source || !target) return null
+                      const sourceBar = bar(source)
+                      const targetBar = bar(target)
+                      if (!sourceBar || !targetBar) return null
+                      const sourceY = (rowTops.get(source.id) ?? 0) + ROW_HEIGHT / 2
+                      const targetY = (rowTops.get(target.id) ?? 0) + ROW_HEIGHT / 2
+                      const sourceX = sourceBar.left + sourceBar.width
+                      const targetX = targetBar.left
+                      const bend = Math.max(18, Math.min(50, Math.abs(targetX - sourceX) / 2))
+                      return <path key={link.id} d={`M ${sourceX} ${sourceY} C ${sourceX + bend} ${sourceY}, ${targetX - bend} ${targetY}, ${targetX} ${targetY}`} markerEnd="url(#gantt-arrow)" />
+                    })}
+                  </svg>
+                )}
                 <div className="gantt__weekends" aria-hidden="true">
                   {weekendBands.map((band) => (
                     <span key={band.left} style={{ left: band.left, width: band.width }} />

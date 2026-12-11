@@ -2844,3 +2844,32 @@
   cursor: pointer;
 }
 
+
+.gantt__deps {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--accent) 62%, var(--ink-3));
+}
+
+.gantt__deps path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: .72;
+}
+
+.gantt__blocked {
+  flex: none;
+  padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, var(--status-review) 40%, var(--line));
+  border-radius: 3px;
+  color: var(--status-review);
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
