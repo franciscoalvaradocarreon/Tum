@@ -96,6 +96,8 @@ Una versión solo se libera si cumple:
 | Auto-reprogramación | E2E | La dependiente se desplaza después del nuevo fin. |
 | Solapamiento | E2E | Aviso **Solapada** y **Solapa fechas**. |
 | Ruta crítica | E2E/visual | Barras y flechas críticas resaltadas. |
+| Flecha de dependencia | E2E | El Gantt dibuja la conexión y la etiqueta Bloqueada. |
+| Ciclo de dependencia | API/E2E | La API rechaza con `400` y no guarda el enlace. |
 | Adjuntos | E2E | Archivo dentro de límites y descarga autenticada. |
 
 ### 5.4 Planificación y estatus Implementada
@@ -123,7 +125,9 @@ Una versión solo se libera si cumple:
 | Acciones masivas | E2E | Actualización de varios tickets. |
 | Respuestas rápidas | E2E | Plantillas creadas y usadas. |
 | Satisfacción | E2E | Solo creador, una vez, 1–5. |
-| Reportes | API | Métricas sobre tickets visibles. |
+| Etiquetas y campos | E2E | Etiquetas y canal se guardan en el ticket. |
+| Reportes | E2E/API | Métricas sobre tickets visibles. |
+| Pausa SLA | E2E | El ticket muestra `pausado` en En espera y lo pierde al reanudar. |
 | Agentes de soporte | API | Ven toda la cola. |
 
 ### 5.6 Chat y manual
@@ -135,6 +139,12 @@ Una versión solo se libera si cumple:
 | Convertir mensaje en tarea | E2E | Modal con título precargado. |
 | No leídos | API | Contador y limpieza al leer. |
 | Manual de usuario | E2E | Se abre con el icono **?**, muestra índice, buscador y sección Introducción. |
+| Etiquetas y campos del ticket | E2E | Se guardan y el historial registra el cambio de prioridad. |
+| Reportes de tickets | E2E | Se abre el modal y muestra SLA y satisfacción. |
+| Pausa del SLA | E2E | En espera muestra `pausado`; al reanudar desaparece. |
+| Dependencia visual | E2E | Se dibuja la flecha, la ruta crítica y la etiqueta Bloqueada. |
+| Ciclo de dependencia | E2E/API | La segunda relación devuelve `400`. |
+| Etiquetas/campos de ticket | E2E | Se editan y el historial registra cambios. |
 
 ## 6. Historial de liberaciones recientes
 
@@ -192,4 +202,4 @@ Antes de cerrar una liberación, una persona distinta de quien implementó debe 
 
 ---
 
-*Última actualización: v0.1.89.*
+*Última actualización: v0.1.89. Suite Playwright local: 40/40.*

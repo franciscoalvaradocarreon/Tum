@@ -696,3 +696,70 @@ test('abre el manual de usuario desde la barra lateral', async ({ page }) => {
   await expect(page.getByLabel('Buscar en el manual')).toBeVisible()
   await expect(page.getByText('1. Introducción')).toBeVisible()
 })
+
+
+test('edita etiquetas, campos y consulta reportes de tickets', async ({ page }) => {
+  const title = `Metadatos ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await modal.getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByLabel('Etiquetas del ticket').fill('cliente, urgente')
+  await page.getByLabel('Canal').fill('correo')
+  await page.getByLabel('Canal').press('Tab')
+  await page.waitForTimeout(400)
+  await page.getByLabel('Prioridad del ticket').click()
+  await page.getByRole('option', { name: 'Alta', exact: true }).click()
+  await expect(page.getByText('cambió la prioridad a alta')).toBeVisible()
+  await page.getByRole('button', { name: 'Reportes' }).click()
+  await expect(page.getByText('Cumplimiento SLA')).toBeVisible()
+  await expect(page.locator('.modal').last().getByText(/Satisfacción \(/)).toBeVisible()
+})
+
+test('pausa el SLA de un ticket en espera', async ({ page }) => {
+  const title = `SLA E2E ${Date.now()}`
+  await login(page)
+  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await page.getByRole('button', { name: 'Nuevo ticket', exact: true }).click()
+  await page.locator('.modal').last().getByRole('textbox', { name: 'Asunto' }).fill(title)
+  await page.locator('.modal').last().getByRole('button', { name: 'Crear ticket' }).click()
+  await page.getByLabel('Estado del ticket').click()
+  await page.getByRole('option', { name: 'En espera', exact: true }).click()
+  await expect(page.getByText(/pausado/)).toBeVisible()
+  await page.getByLabel('Estado del ticket').click()
+  await page.getByRole('option', { name: 'En curso', exact: true }).click()
+  await expect(page.getByText(/pausado/)).toHaveCount(0)
+})
+
+test('dibuja dependencias y detecta ciclos', async ({ page, request }) => {
+  const loginResponse = await request.post(API_URL + '/auth/login', { data: ADMIN })
+  const token = (await loginResponse.json()).token
+  const headers = { Authorization: `Bearer ${token}` }
+  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers })).json()
+  const project = bootstrap.projects[0]
+  const todo = project.statuses.find((status: { legacyStatus: string }) => status.legacyStatus === 'todo')
+  const stamp = Date.now()
+  const dates = { start: new Date(Date.now() + 86400000).toISOString().slice(0, 10), due: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10) }
+  const create = async (title: string) => {
+    const response = await request.post(API_URL + '/issues', { headers, data: { projectId: project.id, title, description: '', type: 'task', priority: 'medium', points: 1, status: 'todo', columnId: todo.id, startDate: dates.start, dueDate: dates.due } })
+    expect(response.ok()).toBeTruthy()
+    const data = await response.json()
+    return data.data.issues.find((issue: { title: string }) => issue.title === title)
+  }
+  const first = await create(`Dependencia A ${stamp}`)
+  const second = await create(`Dependencia B ${stamp}`)
+  expect(first).toBeTruthy(); expect(second).toBeTruthy()
+  const linked = await request.post(API_URL + `/issues/${first.id}/links`, { headers, data: { targetId: second.id, type: 'blocks' } })
+  expect(linked.ok()).toBeTruthy()
+  const cycle = await request.post(API_URL + `/issues/${second.id}/links`, { headers, data: { targetId: first.id, type: 'blocks' } })
+  expect(cycle.status()).toBe(400)
+
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await expect(page.getByText(`Dependencia B ${stamp}`).first()).toBeVisible()
+  await expect(page.locator('.gantt__deps .gantt__dep').first()).toBeVisible()
+  await expect(page.locator('.gantt__bar--critical').first()).toBeVisible()
+  await expect(page.locator('.gantt__blocked').first()).toBeVisible()
+})
