@@ -1,5 +1,6 @@
 import { Layers } from 'lucide-react'
 import type { Issue, Project } from '../types'
+import { isCompletedStatus } from '../types'
 import { epics, memberById, projectIssues } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot, TypeIcon } from './ui'
@@ -36,7 +37,7 @@ export function EpicsPanel({
     <div className="epics">
       {epicList.map((epic) => {
         const children = childrenOf(epic)
-        const done = children.filter((child) => child.status === 'done').length
+        const done = children.filter((child) => isCompletedStatus(child.status)).length
         const points = children.reduce((total, child) => total + child.points, 0)
         const progress = children.length ? Math.round((done / children.length) * 100) : 0
         return (
@@ -69,7 +70,7 @@ export function EpicsPanel({
                         <span className="epic-child__key">{child.key}</span>
                         <span className="epic-child__title">{child.title}</span>
                         <span className="epic-child__meta">
-                          {subtasks.length > 0 && `${subtasks.filter((item) => item.status === 'done').length}/${subtasks.length} subtareas · `}
+                          {subtasks.length > 0 && `${subtasks.filter((item) => isCompletedStatus(item.status)).length}/${subtasks.length} subtareas · `}
                           {child.points} pts
                         </span>
                         <StatusDot status={child.status} />

@@ -25,7 +25,8 @@ public class ProjectStatusService {
             new String[]{"Por hacer", "todo"},
             new String[]{"En curso", "progress"},
             new String[]{"En revisión", "review"},
-            new String[]{"Listo", "done"}
+            new String[]{"Listo", "done"},
+            new String[]{"Implementada", "implemented"}
     );
 
     private final ProjectStatusRepository statusRepository;

@@ -10,6 +10,7 @@ const LEGACY_OPTIONS: Array<{ value: Status; label: string }> = [
   { value: 'progress', label: 'En curso' },
   { value: 'review', label: 'En revisión' },
   { value: 'done', label: 'Listo' },
+  { value: 'implemented', label: 'Implementada' },
 ]
 
 export function WorkflowModal({

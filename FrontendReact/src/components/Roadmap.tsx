@@ -1,6 +1,7 @@
 import { CalendarRange, Layers, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Project } from '../types'
+import { isCompletedStatus } from '../types'
 import { formatDateOnly } from '../lib/date'
 import { canManageProject, epics, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
@@ -88,7 +89,7 @@ export function Roadmap({
           <div className="roadmap">
             {versions.map((version) => {
               const versionIssues = issues.filter((issue) => issue.versionId === version.id)
-              const done = versionIssues.filter((issue) => issue.status === 'done').length
+              const done = versionIssues.filter((issue) => isCompletedStatus(issue.status)).length
               return (
                 <section className="roadmap-version" key={version.id}>
                   <header className="roadmap-version__head">

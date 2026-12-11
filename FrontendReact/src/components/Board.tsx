@@ -1,7 +1,7 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Issue, Priority, Project, ProjectStatus } from '../types'
-import { PRIORITY_META } from '../types'
+import { isCompletedStatus, PRIORITY_META } from '../types'
 import { useWorkspace } from '../store/store'
 import {
   activeSprint,
@@ -109,9 +109,9 @@ export function Board({
   )
 
   const team = Array.from(new Set(issues.map((issue) => issue.assigneeId).filter(Boolean))) as string[]
-  const donePoints = sumPoints(issues.filter((issue) => issue.status === 'done'))
+  const donePoints = sumPoints(issues.filter((issue) => isCompletedStatus(issue.status)))
   const totalPoints = sumPoints(issues)
-  const doneCount = issues.filter((issue) => issue.status === 'done').length
+  const doneCount = issues.filter((issue) => isCompletedStatus(issue.status)).length
 
   const assigneeOptions = [
     { value: 'all', label: 'Todo el equipo' },

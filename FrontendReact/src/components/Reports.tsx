@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Project, Status } from '../types'
-import { STATUS_META } from '../types'
+import { STATUS_META, isCompletedStatus } from '../types'
 import { useWorkspace } from '../store/store'
 import { projectSprints, sprintIssues, sumPoints } from '../lib/selectors'
 import { daysBetween, eachDay, formatDay, startOfDay } from '../lib/date'
@@ -44,7 +44,7 @@ export function Reports({ project }: { project: Project }) {
 
   const scoped = sprintIssues(data, selected.id)
   const totalPoints = sumPoints(scoped)
-  const donePoints = sumPoints(scoped.filter((issue) => issue.status === 'done'))
+  const donePoints = sumPoints(scoped.filter((issue) => isCompletedStatus(issue.status)))
   const committed = selected.committed || totalPoints
   const isActive = selected.state === 'active'
 
@@ -93,14 +93,14 @@ export function Reports({ project }: { project: Project }) {
       return {
         sprint,
         committed: sprint.committed || sumPoints(issues),
-        completed: sumPoints(issues.filter((issue) => issue.status === 'done')),
+        completed: sumPoints(issues.filter((issue) => isCompletedStatus(issue.status))),
       }
     })
   const average = closed.length
     ? Math.round(closed.reduce((total, item) => total + item.completed, 0) / closed.length)
     : 0
 
-  const counts = (['done', 'progress', 'review', 'todo'] as Status[]).map((status) => {
+  const counts = (['implemented', 'done', 'progress', 'review', 'todo'] as Status[]).map((status) => {
     const issues = scoped.filter((issue) => issue.status === status)
     return { status, count: issues.length, points: sumPoints(issues) }
   })

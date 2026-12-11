@@ -2,7 +2,7 @@ import { Copy, Download, GripVertical, LockKeyhole, MoveDown, MoveUp, Pencil, Pl
 import { useMemo, useRef, useState } from 'react'
 import { useEffect } from 'react'
 import type { Issue, IssueType, Priority, Project, SavedFilter } from '../types'
-import { PRIORITY_META, TYPE_META } from '../types'
+import { PRIORITY_META, TYPE_META, isCompletedStatus } from '../types'
 import { useWorkspace } from '../store/store'
 import { api } from '../lib/api'
 import { matchesJql } from '../lib/jql'
@@ -591,7 +591,7 @@ export function Backlog({
             <div className="epics-strip__list">
               {projectEpics.map((epic) => {
                 const children = data.issues.filter((issue) => issue.epicId === epic.id)
-                const done = children.filter((issue) => issue.status === 'done').length
+                const done = children.filter((issue) => isCompletedStatus(issue.status)).length
                 return (
                   <button
                     key={epic.id}

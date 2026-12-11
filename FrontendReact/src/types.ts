@@ -2,7 +2,7 @@ export type IssueType = 'epic' | 'story' | 'bug' | 'task' | 'subtask'
 export type IssueLinkType = 'blocks' | 'relates' | 'duplicates'
 export type BoardType = 'scrum' | 'kanban'
 export type Priority = 'urgent' | 'high' | 'medium' | 'low'
-export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done'
+export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done' | 'implemented'
 export type SprintState = 'future' | 'active' | 'closed'
 export type Theme = 'light' | 'dark'
 export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'tickets' | 'reports'
@@ -370,7 +370,11 @@ export interface IssuePatch {
   dueDate?: string | null
 }
 
-export const STATUS_ORDER: Status[] = ['todo', 'progress', 'review', 'done']
+export const STATUS_ORDER: Status[] = ['todo', 'progress', 'review', 'done', 'implemented']
+
+export function isCompletedStatus(status: Status): boolean {
+  return status === 'done' || status === 'implemented'
+}
 
 export const STATUS_META: Record<Status, { label: string }> = {
   backlog: { label: 'Backlog' },
@@ -378,6 +382,7 @@ export const STATUS_META: Record<Status, { label: string }> = {
   progress: { label: 'En curso' },
   review: { label: 'En revisión' },
   done: { label: 'Listo' },
+  implemented: { label: 'Implementada' },
 }
 
 export const PRIORITY_META: Record<Priority, { label: string }> = {

@@ -1,3 +1,4 @@
+import { isCompletedStatus } from '../types'
 import type { Issue, Project, ProjectRole, Sprint, WorkspaceData } from '../types'
 
 export function canEditProject(project: Project | null | undefined): boolean {
@@ -85,7 +86,7 @@ export function sumPoints(issues: Issue[]): number {
 
 export function sprintTotals(data: WorkspaceData, sprintId: string) {
   const issues = sprintIssues(data, sprintId)
-  const done = issues.filter((issue) => issue.status === 'done')
+  const done = issues.filter((issue) => isCompletedStatus(issue.status))
   return {
     issues,
     done,
@@ -100,7 +101,7 @@ export function openBlockers(data: WorkspaceData, issueId: string): Issue[] {
   return data.links
     .filter((link) => link.type === 'blocks' && link.targetId === issueId)
     .map((link) => data.issues.find((issue) => issue.id === link.sourceId))
-    .filter((issue): issue is Issue => Boolean(issue) && issue!.status !== 'done')
+    .filter((issue): issue is Issue => Boolean(issue) && !isCompletedStatus(issue!.status))
 }
 
 export function sortForBoard(issues: Issue[]): Issue[] {  return [...issues].sort((a, b) => {

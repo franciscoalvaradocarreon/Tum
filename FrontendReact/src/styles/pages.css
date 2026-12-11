@@ -1847,6 +1847,11 @@
   font-size: 8px;
 }
 
+.gantt__bar--implemented {
+  border-color: color-mix(in srgb, var(--status-implemented) 48%, var(--line));
+  background: color-mix(in srgb, var(--status-implemented) 16%, var(--surface));
+}
+
 .gantt__bar--done {
   border-color: color-mix(in srgb, var(--status-done) 40%, var(--line));
   background: color-mix(in srgb, var(--status-done) 16%, var(--surface));

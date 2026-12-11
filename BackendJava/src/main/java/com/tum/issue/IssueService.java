@@ -736,6 +736,7 @@ public class IssueService {
             case progress -> "En curso";
             case review -> "En revisión";
             case done -> "Listo";
+            case implemented -> "Implementada";
         };
     }
 

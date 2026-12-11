@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
 import { formatDateOnly } from '../lib/date'
+import { isCompletedStatus } from '../types'
 import { canEditProject, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot, useToast } from './ui'
@@ -76,10 +77,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     { id: 'backlog', label: 'Sin sprint', state: 'backlog' as const, tasks: tasks.filter((task) => !task.sprintId) },
   ].filter((group) => group.tasks.length > 0)
 
-  const isCollapsed = (group: (typeof groups)[number]) => collapsedGroups[group.id] ?? group.tasks.every((task) => task.status === 'done')
+  const isCollapsed = (group: (typeof groups)[number]) => collapsedGroups[group.id] ?? group.tasks.every((task) => isCompletedStatus(task.status))
 
   function toggleGroup(id: string, group: (typeof groups)[number]) {
-    setCollapsedGroups((current) => ({ ...current, [id]: !(current[id] ?? group.tasks.every((task) => task.status === 'done')) }))
+    setCollapsedGroups((current) => ({ ...current, [id]: !(current[id] ?? group.tasks.every((task) => isCompletedStatus(task.status))) }))
   }
 
   const rowTops = new Map<string, number>()
@@ -133,7 +134,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     let moved = 0
     for (const link of data.links.filter((item) => item.type === 'blocks' && item.sourceId === source.id)) {
       const target = data.issues.find((item) => item.id === link.targetId)
-      if (!target || target.status === 'done' || !target.startDate || !target.dueDate) continue
+      if (!target || isCompletedStatus(target.status) || !target.startDate || !target.dueDate) continue
       const targetStart = dayStart(target.startDate)
       const desiredStart = addDays(finish, 1)
       if (!targetStart || targetStart >= desiredStart) continue
@@ -194,7 +195,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   }
 
   function toggleDone(issue: Issue) {
-    const next = issue.status === 'done' ? 'todo' : 'done'
+    const next = isCompletedStatus(issue.status) ? 'todo' : 'done'
     const column = project.statuses.find((status) => status.legacyStatus === next)
     void actions.updateIssue(issue, { status: next, columnId: column?.id ?? issue.columnId }).then((ok) => {
       if (!ok) notify('No se pudo cambiar el estado de la tarea')
@@ -266,12 +267,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       <div className="gantt__task-cell" key={issue.id} style={{ height: ROW_HEIGHT }}>
                         <button
                           type="button"
-                          className={issue.status === 'done' ? 'gantt__done gantt__done--active' : 'gantt__done'}
-                          aria-label={issue.status === 'done' ? `Reabrir ${issue.key}` : `Marcar ${issue.key} como terminada`}
-                          title={issue.status === 'done' ? 'Reabrir tarea' : 'Marcar como terminada'}
+                          className={isCompletedStatus(issue.status) ? 'gantt__done gantt__done--active' : 'gantt__done'}
+                          aria-label={isCompletedStatus(issue.status) ? `Reabrir ${issue.key}` : `Marcar ${issue.key} como terminada`}
+                          title={isCompletedStatus(issue.status) ? 'Reabrir tarea' : 'Marcar como terminada'}
                           onClick={() => toggleDone(issue)}
                         >
-                          {issue.status === 'done' ? <Check size={12} strokeWidth={2.2} /> : <Circle size={12} strokeWidth={1.8} />}
+                          {isCompletedStatus(issue.status) ? <Check size={12} strokeWidth={2.2} /> : <Circle size={12} strokeWidth={1.8} />}
                         </button>
                         <button
                           type="button"

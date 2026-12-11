@@ -1,7 +1,7 @@
 import { Copy, CornerDownRight, Eye, EyeOff, Link2, Lock, LockKeyhole, MessageSquare, Paperclip, Plus, SquarePen, Tag, Ticket as TicketIcon, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Attachment, Comment, CustomField, Issue, IssueLinkType, IssueType, Priority, Project, Ticket } from '../types'
-import { PRIORITY_META, TYPE_META } from '../types'
+import { PRIORITY_META, TYPE_META, isCompletedStatus } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canCommentProject, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
 import { formatDay, formatRelative } from '../lib/date'
@@ -98,7 +98,7 @@ export function IssueDrawer({
     issue.type === 'epic'
       ? data.issues.filter((item) => item.epicId === issue.id && item.type !== 'subtask')
       : data.issues.filter((item) => item.parentId === issue.id)
-  const childDone = children.filter((item) => item.status === 'done').length
+  const childDone = children.filter((item) => isCompletedStatus(item.status)).length
   const issueLinks = data.links
     .filter((link) => link.sourceId === issue.id || link.targetId === issue.id)
     .map((link) => {

@@ -29,6 +29,7 @@
   --status-progress: #2f6a7d;
   --status-review: #8a6320;
   --status-done: #3d6b4b;
+  --status-implemented: #4f6488;
   --status-backlog: #9a9183;
 
   --priority-urgent: #a63a22;
@@ -103,6 +104,7 @@
   --status-progress: #79b0c1;
   --status-review: #cda45c;
   --status-done: #83b18f;
+  --status-implemented: #91a8d0;
   --status-backlog: #8b8274;
 
   --priority-urgent: #e08a72;
@@ -764,6 +766,10 @@ a {
 }
 .dot--done {
   background: var(--status-done);
+}
+
+.dot--implemented {
+  background: var(--status-implemented);
 }
 
 .type-icon {

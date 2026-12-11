@@ -5,5 +5,6 @@ public enum Status {
     todo,
     progress,
     review,
-    done
+    done,
+    implemented
 }

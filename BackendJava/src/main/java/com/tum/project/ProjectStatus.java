@@ -45,7 +45,7 @@ public class ProjectStatus {
     private String name;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "legacy_status", nullable = false, length = 10)
+    @Column(name = "legacy_status", nullable = false, length = 20)
     private Status legacyStatus;
 
     @Column(nullable = false)

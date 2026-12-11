@@ -1,3 +1,4 @@
+import { isCompletedStatus } from '../types'
 import type { Issue, Project, WorkspaceData } from '../types'
 import { activeSprint, memberById } from './selectors'
 
@@ -19,7 +20,7 @@ export function matchesJql(issue: Issue, query: string, project: Project, data: 
     const value = token.slice(separator + 1).toLowerCase()
     switch (field) {
       case 'status':
-        return issue.status.toLowerCase() === value || (value === 'active' && issue.status !== 'done')
+        return issue.status.toLowerCase() === value || (value === 'active' && !isCompletedStatus(issue.status))
       case 'priority':
         return issue.priority.toLowerCase() === value
       case 'type':
