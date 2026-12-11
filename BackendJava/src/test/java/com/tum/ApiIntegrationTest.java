@@ -441,7 +441,7 @@ class ApiIntegrationTest {
         JsonNode atlas = project(data, "ATL");
         String projectId = atlas.path("id").asText();
         assertThat(atlas.path("boardType").asText()).isEqualTo("scrum");
-        assertThat(atlas.path("statuses").size()).isEqualTo(4);
+        assertThat(atlas.path("statuses").size()).isEqualTo(5);
 
         JsonNode withStatus = postJson(
                 "/api/projects/" + projectId + "/statuses",
