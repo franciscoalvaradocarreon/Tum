@@ -687,3 +687,12 @@ test('califica un ticket cerrado', async ({ page }) => {
   await page.getByRole('button', { name: 'Enviar' }).click()
   await expect(page.getByText('5/5')).toBeVisible()
 })
+
+
+test('abre el manual de usuario desde la barra lateral', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Manual de usuario' }).click()
+  await expect(page.getByRole('heading', { name: 'Manual de usuario' })).toBeVisible()
+  await expect(page.getByLabel('Buscar en el manual')).toBeVisible()
+  await expect(page.getByText('1. Introducción')).toBeVisible()
+})

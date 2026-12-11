@@ -1,4 +1,4 @@
-import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
+import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
@@ -34,6 +34,7 @@ export function Sidebar({
   onSecurity,
   onWorkspaceSettings,
   onNotificationPreferences,
+  onOpenManual,
 }: {
   view: View
   onNavigate: (view: View) => void
@@ -47,6 +48,7 @@ export function Sidebar({
   onSecurity: () => void
   onWorkspaceSettings: () => void
   onNotificationPreferences: () => void
+  onOpenManual: () => void
 }) {
   const { data, actions, signOut } = useWorkspace()
   const notify = useToast()
@@ -242,6 +244,15 @@ export function Sidebar({
       <div className="sidebar__foot">
         <div className="user-chip">
           <div className="user-chip__actions">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenManual}
+              aria-label="Manual de usuario"
+              title="Manual de usuario"
+            >
+              <CircleHelp size={15} strokeWidth={1.8} />
+            </button>
             <button
               type="button"
               className="icon-btn"

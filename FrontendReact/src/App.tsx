@@ -24,6 +24,7 @@ import { TransitionsModal } from './components/TransitionsModal'
 import { IssueTypesModal } from './components/IssueTypesModal'
 import { ChangePasswordModal } from './components/ChangePasswordModal'
 import { NotificationPreferencesModal } from './components/NotificationPreferencesModal'
+import { ManualModal } from './components/ManualModal'
 import { SecurityModal } from './components/SecurityModal'
 import { WorkspaceSettingsModal } from './components/WorkspaceSettingsModal'
 import { CustomFieldsModal } from './components/CustomFieldsModal'
@@ -192,6 +193,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const [securityOpen, setSecurityOpen] = useState(false)
   const [workspaceSettingsOpen, setWorkspaceSettingsOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
   const [projectModal, setProjectModal] = useState<
     'create' | 'edit' | 'archived' | 'workflow' | 'transitions' | 'types' | 'fields' | null
   >(null)
@@ -241,6 +243,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
         onSecurity={() => setSecurityOpen(true)}
         onWorkspaceSettings={() => setWorkspaceSettingsOpen(true)}
         onNotificationPreferences={() => setPreferencesOpen(true)}
+        onOpenManual={() => setManualOpen(true)}
       />
       {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
@@ -343,6 +346,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
       {securityOpen && <SecurityModal onClose={() => setSecurityOpen(false)} />}
       {workspaceSettingsOpen && <WorkspaceSettingsModal onClose={() => setWorkspaceSettingsOpen(false)} />}
       {preferencesOpen && <NotificationPreferencesModal onClose={() => setPreferencesOpen(false)} />}
+      {manualOpen && <ManualModal onClose={() => setManualOpen(false)} />}
 
       {projectModal === 'create' && <ProjectModal onClose={() => setProjectModal(null)} />}
       {projectModal === 'edit' && (
