@@ -2878,3 +2878,15 @@
   letter-spacing: .03em;
 }
 
+
+.gantt__bar--critical {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.gantt__dep--critical {
+  stroke-width: 2.2;
+  opacity: 1;
+  color: var(--accent);
+}
+

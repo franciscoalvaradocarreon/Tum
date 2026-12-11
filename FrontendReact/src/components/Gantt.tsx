@@ -96,6 +96,55 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
 
   const dependencies = data.links.filter((link) => link.type === 'blocks' && rowTops.has(link.sourceId) && rowTops.has(link.targetId))
 
+  const { criticalIds, criticalEdges } = useMemo(() => {
+    const nodes = dated.filter((task) => rowTops.has(task.id))
+    const nodeIds = new Set(nodes.map((task) => task.id))
+    const edges = data.links.filter((link) => link.type === 'blocks' && nodeIds.has(link.sourceId) && nodeIds.has(link.targetId))
+    if (edges.length === 0) return { criticalIds: new Set<string>(), criticalEdges: new Set<string>() }
+    const duration = new Map(nodes.map((task) => {
+      const start = dayStart(task.startDate) ?? dayStart(task.dueDate)
+      const due = dayStart(task.dueDate) ?? dayStart(task.startDate)
+      return [task.id, start && due ? Math.max(1, dayDiff(due, start) + 1) : 1]
+    }))
+    const incoming = new Map(nodes.map((task) => [task.id, 0]))
+    const outgoing = new Map<string, typeof edges>()
+    for (const edge of edges) {
+      incoming.set(edge.targetId, (incoming.get(edge.targetId) ?? 0) + 1)
+      outgoing.set(edge.sourceId, [...(outgoing.get(edge.sourceId) ?? []), edge])
+    }
+    const queue = nodes.filter((task) => (incoming.get(task.id) ?? 0) === 0).map((task) => task.id)
+    const order: string[] = []
+    while (queue.length) {
+      const id = queue.shift()!
+      order.push(id)
+      for (const edge of outgoing.get(id) ?? []) {
+        incoming.set(edge.targetId, (incoming.get(edge.targetId) ?? 0) - 1)
+        if ((incoming.get(edge.targetId) ?? 0) === 0) queue.push(edge.targetId)
+      }
+    }
+    const topo = order.length === nodes.length ? order : nodes.map((task) => task.id)
+    const best = new Map<string, number>()
+    const previous = new Map<string, string | null>()
+    for (const id of topo) {
+      best.set(id, duration.get(id) ?? 1)
+      previous.set(id, null)
+      for (const edge of edges.filter((item) => item.targetId === id)) {
+        const candidate = (best.get(edge.sourceId) ?? 0) + (duration.get(id) ?? 1)
+        if (candidate > (best.get(id) ?? 0)) {
+          best.set(id, candidate)
+          previous.set(id, edge.sourceId)
+        }
+      }
+    }
+    let end: string | null = null
+    for (const id of topo) if (end === null || (best.get(id) ?? 0) > (best.get(end) ?? 0)) end = id
+    const path: string[] = []
+    while (end) { path.unshift(end); end = previous.get(end) ?? null }
+    const edgeKeys = new Set<string>()
+    for (let index = 1; index < path.length; index++) edgeKeys.add(`${path[index - 1]}->${path[index]}`)
+    return { criticalIds: new Set(path), criticalEdges: edgeKeys }
+  }, [dated, data.links, rowTops])
+
 
   const weekendBands = useMemo(() => {
     const bands: Array<{ left: number; width: number }> = []
@@ -330,7 +379,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                           {position ? (
                             <button
                               type="button"
-                              className={`gantt__bar gantt__bar--${issue.status} ${drag?.issueId === issue.id ? 'gantt__bar--dragging' : ''}`}
+                              className={`gantt__bar gantt__bar--${issue.status} ${criticalIds.has(issue.id) ? 'gantt__bar--critical' : ''} ${drag?.issueId === issue.id ? 'gantt__bar--dragging' : ''}`}
                               style={{
                                 left: position.left + (drag?.issueId === issue.id ? drag.delta * DAY_WIDTH : 0),
                                 width: position.width,
@@ -393,7 +442,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       const sourceX = sourceBar.left + sourceBar.width
                       const targetX = targetBar.left
                       const bend = Math.max(18, Math.min(50, Math.abs(targetX - sourceX) / 2))
-                      return <path key={link.id} d={`M ${sourceX} ${sourceY} C ${sourceX + bend} ${sourceY}, ${targetX - bend} ${targetY}, ${targetX} ${targetY}`} markerEnd="url(#gantt-arrow)" />
+                      const critical = criticalEdges.has(`${source.id}->${target.id}`)
+                      return <path key={link.id} className={critical ? 'gantt__dep gantt__dep--critical' : 'gantt__dep'} d={`M ${sourceX} ${sourceY} C ${sourceX + bend} ${sourceY}, ${targetX - bend} ${targetY}, ${targetX} ${targetY}`} markerEnd="url(#gantt-arrow)" />
                     })}
                   </svg>
                 )}
