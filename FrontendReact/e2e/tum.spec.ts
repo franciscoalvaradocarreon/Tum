@@ -695,6 +695,8 @@ test('abre el manual de usuario desde la barra lateral', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Manual de usuario' })).toBeVisible()
   await expect(page.getByLabel('Buscar en el manual')).toBeVisible()
   await expect(page.getByText('1. Introducción')).toBeVisible()
+  await expect(page.getByRole('link', { name: '3.10 Tickets', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: '3.11 Informes', exact: true })).toBeVisible()
 })
 
 

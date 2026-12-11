@@ -30,7 +30,7 @@ export function ManualModal({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const sections = useMemo(() => {
     const matches = [...markdown.matchAll(/^## (.+)$/gm)].map((match) => match[1])
-    return query ? matches.filter((title) => title.toLowerCase().includes(query.toLowerCase())) : matches.slice(0, 18)
+    return query ? matches.filter((title) => title.toLowerCase().includes(query.toLowerCase())) : matches
   }, [markdown, query])
 
   return (
