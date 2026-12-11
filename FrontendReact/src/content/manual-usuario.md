@@ -141,7 +141,7 @@ Incluye:
 - **Tickets**;
 - **Informes**;
 - lista de **Proyectos**;
-- accesos inferiores a preferencias, ayuda y perfil.
+- accesos inferiores a preferencias, ayuda y perfil. El icono **?** abre este manual dentro de Tum.
 
 ### Barra superior
 
@@ -1106,6 +1106,24 @@ La encuesta la responde **solo quien creó el ticket**.
 
 > [!warning] Códigos de recuperación
 > Guarda los códigos en un lugar seguro. Sin ellos, la recuperación de la cuenta depende de tu administrador. **`[PENDIENTE DE DEFINIR]`** el procedimiento exacto de recuperación de MFA en tu organización.
+
+### 3.12.6 Abrir el manual desde Tum
+
+**Objetivo:** consultar esta guía sin salir de la aplicación.
+
+1. En la barra inferior, junto a **Preferencias de correo**, haz clic en el icono **?**.
+2. Se abre la ventana **Manual de usuario**.
+3. Usa el índice lateral para ir a una sección.
+4. Escribe en **Buscar en el manual** para filtrar secciones.
+5. Haz clic en **Cerrar** al terminar.
+
+**Resultado esperado:** consultas la guía dentro de Tum sin abrir un archivo externo.
+
+> [!tip] Búsqueda
+> La búsqueda del visor filtra las secciones del manual; no busca dentro del texto completo de cada sección. **`[PENDIENTE DE DEFINIR]`** si se amplía a búsqueda de contenido.
+
+> [!note] Imágenes
+> Las capturas del manual se cargan desde la carpeta `manual/imagenes` incluida en la aplicación.
 
 ---
 
