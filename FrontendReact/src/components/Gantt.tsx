@@ -96,7 +96,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     return bands
   }, [bounds])
 
-  const today = dayStart(new Date().toISOString().slice(0, 10))
+  // La línea de hoy debe usar la fecha local del navegador, no la fecha UTC.
+  const today = dayStart(isoDate(new Date()))
   const todayLeft = today ? dayDiff(today, bounds.start) * DAY_WIDTH : -1
 
   function isoDate(date: Date) {
