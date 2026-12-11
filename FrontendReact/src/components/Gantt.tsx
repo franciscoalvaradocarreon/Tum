@@ -4,7 +4,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
 import { formatDateOnly } from '../lib/date'
 import { isCompletedStatus } from '../types'
-import { canEditProject, memberById, workItems } from '../lib/selectors'
+import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot, useToast } from './ui'
 
@@ -312,6 +312,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                   </button>
                   {!isCollapsed(group) && group.tasks.map((issue) => {
                     const member = memberById(data, issue.assigneeId)
+                    const overlaps = dependencyOverlaps(data, issue.id)
                     return (
                       <div className="gantt__task-cell" key={issue.id} style={{ height: ROW_HEIGHT }}>
                         <button
@@ -332,6 +333,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                           <span className="gantt__task-key">{issue.key}</span>
                           <span className="gantt__task-title">{issue.title}</span>
                           {data.links.some((link) => link.type === 'blocks' && link.targetId === issue.id && data.issues.some((item) => item.id === link.sourceId && item.status !== 'done')) && <span className="gantt__blocked" title="Tiene una dependencia pendiente">Bloqueada</span>}
+                          {overlaps.length > 0 && <span className="gantt__overlap" title={`Se solapa con ${overlaps.map((item) => item.key).join(', ')}`}>Solapada</span>}
                           <Avatar member={member} size="xs" />
                         </button>
                       </div>

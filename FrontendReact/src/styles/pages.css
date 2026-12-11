@@ -2890,3 +2890,15 @@
   color: var(--accent);
 }
 
+
+.gantt__overlap {
+  flex: none;
+  padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 3px;
+  color: var(--accent);
+  font-size: 7px;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+

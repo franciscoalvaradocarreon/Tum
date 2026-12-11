@@ -1011,7 +1011,12 @@ export function IssueDrawer({
 
               {issueLinks.length > 0 && (
                 <div className="entity-links">
-                  {issueLinks.map((link) => (
+                  {issueLinks.map((link) => {
+                    const predecessor = link.type === 'blocks' ? (link.outgoing ? issue : link.other) : null
+                    const successor = link.type === 'blocks' ? (link.outgoing ? link.other : issue) : null
+                    const overlap = Boolean(predecessor?.dueDate && successor?.startDate
+                      && new Date(successor.startDate + 'T00:00:00') <= new Date(predecessor.dueDate + 'T00:00:00'))
+                    return (
                     <div className="entity-link" key={link.id}>
                       <Link2 size={13} strokeWidth={1.8} aria-hidden="true" />
                       <span className="entity-link__label">
@@ -1024,6 +1029,7 @@ export function IssueDrawer({
                       >
                         {link.other!.key} · {link.other!.title}
                       </button>
+                      {overlap && <span className="entity-link__warning" title={`${predecessor?.key ?? ''} termina después de que empieza ${successor?.key ?? ''}`}>Solapa fechas</span>}
                       {!readOnly && (
                         <button
                           type="button"
@@ -1035,7 +1041,8 @@ export function IssueDrawer({
                         </button>
                       )}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
 

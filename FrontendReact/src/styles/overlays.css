@@ -2226,3 +2226,10 @@
   font-size: 10px;
 }
 
+
+.entity-link__warning {
+  color: var(--accent);
+  font-size: 8px;
+  white-space: nowrap;
+}
+

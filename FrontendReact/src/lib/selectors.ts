@@ -97,6 +97,16 @@ export function sprintTotals(data: WorkspaceData, sprintId: string) {
   }
 }
 
+export function dependencyOverlaps(data: WorkspaceData, issueId: string): Issue[] {
+  const target = data.issues.find((issue) => issue.id === issueId)
+  if (!target?.startDate) return []
+  const start = new Date(target.startDate + 'T00:00:00')
+  return data.links
+    .filter((link) => link.type === 'blocks' && link.targetId === issueId)
+    .map((link) => data.issues.find((issue) => issue.id === link.sourceId))
+    .filter((issue): issue is Issue => Boolean(issue?.dueDate) && new Date(issue!.dueDate! + 'T00:00:00') >= start)
+}
+
 export function openBlockers(data: WorkspaceData, issueId: string): Issue[] {
   return data.links
     .filter((link) => link.type === 'blocks' && link.targetId === issueId)
