@@ -42,6 +42,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
   const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
+  const [durationEdit, setDurationEdit] = useState<{ issueId: string; value: number } | null>(null)
   const resizeRef = useRef<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
   const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const skipClick = useRef(false)
@@ -177,6 +178,29 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     const date = dayStart(value)
     if (!date) return null
     return isoDate(addDays(date, days))
+  }
+
+  function durationDays(issue: Issue) {
+    const start = dayStart(issue.startDate)
+    const due = dayStart(issue.dueDate)
+    return start && due ? dayDiff(due, start) + 1 : null
+  }
+
+  function openDuration(issue: Issue) {
+    const days = durationDays(issue)
+    if (days) setDurationEdit({ issueId: issue.id, value: days })
+  }
+
+  async function saveDuration(issue: Issue) {
+    if (!durationEdit || !issue.startDate) return
+    const days = Math.max(1, Math.min(365, Math.round(durationEdit.value)))
+    const start = dayStart(issue.startDate)
+    if (!start) return
+    const due = isoDate(addDays(start, days - 1))
+    if (await actions.updateIssue(issue, { startDate: issue.startDate, dueDate: due })) {
+      setDurationEdit(null)
+      notify(`Duración actualizada a ${days} ${days === 1 ? 'día' : 'días'}`)
+    }
   }
 
   async function reprogramDependents(source: Issue, _newStart: string | null, newDue: string | null) {
@@ -466,6 +490,37 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                                 <small>{formatDateOnly(issue.startDate)} — {formatDateOnly(issue.dueDate)}</small>
                               )}
                             </button>
+                            {canEdit && issue.startDate && issue.dueDate && (
+                              <button
+                                type="button"
+                                className="gantt__duration"
+                                style={{ left: position.left + position.width + 4 }}
+                                onClick={() => openDuration(issue)}
+                                title="Editar duración"
+                                aria-label={`Editar duración de ${issue.key}`}
+                              >
+                                {durationDays(issue)}d
+                              </button>
+                            )}
+                            {durationEdit?.issueId === issue.id && (
+                              <div className="gantt__duration-editor" style={{ left: position.left }}>
+                                <input
+                                  autoFocus
+                                  className="input input--sm"
+                                  type="number"
+                                  min={1}
+                                  max={365}
+                                  value={durationEdit.value}
+                                  aria-label="Duración en días"
+                                  onChange={(event) => setDurationEdit({ issueId: issue.id, value: Number(event.target.value) })}
+                                  onKeyDown={(event) => {
+                                    if (event.key === 'Enter') void saveDuration(issue)
+                                    if (event.key === 'Escape') setDurationEdit(null)
+                                  }}
+                                />
+                                <button type="button" className="btn btn--primary btn--sm" onClick={() => void saveDuration(issue)}>Guardar</button>
+                              </div>
+                            )}
                             </>
                           ) : (
                             <button type="button" className="gantt__missing" onClick={() => onOpenIssue(issue.key)}>

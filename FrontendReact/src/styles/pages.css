@@ -2958,3 +2958,42 @@
 .gantt__bar:hover::after {
   opacity: 1;
 }
+
+.gantt__duration {
+  position: absolute;
+  top: 8px;
+  z-index: 4;
+  padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  cursor: pointer;
+  opacity: .45;
+  transition: opacity .12s ease;
+}
+
+.gantt__row:hover .gantt__duration {
+  opacity: 1;
+}
+
+.gantt__duration-editor {
+  position: absolute;
+  top: 5px;
+  z-index: 8;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.gantt__duration-editor .input {
+  width: 62px;
+}
+

@@ -708,7 +708,7 @@ Cada barra representa una tarea. Los fines de semana se sombrean y la línea ver
 - aparece el aviso **Inicio actualizado**.
 
 > [!tip] Mover toda la tarea
-> Para mover la tarea completa, arrastra desde el centro de la barra. Para cambiar solo el inicio, arrastra desde el borde izquierdo.
+> Para mover la tarea completa, arrastra desde el centro de la barra. Para cambiar solo el inicio, arrastra desde el borde izquierdo. Al mover la tarea completa se conserva su duración.
 
 ### 3.7.4 Cambiar solo la fecha de fin
 
@@ -726,13 +726,33 @@ Cada barra representa una tarea. Los fines de semana se sombrean y la línea ver
 - el fin no puede quedar antes del inicio;
 - aparece el aviso **Fin actualizado**.
 
-### 3.7.5 Crear una tarea con fechas desde el Gantt
+### 3.7.5 Cambiar la duración directamente
+
+**Objetivo:** modificar los días de una tarea sin moverla de su fecha de inicio.
+
+1. Abre **Planificación**.
+2. Pasa el cursor sobre una barra.
+3. Haz clic en el indicador de duración, por ejemplo **5d**, a la derecha de la barra.
+4. Escribe la nueva duración en días.
+5. Presiona **Enter** o haz clic en **Guardar**.
+
+**Resultado esperado:**
+
+- la **fecha de inicio** se conserva;
+- la **fecha de vencimiento** se recalcula;
+- aparece el aviso **Duración actualizada**;
+- la nueva duración se refleja en el ancho de la barra.
+
+> [!note] Rango
+> La duración debe ser de al menos 1 día y como máximo 365 días. La validación exacta puede variar. **`[PENDIENTE DE DEFINIR]`**
+
+### 3.7.6 Crear una tarea con fechas desde el Gantt
 
 1. Usa **Nueva tarea** o **+ Añadir tarea**.
 2. Define **Fecha de inicio** y **Fecha de vencimiento**.
 3. La nueva tarea aparece en la planificación.
 
-### 3.7.6 Ver dependencias
+### 3.7.7 Ver dependencias
 
 Si existe una relación **Bloquea a**, el Gantt dibuja una flecha.
 
@@ -740,7 +760,7 @@ Si existe una relación **Bloquea a**, el Gantt dibuja una flecha.
 - La tarea dependiente es el destino.
 - Si la predecesora está abierta, la dependiente muestra **Bloqueada**.
 
-### 3.7.7 Resaltar la ruta crítica
+### 3.7.8 Resaltar la ruta crítica
 
 La ruta crítica se calcula automáticamente.
 
@@ -753,7 +773,7 @@ La ruta crítica se calcula automáticamente.
 > [!note] Alcance
 > La ruta crítica actual considera duración y dependencias. No considera todavía fines de semana, festivos ni capacidad de personas.
 
-### 3.7.8 Advertencia de solapamiento
+### 3.7.9 Advertencia de solapamiento
 
 Si una tarea dependiente empieza antes o el mismo día en que termina su predecesora:
 
@@ -763,7 +783,7 @@ Si una tarea dependiente empieza antes o el mismo día en que termina su predece
 > [!tip] Corregir
 > Mueve la tarea dependiente o ajusta sus fechas hasta que empiece después del fin de la predecesora.
 
-### 3.7.9 Reprogramación automática
+### 3.7.10 Reprogramación automática
 
 Al mover una predecesora:
 
@@ -774,7 +794,7 @@ Al mover una predecesora:
 > [!note] Dependencias en cascada
 > La reprogramación actual aplica a dependientes directas. La cascada de varios niveles es **`[PENDIENTE DE DEFINIR]`** o puede no estar disponible en tu versión.
 
-### 3.7.10 Contraer sprints completos
+### 3.7.11 Contraer sprints completos
 
 1. En el Gantt, localiza el encabezado de un sprint.
 2. Haz clic en la flecha.
@@ -783,7 +803,7 @@ Al mover una predecesora:
 
 **Resultado esperado:** los sprints con todas sus tareas terminadas se contraen automáticamente para priorizar lo pendiente.
 
-### 3.7.11 Navegar por periodos
+### 3.7.12 Navegar por periodos
 
 - Usa las flechas **Periodo anterior** y **Periodo siguiente**.
 - Usa **Hoy** para volver al periodo actual.

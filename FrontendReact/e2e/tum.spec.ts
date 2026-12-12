@@ -470,6 +470,11 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await page.mouse.move(endBox.x + endBox.width + 58, endBox.y + endBox.height / 2, { steps: 5 })
   await page.mouse.up()
   await expect(page.getByText(/Fin actualizado/)).toBeVisible()
+  await bar.hover()
+  await page.locator('.gantt__row').filter({ hasText: title }).locator('.gantt__duration').click()
+  await page.getByLabel('Duración en días').fill('3')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).last().click()
+  await expect(page.getByText(/Duración actualizada a 3 d/)).toBeVisible()
 })
 
 
@@ -576,11 +581,12 @@ test('reprograma una tarea arrastrando su barra en el Gantt', async ({ page, req
   const box = await bar.boundingBox()
   if (!box) throw new Error('No se encontró la barra')
   const y = box.y + 11
-  await page.mouse.move(box.x + 20, y)
+  await page.mouse.move(box.x + box.width / 2, y)
   await page.mouse.down()
-  await page.mouse.move(box.x + 80, y, { steps: 5 })
+  await page.mouse.move(box.x + box.width / 2 + 60, y, { steps: 5 })
   await page.mouse.up()
   await expect(page.getByText(/Tarea movida/)).toBeVisible()
+
 })
 
 test('edita la descripción del sprint activo desde el Tablero', async ({ page }) => {

@@ -109,6 +109,8 @@ Una versión solo se libera si cumple:
 | Arrastrar barra | E2E | Fechas actualizadas y toast de confirmación. |
 | Redimensionar por la izquierda | E2E | Cambia solo el inicio y conserva el vencimiento. |
 | Redimensionar por la derecha | E2E | Cambia solo el fin y conserva el inicio. |
+| Editar duración | E2E | Cambia el fin y conserva el inicio. |
+| Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
 | Estatus Implementada | API/E2E | Columna final disponible y reportada como completada. |
