@@ -356,11 +356,13 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             <p className="kicker">
               {project.name} <span className="kicker__sep">/</span> Planificación
             </p>
-            <h1>Gantt</h1>
-            <p className="page-head__sub">
+            <div className="gantt__title-row">
+              <h1>Gantt</h1>
+              <p className="page-head__sub gantt__title-sub">
               {dated.length} de {tasks.length} tareas con fechas · {bounds.start.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} —{' '}
               {addDays(bounds.start, bounds.days - 1).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
-            </p>
+              </p>
+            </div>
           </div>
           <div className="page-head__actions">
             <div className="gantt__zoom" role="group" aria-label="Zoom del Gantt">

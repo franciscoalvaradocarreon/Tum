@@ -3130,3 +3130,18 @@
   background: var(--surface-2);
 }
 
+
+.gantt__title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gantt__title-sub {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
