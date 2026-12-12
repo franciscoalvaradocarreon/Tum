@@ -485,6 +485,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                               title={`${issue.key} · ${issue.title}${canEdit ? ' · arrastra para reprogramar' : ''}`}
                               aria-label={`${issue.key}: ${issue.title}. Arrastra o usa las flechas para reprogramar.`}
                             >
+                              {canEdit && <span className="gantt__grip gantt__grip--start" aria-hidden="true" title="Arrastra para cambiar la fecha de inicio" />}
+                              {canEdit && <span className="gantt__grip gantt__grip--end" aria-hidden="true" title="Arrastra para cambiar la fecha de fin" />}
                               <span>{issue.title}</span>
                               {issue.startDate && issue.dueDate && (
                                 <small>{formatDateOnly(issue.startDate)} — {formatDateOnly(issue.dueDate)}</small>

@@ -454,6 +454,8 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await expect(page.locator('.gantt')).toBeVisible()
   const bar = page.locator('.gantt__bar').filter({ hasText: title })
   await expect(bar).toBeVisible()
+  await expect(bar.locator('.gantt__grip--start')).toHaveCSS('cursor', 'ew-resize')
+  await expect(bar.locator('.gantt__grip--end')).toHaveCSS('cursor', 'ew-resize')
   await bar.scrollIntoViewIfNeeded()
   const box = await bar.boundingBox()
   if (!box) throw new Error('No se pudo medir la barra')
