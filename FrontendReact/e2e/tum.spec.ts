@@ -810,3 +810,16 @@ test('cambia el zoom y salta a una fecha del Gantt', async ({ page }) => {
   await page.getByRole('button', { name: 'Hoy', exact: true }).click()
   await expect(page.getByLabel('Ir a fecha')).toHaveValue('')
 })
+
+
+test('filtra y oculta tareas en el Gantt', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await page.getByLabel('Filtrar por estado').click()
+  await page.getByRole('option', { name: 'Listo', exact: true }).click()
+  await page.getByLabel('Ocultar completadas').check()
+  await expect(page.getByLabel('Ocultar completadas')).toBeChecked()
+  await page.getByLabel('Ancho de columnas temporales').click()
+  await page.getByRole('option', { name: 'Ancho amplio', exact: true }).click()
+  await expect(page.getByText('Sin tareas planificadas')).toBeVisible()
+})

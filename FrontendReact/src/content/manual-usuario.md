@@ -820,6 +820,20 @@ Al mover una predecesora:
 > [!note] Zona horaria
 > La línea de **Hoy** usa la fecha local del navegador. Si tu equipo trabaja en otra zona horaria, revisa la fecha con tu administrador.
 
+### 3.7.13 Filtrar, ocultar completadas y ajustar el ancho
+
+**Objetivo:** concentrarte en las tareas y el periodo que necesitas revisar.
+
+1. En **Planificación**, usa los filtros **Responsable**, **Estado**, **Etiqueta** y **Sprint**.
+2. Activa **Ocultar completadas** para retirar del Gantt las tareas con estado final.
+3. Usa **Ancho de columnas temporales** para elegir **Compacto**, **Normal** o **Amplio**.
+4. Limpia los filtros volviendo a **Todos** en cada selector.
+
+**Resultado esperado:** el Gantt muestra solo las tareas que coinciden y conserva el ancho de tiempo elegido.
+
+> [!tip] Combinar filtros
+> Puedes combinar responsable, estado, etiqueta y sprint. Si el resultado queda vacío, Tum muestra **Sin tareas planificadas**.
+
 ## 3.8 Roadmap
 
 ### 3.8.1 Revisar entregas y versiones

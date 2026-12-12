@@ -6,7 +6,7 @@ import { formatDateOnly } from '../lib/date'
 import { isCompletedStatus } from '../types'
 import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
-import { Avatar, StatusDot, useToast } from './ui'
+import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
 
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
@@ -42,7 +42,13 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [offset, setOffset] = useState(0)
   const [zoom, setZoom] = useState<GanttZoom>('day')
   const [jumpDate, setJumpDate] = useState('')
-  const dayWidth = ZOOM_WIDTH[zoom]
+  const [columnWidth, setColumnWidth] = useState<'compact' | 'normal' | 'wide'>('normal')
+  const [assigneeFilter, setAssigneeFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [labelFilter, setLabelFilter] = useState('all')
+  const [sprintFilter, setSprintFilter] = useState('all')
+  const [hideClosed, setHideClosed] = useState(false)
+  const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
   const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
@@ -51,7 +57,16 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const skipClick = useRef(false)
   const canEdit = canEditProject(project)
-  const tasks = workItems(data, project.id)
+  const allTasks = workItems(data, project.id)
+  const labels = [...new Set(allTasks.flatMap((task) => task.labels))].sort((left, right) => left.localeCompare(right, 'es'))
+  const tasks = allTasks.filter((task) => {
+    if (assigneeFilter !== 'all' && (task.assigneeId ?? 'none') !== assigneeFilter) return false
+    if (statusFilter !== 'all' && task.status !== statusFilter) return false
+    if (labelFilter !== 'all' && !task.labels.includes(labelFilter)) return false
+    if (sprintFilter !== 'all' && (task.sprintId ?? 'none') !== sprintFilter) return false
+    if (hideClosed && isCompletedStatus(task.status)) return false
+    return true
+  })
   const dated = tasks.filter((task) => task.startDate || task.dueDate)
 
   const bounds = useMemo(() => {
@@ -357,6 +372,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
               <input className="input input--sm" type="date" value={jumpDate} onChange={(event) => { setJumpDate(event.target.value); setOffset(0) }} aria-label="Ir a fecha" />
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setOffset(0) }}>Ir</button>
             </div>
+            <SelectMenu ariaLabel="Ancho de columnas temporales" value={columnWidth} options={[{ value: 'compact', label: 'Ancho compacto' }, { value: 'normal', label: 'Ancho normal' }, { value: 'wide', label: 'Ancho amplio' }]} onChange={(value) => setColumnWidth(value as 'compact' | 'normal' | 'wide')} />
             <button type="button" className="icon-btn" aria-label="Periodo anterior" onClick={() => { setJumpDate(''); setOffset((value) => value - 1) }}>
               <ChevronLeft size={16} strokeWidth={1.9} />
             </button>
@@ -373,6 +389,13 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           {canEdit ? 'Arrastra una barra para reprogramar la tarea. También puedes usar las flechas ← →. Sábados y domingos están sombreados.' : 'Vista de planificación de solo lectura.'}
         </p>
 
+        <div className="gantt__filters">
+          <SelectMenu ariaLabel="Filtrar por responsable" value={assigneeFilter} options={[{ value: 'all', label: 'Responsable: todos' }, { value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setAssigneeFilter} />
+          <SelectMenu ariaLabel="Filtrar por estado" value={statusFilter} options={[{ value: 'all', label: 'Estado: todos' }, ...project.statuses.map((status) => ({ value: status.legacyStatus, label: status.name }))]} onChange={setStatusFilter} />
+          <SelectMenu ariaLabel="Filtrar por etiqueta" value={labelFilter} options={[{ value: 'all', label: 'Etiqueta: todas' }, ...labels.map((label) => ({ value: label, label }))]} onChange={setLabelFilter} />
+          <SelectMenu ariaLabel="Filtrar por sprint" value={sprintFilter} options={[{ value: 'all', label: 'Sprint: todos' }, { value: 'none', label: 'Sin sprint' }, ...data.sprints.filter((sprint) => sprint.projectId === project.id).map((sprint) => ({ value: sprint.id, label: sprint.name }))]} onChange={setSprintFilter} />
+          <label className="gantt__hide-closed"><input type="checkbox" checked={hideClosed} onChange={(event) => setHideClosed(event.target.checked)} /> Ocultar completadas</label>
+        </div>
         {dated.length === 0 ? (
           <section className="panel panel--empty">
             <CalendarDays size={20} strokeWidth={1.6} aria-hidden="true" />

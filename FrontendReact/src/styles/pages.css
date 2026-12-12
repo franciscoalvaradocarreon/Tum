@@ -3056,3 +3056,34 @@
   font-size: 0;
 }
 
+
+.gantt__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.gantt__filters .select {
+  width: 140px;
+}
+
+.gantt__hide-closed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.page-head__actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .gantt__jump .input {
+    width: 105px;
+  }
+}
+

@@ -112,6 +112,7 @@ Una versión solo se libera si cumple:
 | Editar duración | E2E | Cambia el fin y conserva el inicio. |
 | Zoom del Gantt | E2E | Cambia entre Día, Semana, Mes y Trimestre. |
 | Salto de fecha | E2E | Ir a una fecha mueve la vista; Hoy la restablece. |
+| Filtros del Gantt | E2E | Filtra por estado, oculta completadas y cambia el ancho. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
@@ -207,4 +208,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 41/41.*
+*Última actualización: v0.1.89. Suite Playwright local: 42/42.*
