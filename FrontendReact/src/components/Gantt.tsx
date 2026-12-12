@@ -353,9 +353,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">
-              {project.name} <span className="kicker__sep">/</span> Planificación
-            </p>
             <div className="gantt__title-row">
               <h1>Gantt</h1>
               <p className="page-head__sub gantt__title-sub">

@@ -27,9 +27,6 @@ export function Reports({ project }: { project: Project }) {
         <div className="page__inner">
           <div className="page-head">
             <div>
-              <p className="kicker">
-                {project.name} <span className="kicker__sep">/</span> Informes
-              </p>
               <h1>Informes</h1>
               <p className="page-head__sub">Burndown, velocidad y distribución del trabajo</p>
             </div>
@@ -111,9 +108,6 @@ export function Reports({ project }: { project: Project }) {
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">
-              {project.name} <span className="kicker__sep">/</span> Informes
-            </p>
             <h1>Informes</h1>
             <p className="page-head__sub">
               {selected.name} · {selected.theme} · {formatDay(selected.start)} – {formatDay(selected.end)}

@@ -241,9 +241,6 @@ export function Board({
     return (
       <div className="page page--board">
         <div className="board-empty">
-          <p className="kicker">
-            {project.name} <span className="kicker__sep">/</span> {project.description}
-          </p>
           <h1>Sin sprint activo</h1>
           <p className="board-empty__text">
             Las tareas del backlog pasan al tablero cuando arrancas un sprint. Elige un rango de dos semanas y

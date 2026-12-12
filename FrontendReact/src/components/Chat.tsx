@@ -84,7 +84,6 @@ export function Chat({ onCreateTask }: { onCreateTask: (title: string) => void }
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">{data.workspace.name} <span className="kicker__sep">/</span> Comunicación</p>
             <h1>Chat</h1>
             <p className="page-head__sub">Un canal para todo el espacio y mensajes directos con cualquier integrante.</p>
           </div>

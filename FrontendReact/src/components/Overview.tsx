@@ -114,9 +114,6 @@ export function Overview({
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">
-              {project.name} <span className="kicker__sep">/</span> Resumen
-            </p>
             <h1>Resumen</h1>
             <p className="page-head__sub">{formatLongDay(new Date())}</p>
           </div>

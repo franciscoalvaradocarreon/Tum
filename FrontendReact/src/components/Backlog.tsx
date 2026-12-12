@@ -374,9 +374,6 @@ export function Backlog({
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">
-              {project.name} <span className="kicker__sep">/</span> Planificación
-            </p>
             <h1>Backlog</h1>
             <p className="page-head__sub">
               {openIssues.length} tareas abiertas en el proyecto <span aria-hidden="true">·</span>{' '}

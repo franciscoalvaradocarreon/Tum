@@ -33,9 +33,6 @@ export function Roadmap({
       <div className="page__inner">
         <div className="page-head">
           <div>
-            <p className="kicker">
-              {project.name} <span className="kicker__sep">/</span> Planificación
-            </p>
             <h1>Roadmap</h1>
             <p className="page-head__sub">
               {mode === 'epics'
