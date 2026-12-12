@@ -41,6 +41,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [offset, setOffset] = useState(0)
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
+  const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number } | null>(null)
+  const resizeRef = useRef<{ issueId: string; startX: number; delta: number } | null>(null)
   const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const skipClick = useRef(false)
   const canEdit = canEditProject(project)
@@ -197,6 +199,15 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
 
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
     if (event.button !== 0) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (event.clientX - rect.left <= 8) {
+      event.preventDefault()
+      event.currentTarget.setPointerCapture(event.pointerId)
+      const nextResize = { issueId: issue.id, startX: event.clientX, delta: 0 }
+      resizeRef.current = nextResize
+      setResize(nextResize)
+      return
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
     const next = { issueId: issue.id, startX: event.clientX, delta: 0, moved: false }
     dragRef.current = next
@@ -204,6 +215,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   }
 
   function moveDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (resizeRef.current) {
+      const nextResize = { ...resizeRef.current, delta: Math.round((event.clientX - resizeRef.current.startX) / DAY_WIDTH) }
+      resizeRef.current = nextResize
+      setResize(nextResize)
+      return
+    }
     const current = dragRef.current
     if (!current) return
     const delta = Math.round((event.clientX - current.startX) / DAY_WIDTH)
@@ -214,6 +231,23 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   }
 
   function endDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
+    if (resizeRef.current) {
+      const activeResize = resizeRef.current
+      if (activeResize.delta !== 0) {
+        skipClick.current = true
+        const originalStart = issue.startDate ?? issue.dueDate
+        const originalDue = issue.dueDate ?? issue.startDate
+        let nextStart = shiftDate(originalStart, activeResize.delta)
+        if (nextStart && originalDue && dayStart(nextStart)! > dayStart(originalDue)!) nextStart = originalDue
+        void actions.updateIssue(issue, { startDate: nextStart, dueDate: issue.dueDate }).then((ok) => {
+          notify(ok ? `Inicio actualizado ${activeResize.delta > 0 ? '+' : ''}${activeResize.delta} ${Math.abs(activeResize.delta) === 1 ? 'día' : 'días'}` : 'No se pudo cambiar la fecha de inicio')
+        })
+      }
+      resizeRef.current = null
+      setResize(null)
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+      return
+    }
     const current = dragRef.current
     if (!current) return
     if (current.moved && current.delta !== 0) {
@@ -383,12 +417,15 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       return (
                         <div className="gantt__row" key={issue.id} style={{ height: ROW_HEIGHT }}>
                           {position ? (
+                            <>
                             <button
                               type="button"
                               className={`gantt__bar gantt__bar--${issue.status} ${criticalIds.has(issue.id) ? 'gantt__bar--critical' : ''} ${drag?.issueId === issue.id ? 'gantt__bar--dragging' : ''}`}
                               style={{
                                 left: position.left + (drag?.issueId === issue.id ? drag.delta * DAY_WIDTH : 0),
-                                width: position.width,
+                                width: resize?.issueId === issue.id
+                                  ? Math.max(DAY_WIDTH, position.width - Math.min(resize.delta, Math.round(position.width / DAY_WIDTH) - 1) * DAY_WIDTH)
+                                  : position.width,
                               }}
                               onClick={() => {
                                 if (skipClick.current) {
@@ -419,6 +456,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                                 <small>{formatDateOnly(issue.startDate)} — {formatDateOnly(issue.dueDate)}</small>
                               )}
                             </button>
+                            </>
                           ) : (
                             <button type="button" className="gantt__missing" onClick={() => onOpenIssue(issue.key)}>
                               <Flag size={11} strokeWidth={1.8} /> Sin fechas

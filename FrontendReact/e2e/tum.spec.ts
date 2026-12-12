@@ -452,7 +452,16 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await drawer.getByLabel('Cerrar').click()
   await page.getByRole('button', { name: 'Planificación', exact: true }).click()
   await expect(page.locator('.gantt')).toBeVisible()
-  await expect(page.locator('.gantt__bar').filter({ hasText: title })).toBeVisible()
+  const bar = page.locator('.gantt__bar').filter({ hasText: title })
+  await expect(bar).toBeVisible()
+  await bar.scrollIntoViewIfNeeded()
+  const box = await bar.boundingBox()
+  if (!box) throw new Error('No se pudo medir la barra')
+  await page.mouse.move(box.x + 3, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 58, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByText(/Inicio actualizado/)).toBeVisible()
 })
 
 

@@ -691,6 +691,25 @@ Cada barra representa una tarea. Los fines de semana se sombrean y la línea ver
 > [!tip] Teclado
 > También puedes seleccionar una barra y usar las flechas **←** y **→** para moverla un día.
 
+### 3.7.3 Cambiar solo la fecha de inicio
+
+**Objetivo:** ampliar o reducir una tarea desde su borde izquierdo sin mover el final.
+
+1. Abre **Planificación**.
+2. Coloca el cursor sobre el **borde izquierdo** de una barra. Aparece una guía de arrastre.
+3. Arrastra hacia la izquierda para adelantar el inicio o hacia la derecha para retrasarlo.
+4. Suelta.
+
+**Resultado esperado:**
+
+- cambia solo la **fecha de inicio**;
+- la **fecha de vencimiento** se conserva;
+- no puedes mover el inicio más allá del vencimiento;
+- aparece el aviso **Inicio actualizado**.
+
+> [!tip] Mover toda la tarea
+> Para mover la tarea completa, arrastra desde el centro de la barra. Para cambiar solo el inicio, arrastra desde el borde izquierdo.
+
 ### 3.7.3 Crear una tarea con fechas desde el Gantt
 
 1. Usa **Nueva tarea** o **+ Añadir tarea**.

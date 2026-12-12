@@ -107,6 +107,7 @@ Una versión solo se libera si cumple:
 |---|---|---|
 | Gantt con fechas | E2E | Barras en el periodo correcto. |
 | Arrastrar barra | E2E | Fechas actualizadas y toast de confirmación. |
+| Redimensionar por la izquierda | E2E | Cambia solo el inicio y conserva el vencimiento. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
 | Estatus Implementada | API/E2E | Columna final disponible y reportada como completada. |
