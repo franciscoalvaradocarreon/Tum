@@ -57,6 +57,8 @@ Una versión solo se libera si cumple:
 - [ ] `/api/health` responde `ok`.
 - [ ] Smoke test de login y una pantalla principal.
 - [ ] Tareas del sprint actual actualizadas en el tablero.
+- [ ] Cada funcionalidad nueva tiene prueba Playwright nueva o justificación de prueba manual.
+- [ ] Manual de usuario actualizado en `Manual/Usuario` y sincronizado en `FrontendReact/src/content/manual-usuario.md`.
 
 ## 5. Matriz de pruebas por módulo
 
@@ -184,7 +186,11 @@ Antes de cerrar una liberación, una persona distinta de quien implementó debe 
 - La verificación de las políticas exactas de respaldo/restauración en producción se basa en scripts y documentación de `deploy/`; validar con operaciones.
 - Algunos flujos de configuración de proyecto tienen etiquetas variables por proyecto; confirmar en la interfaz antes de documentar un nombre fijo.
 
-## 10. Responsables
+## 10. Checklist operativo
+
+El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERACION.md).
+
+## 11. Responsables
 
 | Actividad | Responsable |
 |---|---|
