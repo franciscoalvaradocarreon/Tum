@@ -1924,11 +1924,7 @@
   }
 }
 
-.gantt__hint {
-  margin: -2px 0 12px;
-  color: var(--ink-3);
-  font-size: 10px;
-}
+
 
 .gantt__bar {
   cursor: grab;

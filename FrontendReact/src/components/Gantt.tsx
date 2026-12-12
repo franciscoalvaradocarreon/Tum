@@ -385,9 +385,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           </div>
         </div>
 
-        <p className="gantt__hint">
-          {canEdit ? 'Arrastra una barra para reprogramar la tarea. También puedes usar las flechas ← →. Sábados y domingos están sombreados.' : 'Vista de planificación de solo lectura.'}
-        </p>
+
 
         <div className="gantt__filters">
           <SelectMenu ariaLabel="Filtrar por responsable" value={assigneeFilter} options={[{ value: 'all', label: 'Responsable: todos' }, { value: 'none', label: 'Sin responsable' }, ...data.members.map((member) => ({ value: member.id, label: member.name }))]} onChange={setAssigneeFilter} />
