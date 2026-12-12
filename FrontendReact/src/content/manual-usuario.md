@@ -809,7 +809,7 @@ Al mover una predecesora:
 
 1. En **Planificación**, usa los botones **Día**, **Semana**, **Mes** o **Trimestre** para cambiar la escala.
 2. Usa las flechas **Periodo anterior** y **Periodo siguiente** para desplazarte.
-3. Para ir a una fecha concreta, escribe la fecha en **Ir a fecha** y haz clic en **Ir**.
+3. Para ir a una fecha concreta, selecciona la fecha en **Ir a fecha**. La vista se mueve al instante.
 4. Usa **Hoy** para volver al periodo actual.
 
 **Resultado esperado:** el ancho de los días, las barras y la cabecera se ajustan a la escala elegida; la vista se centra en la fecha buscada.

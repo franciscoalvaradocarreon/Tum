@@ -3087,3 +3087,10 @@
   }
 }
 
+
+.gantt__jump > span {
+  color: var(--ink-3);
+  font-size: 8px;
+  white-space: nowrap;
+}
+

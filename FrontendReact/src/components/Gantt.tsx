@@ -368,10 +368,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                 <button key={value} type="button" className={zoom === value ? 'gantt__zoom-btn gantt__zoom-btn--active' : 'gantt__zoom-btn'} onClick={() => setZoom(value)}>{value === 'day' ? 'Día' : value === 'week' ? 'Semana' : value === 'month' ? 'Mes' : 'Trimestre'}</button>
               ))}
             </div>
-            <div className="gantt__jump">
+            <label className="gantt__jump">
+              <span>Ir a fecha</span>
               <input className="input input--sm" type="date" value={jumpDate} onChange={(event) => { setJumpDate(event.target.value); setOffset(0) }} aria-label="Ir a fecha" />
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setOffset(0) }}>Ir</button>
-            </div>
+            </label>
             <SelectMenu ariaLabel="Ancho de columnas temporales" value={columnWidth} options={[{ value: 'compact', label: 'Ancho compacto' }, { value: 'normal', label: 'Ancho normal' }, { value: 'wide', label: 'Ancho amplio' }]} onChange={(value) => setColumnWidth(value as 'compact' | 'normal' | 'wide')} />
             <button type="button" className="icon-btn" aria-label="Periodo anterior" onClick={() => { setJumpDate(''); setOffset((value) => value - 1) }}>
               <ChevronLeft size={16} strokeWidth={1.9} />
