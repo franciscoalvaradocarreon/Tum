@@ -710,13 +710,29 @@ Cada barra representa una tarea. Los fines de semana se sombrean y la línea ver
 > [!tip] Mover toda la tarea
 > Para mover la tarea completa, arrastra desde el centro de la barra. Para cambiar solo el inicio, arrastra desde el borde izquierdo.
 
-### 3.7.3 Crear una tarea con fechas desde el Gantt
+### 3.7.4 Cambiar solo la fecha de fin
+
+**Objetivo:** ampliar o reducir una tarea desde su borde derecho sin mover el inicio.
+
+1. Abre **Planificación**.
+2. Coloca el cursor sobre el **borde derecho** de una barra. Aparece una guía de arrastre.
+3. Arrastra hacia la derecha para extender el fin o hacia la izquierda para adelantarlo.
+4. Suelta.
+
+**Resultado esperado:**
+
+- cambia solo la **fecha de vencimiento**;
+- la **fecha de inicio** se conserva;
+- el fin no puede quedar antes del inicio;
+- aparece el aviso **Fin actualizado**.
+
+### 3.7.5 Crear una tarea con fechas desde el Gantt
 
 1. Usa **Nueva tarea** o **+ Añadir tarea**.
 2. Define **Fecha de inicio** y **Fecha de vencimiento**.
 3. La nueva tarea aparece en la planificación.
 
-### 3.7.4 Ver dependencias
+### 3.7.6 Ver dependencias
 
 Si existe una relación **Bloquea a**, el Gantt dibuja una flecha.
 
@@ -724,7 +740,7 @@ Si existe una relación **Bloquea a**, el Gantt dibuja una flecha.
 - La tarea dependiente es el destino.
 - Si la predecesora está abierta, la dependiente muestra **Bloqueada**.
 
-### 3.7.5 Resaltar la ruta crítica
+### 3.7.7 Resaltar la ruta crítica
 
 La ruta crítica se calcula automáticamente.
 
@@ -737,7 +753,7 @@ La ruta crítica se calcula automáticamente.
 > [!note] Alcance
 > La ruta crítica actual considera duración y dependencias. No considera todavía fines de semana, festivos ni capacidad de personas.
 
-### 3.7.6 Advertencia de solapamiento
+### 3.7.8 Advertencia de solapamiento
 
 Si una tarea dependiente empieza antes o el mismo día en que termina su predecesora:
 
@@ -747,7 +763,7 @@ Si una tarea dependiente empieza antes o el mismo día en que termina su predece
 > [!tip] Corregir
 > Mueve la tarea dependiente o ajusta sus fechas hasta que empiece después del fin de la predecesora.
 
-### 3.7.7 Reprogramación automática
+### 3.7.9 Reprogramación automática
 
 Al mover una predecesora:
 
@@ -758,7 +774,7 @@ Al mover una predecesora:
 > [!note] Dependencias en cascada
 > La reprogramación actual aplica a dependientes directas. La cascada de varios niveles es **`[PENDIENTE DE DEFINIR]`** o puede no estar disponible en tu versión.
 
-### 3.7.8 Contraer sprints completos
+### 3.7.10 Contraer sprints completos
 
 1. En el Gantt, localiza el encabezado de un sprint.
 2. Haz clic en la flecha.
@@ -767,7 +783,7 @@ Al mover una predecesora:
 
 **Resultado esperado:** los sprints con todas sus tareas terminadas se contraen automáticamente para priorizar lo pendiente.
 
-### 3.7.9 Navegar por periodos
+### 3.7.11 Navegar por periodos
 
 - Usa las flechas **Periodo anterior** y **Periodo siguiente**.
 - Usa **Hoy** para volver al periodo actual.

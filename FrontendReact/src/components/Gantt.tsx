@@ -41,8 +41,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [offset, setOffset] = useState(0)
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
-  const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number } | null>(null)
-  const resizeRef = useRef<{ issueId: string; startX: number; delta: number } | null>(null)
+  const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
+  const resizeRef = useRef<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
   const dragRef = useRef<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const skipClick = useRef(false)
   const canEdit = canEditProject(project)
@@ -200,10 +200,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, issue: Issue) {
     if (event.button !== 0) return
     const rect = event.currentTarget.getBoundingClientRect()
-    if (event.clientX - rect.left <= 8) {
+    const fromLeft = event.clientX - rect.left <= 8
+    const fromRight = rect.right - event.clientX <= 8
+    if (fromLeft || fromRight) {
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
-      const nextResize = { issueId: issue.id, startX: event.clientX, delta: 0 }
+      const nextResize = { issueId: issue.id, startX: event.clientX, delta: 0, edge: (fromLeft ? 'start' : 'end') as 'start' | 'end' }
       resizeRef.current = nextResize
       setResize(nextResize)
       return
@@ -237,11 +239,19 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
         skipClick.current = true
         const originalStart = issue.startDate ?? issue.dueDate
         const originalDue = issue.dueDate ?? issue.startDate
-        let nextStart = shiftDate(originalStart, activeResize.delta)
-        if (nextStart && originalDue && dayStart(nextStart)! > dayStart(originalDue)!) nextStart = originalDue
-        void actions.updateIssue(issue, { startDate: nextStart, dueDate: issue.dueDate }).then((ok) => {
-          notify(ok ? `Inicio actualizado ${activeResize.delta > 0 ? '+' : ''}${activeResize.delta} ${Math.abs(activeResize.delta) === 1 ? 'día' : 'días'}` : 'No se pudo cambiar la fecha de inicio')
-        })
+        if (activeResize.edge === 'end') {
+          let nextDue = shiftDate(originalDue, activeResize.delta)
+          if (nextDue && originalStart && dayStart(nextDue)! < dayStart(originalStart)!) nextDue = originalStart
+          void actions.updateIssue(issue, { startDate: issue.startDate, dueDate: nextDue }).then((ok) => {
+            notify(ok ? `Fin actualizado ${activeResize.delta > 0 ? '+' : ''}${activeResize.delta} ${Math.abs(activeResize.delta) === 1 ? 'día' : 'días'}` : 'No se pudo cambiar la fecha de fin')
+          })
+        } else {
+          let nextStart = shiftDate(originalStart, activeResize.delta)
+          if (nextStart && originalDue && dayStart(nextStart)! > dayStart(originalDue)!) nextStart = originalDue
+          void actions.updateIssue(issue, { startDate: nextStart, dueDate: issue.dueDate }).then((ok) => {
+            notify(ok ? `Inicio actualizado ${activeResize.delta > 0 ? '+' : ''}${activeResize.delta} ${Math.abs(activeResize.delta) === 1 ? 'día' : 'días'}` : 'No se pudo cambiar la fecha de inicio')
+          })
+        }
       }
       resizeRef.current = null
       setResize(null)
@@ -424,7 +434,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                               style={{
                                 left: position.left + (drag?.issueId === issue.id ? drag.delta * DAY_WIDTH : 0),
                                 width: resize?.issueId === issue.id
-                                  ? Math.max(DAY_WIDTH, position.width - Math.min(resize.delta, Math.round(position.width / DAY_WIDTH) - 1) * DAY_WIDTH)
+                                  ? Math.max(DAY_WIDTH, position.width + (resize.edge === 'end' ? resize.delta : -Math.min(resize.delta, Math.round(position.width / DAY_WIDTH) - 1)) * DAY_WIDTH)
                                   : position.width,
                               }}
                               onClick={() => {

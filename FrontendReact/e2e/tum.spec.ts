@@ -462,6 +462,14 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await page.mouse.move(box.x - 58, box.y + box.height / 2, { steps: 5 })
   await page.mouse.up()
   await expect(page.getByText(/Inicio actualizado/)).toBeVisible()
+  await bar.scrollIntoViewIfNeeded()
+  const endBox = await bar.boundingBox()
+  if (!endBox) throw new Error('No se pudo medir el borde derecho')
+  await page.mouse.move(endBox.x + endBox.width - 3, endBox.y + endBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(endBox.x + endBox.width + 58, endBox.y + endBox.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.getByText(/Fin actualizado/)).toBeVisible()
 })
 
 

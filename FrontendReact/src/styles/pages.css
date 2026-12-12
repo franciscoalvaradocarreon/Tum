@@ -2940,3 +2940,21 @@
   opacity: 1;
 }
 
+
+.gantt__bar::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 1px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+
+.gantt__bar:hover::after {
+  opacity: 1;
+}
