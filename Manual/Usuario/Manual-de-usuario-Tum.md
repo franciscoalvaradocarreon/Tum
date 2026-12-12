@@ -675,6 +675,8 @@ En **Enlaces** puedes usar:
 
 Cada barra representa una tarea. Los fines de semana se sombrean y la línea vertical marca **Hoy**.
 
+La cabecera con los meses y los días permanece visible mientras te desplazas hacia abajo por el Gantt.
+
 ![Planificación con dependencias](imagenes/planificacion.png)
 
 ### 3.7.2 Ajustar fechas arrastrando una barra

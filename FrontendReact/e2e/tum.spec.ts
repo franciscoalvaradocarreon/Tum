@@ -822,3 +822,17 @@ test('filtra y oculta tareas en el Gantt', async ({ page }) => {
   await page.getByRole('option', { name: 'Ancho amplio', exact: true }).click()
   await expect(page.getByText('Sin tareas planificadas')).toBeVisible()
 })
+
+
+test('mantiene los meses y días visibles al desplazar el Gantt', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  const gantt = page.locator('.gantt')
+  await gantt.evaluate((element) => { element.scrollTop = 500 })
+  const ganttBox = await gantt.boundingBox()
+  const monthsBox = await page.locator('.gantt__months').boundingBox()
+  const daysBox = await page.locator('.gantt__days').boundingBox()
+  if (!ganttBox || !monthsBox || !daysBox) throw new Error('No se pudo medir el Gantt')
+  expect(Math.abs(monthsBox.y - ganttBox.y)).toBeLessThan(3)
+  expect(Math.abs(daysBox.y - (ganttBox.y + 28))).toBeLessThan(3)
+})

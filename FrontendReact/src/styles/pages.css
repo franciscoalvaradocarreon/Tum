@@ -3094,3 +3094,43 @@
   white-space: nowrap;
 }
 
+
+/* Cabecera temporal fija dentro del Gantt */
+.gantt {
+  max-height: calc(100dvh - 255px);
+  min-height: 360px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.gantt__scroll {
+  overflow: visible;
+}
+
+.gantt__labels {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--surface);
+}
+
+.gantt__label-head {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  background: var(--surface);
+}
+
+.gantt__months {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.gantt__days {
+  position: sticky;
+  top: 28px;
+  z-index: 6;
+  background: var(--surface-2);
+}
+
