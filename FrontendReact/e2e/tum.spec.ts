@@ -654,6 +654,7 @@ test('aplica acciones masivas a varios tickets', async ({ page }) => {
     await modal.getByRole('button', { name: 'Crear ticket' }).click()
   }
   await page.getByRole('textbox', { name: 'Buscar ticket' }).fill(String(stamp))
+  await expect(page.locator('.tickets__item')).toHaveCount(2)
   await page.getByRole('button', { name: 'Seleccionar todos' }).click()
   await expect(page.getByText('2 seleccionados')).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar seleccionados' }).click()
