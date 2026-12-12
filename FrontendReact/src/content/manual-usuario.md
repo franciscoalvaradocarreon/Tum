@@ -803,10 +803,19 @@ Al mover una predecesora:
 
 **Resultado esperado:** los sprints con todas sus tareas terminadas se contraen automáticamente para priorizar lo pendiente.
 
-### 3.7.12 Navegar por periodos
+### 3.7.12 Navegar, cambiar el zoom y saltar a una fecha
 
-- Usa las flechas **Periodo anterior** y **Periodo siguiente**.
-- Usa **Hoy** para volver al periodo actual.
+**Objetivo:** ajustar la escala temporal y mover la vista a otro periodo.
+
+1. En **Planificación**, usa los botones **Día**, **Semana**, **Mes** o **Trimestre** para cambiar la escala.
+2. Usa las flechas **Periodo anterior** y **Periodo siguiente** para desplazarte.
+3. Para ir a una fecha concreta, escribe la fecha en **Ir a fecha** y haz clic en **Ir**.
+4. Usa **Hoy** para volver al periodo actual.
+
+**Resultado esperado:** el ancho de los días, las barras y la cabecera se ajustan a la escala elegida; la vista se centra en la fecha buscada.
+
+> [!tip] Detalle por escala
+> **Día** muestra más espacio por fecha. **Semana**, **Mes** y **Trimestre** comprimen la línea de tiempo para ver un periodo más amplio. En Mes y Trimestre se ocultan los números de día para evitar ruido visual.
 
 > [!note] Zona horaria
 > La línea de **Hoy** usa la fecha local del navegador. Si tu equipo trabaja en otra zona horaria, revisa la fecha con tu administrador.

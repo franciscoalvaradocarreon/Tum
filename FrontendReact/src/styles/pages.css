@@ -3015,3 +3015,44 @@
   right: 0;
 }
 
+
+.gantt__zoom {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.gantt__zoom-btn {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.gantt__zoom-btn--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.gantt__jump {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.gantt__jump .input {
+  width: 112px;
+}
+
+.gantt--month .gantt__day,
+.gantt--quarter .gantt__day {
+  color: transparent;
+  font-size: 0;
+}
+

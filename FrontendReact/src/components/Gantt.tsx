@@ -8,7 +8,8 @@ import { canEditProject, dependencyOverlaps, memberById, workItems } from '../li
 import { useWorkspace } from '../store/store'
 import { Avatar, StatusDot, useToast } from './ui'
 
-const DAY_WIDTH = 30
+const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
+type GanttZoom = keyof typeof ZOOM_WIDTH
 const ROW_HEIGHT = 38
 
 function dayStart(value: string | null | undefined) {
@@ -39,6 +40,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const [offset, setOffset] = useState(0)
+  const [zoom, setZoom] = useState<GanttZoom>('day')
+  const [jumpDate, setJumpDate] = useState('')
+  const dayWidth = ZOOM_WIDTH[zoom]
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
   const [resize, setResize] = useState<{ issueId: string; startX: number; delta: number; edge: 'start' | 'end' } | null>(null)
@@ -54,11 +58,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     const dates = dated.flatMap((task) => [dayStart(task.startDate), dayStart(task.dueDate)]).filter(Boolean) as Date[]
     const oldest = dates.length ? new Date(Math.min(...dates.map((date) => date.getTime()))) : new Date()
     const newest = dates.length ? new Date(Math.max(...dates.map((date) => date.getTime()))) : addDays(new Date(), 35)
-    const start = monday(addDays(oldest, -7 + offset * 14))
-    const end = addDays(monday(addDays(newest, 14 + offset * 14)), 6)
+    const focus = jumpDate ? dayStart(jumpDate) : null
+    const start = monday(addDays(focus ?? oldest, -7 + offset * 14))
+    const end = focus ? addDays(start, 41) : addDays(monday(addDays(newest, 14 + offset * 14)), 6)
     const days = Math.max(42, Math.min(180, dayDiff(end, start) + 1))
     return { start, days }
-  }, [dated, offset])
+  }, [dated, offset, jumpDate])
 
   const months = useMemo(() => {
     const result: Array<{ label: string; days: number }> = []
@@ -70,7 +75,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
       else result.push({ label, days: 1 })
     }
     return result
-  }, [bounds])
+  }, [bounds, dayWidth])
 
   const groups = [
     ...data.sprints
@@ -156,7 +161,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
       const weekend = index < bounds.days && [0, 6].includes(addDays(bounds.start, index).getDay())
       if (weekend && start === null) start = index
       if (!weekend && start !== null) {
-        bands.push({ left: start * DAY_WIDTH, width: (index - start) * DAY_WIDTH })
+        bands.push({ left: start * dayWidth, width: (index - start) * dayWidth })
         start = null
       }
     }
@@ -165,7 +170,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
 
   // La línea de hoy debe usar la fecha local del navegador, no la fecha UTC.
   const today = dayStart(isoDate(new Date()))
-  const todayLeft = today ? dayDiff(today, bounds.start) * DAY_WIDTH : -1
+  const todayLeft = today ? dayDiff(today, bounds.start) * dayWidth : -1
 
   function isoDate(date: Date) {
     const year = date.getFullYear()
@@ -242,14 +247,14 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
 
   function moveDrag(event: ReactPointerEvent<HTMLButtonElement>) {
     if (resizeRef.current) {
-      const nextResize = { ...resizeRef.current, delta: Math.round((event.clientX - resizeRef.current.startX) / DAY_WIDTH) }
+      const nextResize = { ...resizeRef.current, delta: Math.round((event.clientX - resizeRef.current.startX) / dayWidth) }
       resizeRef.current = nextResize
       setResize(nextResize)
       return
     }
     const current = dragRef.current
     if (!current) return
-    const delta = Math.round((event.clientX - current.startX) / DAY_WIDTH)
+    const delta = Math.round((event.clientX - current.startX) / dayWidth)
     const moved = current.moved || Math.abs(event.clientX - current.startX) > 3
     const next = { ...current, delta, moved }
     dragRef.current = next
@@ -323,8 +328,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     const start = dayStart(issue.startDate) ?? dayStart(issue.dueDate)
     const due = dayStart(issue.dueDate) ?? dayStart(issue.startDate)
     if (!start || !due) return null
-    const left = Math.max(0, dayDiff(start, bounds.start)) * DAY_WIDTH
-    const width = Math.max(DAY_WIDTH, (dayDiff(due, start) + 1) * DAY_WIDTH)
+    const left = Math.max(0, dayDiff(start, bounds.start)) * dayWidth
+    const width = Math.max(dayWidth, (dayDiff(due, start) + 1) * dayWidth)
     return { left, width }
   }
 
@@ -343,13 +348,22 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </p>
           </div>
           <div className="page-head__actions">
-            <button type="button" className="icon-btn" aria-label="Periodo anterior" onClick={() => setOffset((value) => value - 1)}>
+            <div className="gantt__zoom" role="group" aria-label="Zoom del Gantt">
+              {(['day', 'week', 'month', 'quarter'] as GanttZoom[]).map((value) => (
+                <button key={value} type="button" className={zoom === value ? 'gantt__zoom-btn gantt__zoom-btn--active' : 'gantt__zoom-btn'} onClick={() => setZoom(value)}>{value === 'day' ? 'Día' : value === 'week' ? 'Semana' : value === 'month' ? 'Mes' : 'Trimestre'}</button>
+              ))}
+            </div>
+            <div className="gantt__jump">
+              <input className="input input--sm" type="date" value={jumpDate} onChange={(event) => { setJumpDate(event.target.value); setOffset(0) }} aria-label="Ir a fecha" />
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setOffset(0) }}>Ir</button>
+            </div>
+            <button type="button" className="icon-btn" aria-label="Periodo anterior" onClick={() => { setJumpDate(''); setOffset((value) => value - 1) }}>
               <ChevronLeft size={16} strokeWidth={1.9} />
             </button>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setOffset(0)}>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setJumpDate(''); setOffset(0) }}>
               Hoy
             </button>
-            <button type="button" className="icon-btn" aria-label="Periodo siguiente" onClick={() => setOffset((value) => value + 1)}>
+            <button type="button" className="icon-btn" aria-label="Periodo siguiente" onClick={() => { setJumpDate(''); setOffset((value) => value + 1) }}>
               <ChevronRight size={16} strokeWidth={1.9} />
             </button>
           </div>
@@ -366,7 +380,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             <p>Abre una tarea y define inicio y vencimiento para colocarla en el Gantt.</p>
           </section>
         ) : (
-          <div className="gantt">
+          <div className={`gantt gantt--${zoom}`}>
             <div className="gantt__labels">
               <div className="gantt__label-head">
                 <span>Tarea</span>
@@ -416,10 +430,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </div>
 
             <div className="gantt__scroll">
-              <div className="gantt__canvas" style={{ width: bounds.days * DAY_WIDTH }}>
+              <div className="gantt__canvas" style={{ width: bounds.days * dayWidth }}>
                 <div className="gantt__months">
                   {months.map((month) => (
-                    <span key={month.label + month.days} style={{ width: month.days * DAY_WIDTH }}>{month.label}</span>
+                    <span key={month.label + month.days} style={{ width: month.days * dayWidth }}>{month.label}</span>
                   ))}
                 </div>
                 <div className="gantt__days">
@@ -430,7 +444,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       <span
                         key={index}
                         className={weekend ? 'gantt__day gantt__day--weekend' : 'gantt__day'}
-                        style={{ width: DAY_WIDTH }}
+                        style={{ width: dayWidth }}
                         title={date.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}
                       >
                         {date.getDate()}
@@ -439,8 +453,8 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                   })}
                 </div>
 
-                {todayLeft >= 0 && todayLeft < bounds.days * DAY_WIDTH && (
-                  <span className="gantt__today" style={{ left: todayLeft + Math.round(DAY_WIDTH / 2) }} aria-label="Hoy" />
+                {todayLeft >= 0 && todayLeft < bounds.days * dayWidth && (
+                  <span className="gantt__today" style={{ left: todayLeft + Math.round(dayWidth / 2) }} aria-label="Hoy" />
                 )}
 
                 {groups.map((group) => (
@@ -456,9 +470,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                               type="button"
                               className={`gantt__bar gantt__bar--${issue.status} ${criticalIds.has(issue.id) ? 'gantt__bar--critical' : ''} ${drag?.issueId === issue.id ? 'gantt__bar--dragging' : ''}`}
                               style={{
-                                left: position.left + (drag?.issueId === issue.id ? drag.delta * DAY_WIDTH : 0),
+                                left: position.left + (drag?.issueId === issue.id ? drag.delta * dayWidth : 0),
                                 width: resize?.issueId === issue.id
-                                  ? Math.max(DAY_WIDTH, position.width + (resize.edge === 'end' ? resize.delta : -Math.min(resize.delta, Math.round(position.width / DAY_WIDTH) - 1)) * DAY_WIDTH)
+                                  ? Math.max(dayWidth, position.width + (resize.edge === 'end' ? resize.delta : -Math.min(resize.delta, Math.round(position.width / dayWidth) - 1)) * dayWidth)
                                   : position.width,
                               }}
                               onClick={() => {
@@ -535,7 +549,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                   </div>
                 ))}
                 {dependencies.length > 0 && (
-                  <svg className="gantt__deps" width={bounds.days * DAY_WIDTH} height={ganttHeight} aria-hidden="true">
+                  <svg className="gantt__deps" width={bounds.days * dayWidth} height={ganttHeight} aria-hidden="true">
                     <defs>
                       <marker id="gantt-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
                         <path d="M 0 0 L 6 3 L 0 6 z" fill="currentColor" />

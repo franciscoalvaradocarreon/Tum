@@ -793,3 +793,20 @@ test('dibuja dependencias y detecta ciclos', async ({ page, request }) => {
   await expect(page.locator('.gantt__bar--critical').first()).toBeVisible()
   await expect(page.locator('.gantt__blocked').first()).toBeVisible()
 })
+
+
+test('cambia el zoom y salta a una fecha del Gantt', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await page.getByRole('button', { name: 'Semana', exact: true }).click()
+  await expect(page.locator('.gantt--week')).toBeVisible()
+  await page.getByRole('button', { name: 'Mes', exact: true }).click()
+  await expect(page.locator('.gantt--month')).toBeVisible()
+  await page.getByRole('button', { name: 'Trimestre', exact: true }).click()
+  await expect(page.locator('.gantt--quarter')).toBeVisible()
+  await page.getByLabel('Ir a fecha').fill('2026-12-25')
+  await page.getByRole('button', { name: 'Ir', exact: true }).click()
+  await expect(page.locator('.gantt')).toBeVisible()
+  await page.getByRole('button', { name: 'Hoy', exact: true }).click()
+  await expect(page.getByLabel('Ir a fecha')).toHaveValue('')
+})
