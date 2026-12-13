@@ -11,7 +11,6 @@ import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
 const ROW_HEIGHT = 38
-const WORKLOAD_LIMIT_POINTS = 20
 const WORKLOAD_LIMIT_TASKS = 8
 
 function dayStart(value: string | null | undefined) {
@@ -51,6 +50,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [sprintFilter, setSprintFilter] = useState('all')
   const [hideClosed, setHideClosed] = useState(false)
   const [showWorkload, setShowWorkload] = useState(false)
+  const [weeklyCapacity, setWeeklyCapacity] = useState(20)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
@@ -109,7 +109,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           return Boolean(start && due && start <= weekEnd && due >= weekStart)
         })
         const points = active.reduce((total, task) => total + (task.points ?? 0), 0)
-        return { count: active.length, points, over: active.length > WORKLOAD_LIMIT_TASKS || points > WORKLOAD_LIMIT_POINTS }
+        return { count: active.length, points, over: active.length > WORKLOAD_LIMIT_TASKS || points > weeklyCapacity }
       }),
       committed: (() => {
         const personTasks = tasks.filter((task) => (task.assigneeId ?? 'none') === person.id && task.startDate && task.dueDate && workloadWeeks.some((week) => {
@@ -117,10 +117,11 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           const due = dayStart(task.dueDate)
           return Boolean(start && due && start <= addDays(monday(week), 6) && due >= monday(week))
         }))
-        return { count: personTasks.length, points: personTasks.reduce((total, task) => total + (task.points ?? 0), 0) }
+        const points = personTasks.reduce((total, task) => total + (task.points ?? 0), 0)
+        return { count: personTasks.length, points, available: weeklyCapacity * workloadWeeks.length - points }
       })(),
     }))
-  }, [tasks, data.members, workloadWeeks])
+  }, [tasks, data.members, workloadWeeks, weeklyCapacity])
   const workloadOverload = workloadRows.flatMap((row) => row.cells.filter((cell) => cell.over).map(() => ({ name: row.name })))
 
 
@@ -447,7 +448,14 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                 <h2 id="gantt-workload-title">Carga por persona y semana</h2>
                 <p>Tareas con fechas que se solapan con cada semana visible.</p>
               </div>
-              <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
+              <div className="gantt__workload-controls">
+                <label className="gantt__capacity">
+                  <span>Capacidad / semana</span>
+                  <input className="input input--sm" type="number" min={0} max={200} value={weeklyCapacity} onChange={(event) => setWeeklyCapacity(Math.max(0, Math.min(200, Number(event.target.value))))} aria-label="Capacidad semanal en puntos" />
+                  <span>pts</span>
+                </label>
+                <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
+              </div>
             </div>
             {workloadOverload.length > 0 && (
               <div className="gantt__workload-warning">
@@ -464,6 +472,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       <th key={week.toISOString()}>{week.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</th>
                     ))}
                     <th className="gantt__workload-committed">Comprometido</th>
+                    <th className="gantt__workload-available">Disponible</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -477,13 +486,17 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                       </th>
                       {row.cells.map((cell, index) => (
                         <td key={index} className={`gantt__workload-cell ${cell.count ? 'gantt__workload-cell--active' : ''} ${cell.over ? 'gantt__workload-cell--over' : ''}`}>
-                          {cell.count ? <><strong>{cell.count}</strong><small>{cell.points} pts</small></> : <span className="gantt__workload-empty">—</span>}
+                          {cell.count ? <><strong>{cell.points} / {weeklyCapacity}</strong><small>{cell.count} {cell.count === 1 ? 'tarea' : 'tareas'} · pts</small></> : <span className="gantt__workload-empty">—</span>}
                           {cell.over && <span className="gantt__workload-over">Sobrecarga</span>}
                         </td>
                       ))}
                       <td className="gantt__workload-cell gantt__workload-committed">
                         <strong>{row.committed.points} pts</strong>
                         <small>{row.committed.count} {row.committed.count === 1 ? 'tarea' : 'tareas'}</small>
+                      </td>
+                      <td className={`gantt__workload-cell gantt__workload-available ${row.committed.available < 0 ? 'gantt__workload-cell--over' : ''}`}>
+                        <strong>{row.committed.available} pts</strong>
+                        <small>capacidad {weeklyCapacity * workloadWeeks.length} pts</small>
                       </td>
                     </tr>
                   ))}

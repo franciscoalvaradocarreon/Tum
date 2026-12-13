@@ -3306,3 +3306,30 @@
   background: color-mix(in srgb, var(--surface-2) 75%, var(--surface));
 }
 
+
+.gantt__workload-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gantt__capacity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.gantt__capacity .input {
+  width: 58px;
+}
+
+.gantt__workload-available {
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+  text-align: right;
+}
+

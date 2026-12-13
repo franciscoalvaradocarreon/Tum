@@ -849,4 +849,7 @@ test('muestra la carga por persona y semana', async ({ page }) => {
   await expect(page.locator('.gantt__workload-cell--over').first()).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Comprometido' })).toBeVisible()
   await expect(page.locator('.gantt__workload-committed').last()).toContainText('pts')
+  await expect(page.getByRole('columnheader', { name: 'Disponible' })).toBeVisible()
+  await expect(page.getByLabel('Capacidad semanal en puntos')).toHaveValue('20')
+  await expect(page.locator('.gantt__workload-available').last()).toContainText('pts')
 })
