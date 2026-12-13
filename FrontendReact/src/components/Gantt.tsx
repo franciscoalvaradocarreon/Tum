@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
+import { AlertTriangle, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -11,6 +11,8 @@ import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
 const ROW_HEIGHT = 38
+const WORKLOAD_LIMIT_POINTS = 20
+const WORKLOAD_LIMIT_TASKS = 8
 
 function dayStart(value: string | null | undefined) {
   if (!value) return null
@@ -106,10 +108,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           const due = dayStart(task.dueDate)
           return Boolean(start && due && start <= weekEnd && due >= weekStart)
         })
-        return { count: active.length, points: active.reduce((total, task) => total + (task.points ?? 0), 0) }
+        const points = active.reduce((total, task) => total + (task.points ?? 0), 0)
+        return { count: active.length, points, over: active.length > WORKLOAD_LIMIT_TASKS || points > WORKLOAD_LIMIT_POINTS }
       }),
     }))
   }, [tasks, data.members, workloadWeeks])
+  const workloadOverload = workloadRows.flatMap((row) => row.cells.filter((cell) => cell.over).map(() => ({ name: row.name })))
 
 
   const months = useMemo(() => {
@@ -437,6 +441,12 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
               </div>
               <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
             </div>
+            {workloadOverload.length > 0 && (
+              <div className="gantt__workload-warning">
+                <AlertTriangle size={14} strokeWidth={1.8} />
+                <span><strong>Sobrecarga detectada</strong> en {workloadOverload.length} {workloadOverload.length === 1 ? 'semana' : 'semanas'} de {new Set(workloadOverload.map((item) => item.name)).size} {new Set(workloadOverload.map((item) => item.name)).size === 1 ? 'persona' : 'personas'}. Revisa las celdas marcadas.</span>
+              </div>
+            )}
             <div className="gantt__workload-scroll">
               <table>
                 <thead>
@@ -457,8 +467,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                         </span>
                       </th>
                       {row.cells.map((cell, index) => (
-                        <td key={index} className={cell.count ? 'gantt__workload-cell gantt__workload-cell--active' : 'gantt__workload-cell'}>
+                        <td key={index} className={`gantt__workload-cell ${cell.count ? 'gantt__workload-cell--active' : ''} ${cell.over ? 'gantt__workload-cell--over' : ''}`}>
                           {cell.count ? <><strong>{cell.count}</strong><small>{cell.points} pts</small></> : <span className="gantt__workload-empty">—</span>}
+                          {cell.over && <span className="gantt__workload-over">Sobrecarga</span>}
                         </td>
                       ))}
                     </tr>

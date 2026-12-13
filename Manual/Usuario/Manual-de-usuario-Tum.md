@@ -852,6 +852,12 @@ Cada celda muestra:
 
 Los filtros del Gantt también afectan la tabla. Una tarea que abarca varias semanas aparece en cada semana con la que se solapa.
 
+**Sobrecarga:** una celda se marca cuando la persona supera **20 puntos** o **8 tareas** en una semana. En ese caso:
+
+- aparece el aviso **Sobrecarga detectada**;
+- la celda se resalta;
+- se muestra la etiqueta **Sobrecarga**.
+
 > [!note] Alcance
 > La tabla usa las tareas con fecha de inicio y vencimiento. Las tareas sin fechas no se incluyen.
 

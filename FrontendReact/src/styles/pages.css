@@ -3264,3 +3264,34 @@
   background: var(--accent-soft);
 }
 
+
+.gantt__workload-warning {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--status-review) 32%, var(--line));
+  background: color-mix(in srgb, var(--status-review) 9%, var(--surface));
+  color: var(--status-review);
+  font-size: 9px;
+}
+
+.gantt__workload-warning strong {
+  font-weight: 600;
+}
+
+.gantt__workload-cell--over {
+  background: color-mix(in srgb, var(--status-review) 16%, var(--surface));
+  box-shadow: inset 2px 0 0 var(--status-review);
+}
+
+.gantt__workload-over {
+  display: block;
+  margin-top: 2px;
+  color: var(--status-review);
+  font-size: 7px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+

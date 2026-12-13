@@ -845,4 +845,6 @@ test('muestra la carga por persona y semana', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Carga por persona y semana' })).toBeVisible()
   await expect(page.locator('.gantt__workload')).toBeVisible()
   await expect(page.locator('.gantt__workload-person').first()).toBeVisible()
+  await expect(page.locator('.gantt__workload-warning')).toBeVisible()
+  await expect(page.locator('.gantt__workload-cell--over').first()).toBeVisible()
 })

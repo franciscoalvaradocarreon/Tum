@@ -115,6 +115,7 @@ Una versión solo se libera si cumple:
 | Filtros del Gantt | E2E | Filtra por estado, oculta completadas y cambia el ancho. |
 | Cabecera fija del Gantt | E2E | Meses y días siguen visibles al desplazar verticalmente. |
 | Carga por persona y semana | E2E | La tabla muestra personas y semanas con tareas y puntos. |
+| Sobrecarga | E2E | Las celdas que superan 20 pts u 8 tareas se marcan. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
