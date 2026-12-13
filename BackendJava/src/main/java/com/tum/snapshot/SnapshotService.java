@@ -369,7 +369,9 @@ public class SnapshotService {
                 issue.getRecurrence().name(),
                 comments,
                 issue.getStartDate(),
-                issue.getDueDate()
+                issue.getDueDate(),
+                issue.getBaselineStartDate(),
+                issue.getBaselineDueDate()
         );
     }
 

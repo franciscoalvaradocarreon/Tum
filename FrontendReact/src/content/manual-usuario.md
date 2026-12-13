@@ -859,7 +859,24 @@ Al mover una predecesora:
 > [!note] Permisos
 > Solo la persona propietaria del espacio puede registrar **días no laborables** o vacaciones de otra persona. Cada integrante puede registrar sus propias vacaciones. **`[PENDIENTE DE DEFINIR]`** si se amplían los permisos.
 
-### 3.7.15 Ver la carga por persona y semana
+### 3.7.15 Revisar cumplimiento y desviación
+
+**Objetivo:** comparar lo planificado al iniciar el sprint contra lo que está pasando.
+
+1. Abre **Planificación**.
+2. Haz clic en **Cumplimiento**.
+3. Revisa el porcentaje de avance y los indicadores **En plazo**, **En riesgo** y **Retrasado**.
+4. En la tabla compara **Planificada**, **Real / pronóstico**, **Desviación** y **Estado** por tarea.
+
+La **línea base** se guarda al iniciar un sprint. Si cambias fechas después, la comparación sigue usando las fechas originales.
+
+**Criterios:**
+
+- **En plazo:** tarea terminada en la fecha base o antes.
+- **En riesgo:** tarea abierta con vencimiento en los próximos 3 días.
+- **Retrasado:** tarea abierta con vencimiento vencido o tarea terminada después de la fecha base.
+
+### 3.7.16 Ver la carga por persona y semana
 
 **Objetivo:** revisar cuántas tareas y puntos tiene cada persona en las semanas visibles.
 

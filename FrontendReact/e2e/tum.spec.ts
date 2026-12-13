@@ -889,3 +889,13 @@ test('registra vacaciones y días no laborables', async ({ page }) => {
   await page.getByRole('button', { name: 'Registrar', exact: true }).click()
   await expect(page.getByText(/Día no laborable registrado/)).toBeVisible()
 })
+
+
+test('muestra cumplimiento, desviación y avance', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await page.getByRole('button', { name: 'Cumplimiento', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Cumplimiento contra la línea base' })).toBeVisible()
+  await expect(page.locator('.gantt__baseline-progress')).toContainText('%')
+  await expect(page.locator('.gantt__baseline-state').first()).toBeVisible()
+})

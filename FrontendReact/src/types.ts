@@ -210,6 +210,8 @@ export interface Issue {
   resolvedAt: string | null
   startDate: string | null
   dueDate: string | null
+  baselineStartDate?: string | null
+  baselineDueDate?: string | null
   recurrence: Recurrence
   comments: Comment[]
 }

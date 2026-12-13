@@ -160,7 +160,9 @@ public final class Dtos {
             String recurrence,
             List<CommentDto> comments,
             java.time.LocalDate startDate,
-            java.time.LocalDate dueDate
+            java.time.LocalDate dueDate,
+            java.time.LocalDate baselineStartDate,
+            java.time.LocalDate baselineDueDate
     ) {
     }
 

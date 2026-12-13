@@ -52,6 +52,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [hideClosed, setHideClosed] = useState(false)
   const [showWorkload, setShowWorkload] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [showBaseline, setShowBaseline] = useState(false)
   const [weeklyCapacity, setWeeklyCapacity] = useState(20)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
@@ -125,6 +126,35 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     }))
   }, [tasks, data.members, workloadWeeks, weeklyCapacity])
   const workloadOverload = workloadRows.flatMap((row) => row.cells.filter((cell) => cell.over).map(() => ({ name: row.name })))
+  const baseline = useMemo(() => {
+    const today = isoDate(new Date())
+    const rows = tasks.filter((task) => task.baselineDueDate || task.baselineStartDate).map((task) => {
+      const planned = task.baselineDueDate ?? task.baselineStartDate
+      const completed = isCompletedStatus(task.status)
+      const actual = completed ? (task.resolvedAt ? task.resolvedAt.slice(0, 10) : task.dueDate) : task.dueDate
+      const plannedDate = dayStart(planned)
+      const actualDate = dayStart(actual)
+      const deviation = plannedDate && actualDate ? dayDiff(actualDate, plannedDate) : null
+      let state: 'En plazo' | 'En riesgo' | 'Retrasado' = 'En plazo'
+      if (completed) {
+        state = deviation !== null && deviation > 0 ? 'Retrasado' : 'En plazo'
+      } else if (plannedDate && today > isoDate(plannedDate)) {
+        state = 'Retrasado'
+      } else if (plannedDate && dayDiff(plannedDate, dayStart(today)!) <= 3) {
+        state = 'En riesgo'
+      }
+      return { task, planned, actual, deviation, state }
+    })
+    const points = rows.reduce((total, row) => total + (row.task.points ?? 0), 0)
+    const donePoints = rows.filter((row) => isCompletedStatus(row.task.status)).reduce((total, row) => total + (row.task.points ?? 0), 0)
+    return {
+      rows,
+      progress: points ? Math.round((donePoints / points) * 100) : 0,
+      done: rows.filter((row) => row.state === 'En plazo' && isCompletedStatus(row.task.status)).length,
+      risk: rows.filter((row) => row.state === 'En riesgo').length,
+      late: rows.filter((row) => row.state === 'Retrasado').length,
+    }
+  }, [tasks])
 
 
   const months = useMemo(() => {
@@ -412,6 +442,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => setCalendarOpen(true)}>
               <CalendarDays size={13} strokeWidth={1.8} /> Calendario
             </button>
+            <button type="button" className={showBaseline ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowBaseline((value) => !value)} aria-pressed={showBaseline}>
+              <BarChart3 size={13} strokeWidth={1.8} /> Cumplimiento
+            </button>
             <button type="button" className={showWorkload ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowWorkload((value) => !value)} aria-pressed={showWorkload}>
               <BarChart3 size={13} strokeWidth={1.8} /> Carga
             </button>
@@ -446,6 +479,48 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           <SelectMenu ariaLabel="Filtrar por sprint" value={sprintFilter} options={[{ value: 'all', label: 'Sprint: todos' }, { value: 'none', label: 'Sin sprint' }, ...data.sprints.filter((sprint) => sprint.projectId === project.id).map((sprint) => ({ value: sprint.id, label: sprint.name }))]} onChange={setSprintFilter} />
           <label className="gantt__hide-closed"><input type="checkbox" checked={hideClosed} onChange={(event) => setHideClosed(event.target.checked)} /> Ocultar completadas</label>
         </div>
+        {showBaseline && (
+          <section className="gantt__baseline" aria-labelledby="gantt-baseline-title">
+            <div className="gantt__baseline-head">
+              <div>
+                <h2 id="gantt-baseline-title">Cumplimiento contra la línea base</h2>
+                <p>Comparación de la fecha planificada al iniciar el sprint contra la fecha real o el pronóstico.</p>
+              </div>
+              <div className="gantt__baseline-progress">
+                <strong>{baseline.progress}%</strong>
+                <span>avance</span>
+              </div>
+            </div>
+            <div className="gantt__baseline-bar"><span style={{ width: `${baseline.progress}%` }} /></div>
+            <div className="gantt__baseline-kpis">
+              <span className="gantt__baseline-kpi">En plazo <strong>{baseline.done}</strong></span>
+              <span className="gantt__baseline-kpi gantt__baseline-kpi--risk">En riesgo <strong>{baseline.risk}</strong></span>
+              <span className="gantt__baseline-kpi gantt__baseline-kpi--late">Retrasado <strong>{baseline.late}</strong></span>
+            </div>
+            {baseline.rows.length === 0 ? (
+              <p className="gantt__baseline-empty">Inicia un sprint para guardar la línea base de sus tareas.</p>
+            ) : (
+              <div className="gantt__baseline-scroll">
+                <table>
+                  <thead><tr><th>Tarea</th><th>Planificada</th><th>Real / pronóstico</th><th>Desviación</th><th>Estado</th></tr></thead>
+                  <tbody>
+                    {baseline.rows.map((row) => (
+                      <tr key={row.task.id}>
+                        <td><span className="gantt__baseline-key">{row.task.key}</span> {row.task.title}</td>
+                        <td>{row.planned ?? '—'}</td>
+                        <td>{row.actual ?? '—'}</td>
+                        <td className={row.deviation && row.deviation > 0 ? 'gantt__baseline-deviation gantt__baseline-deviation--late' : 'gantt__baseline-deviation'}>
+                          {row.deviation === null ? '—' : `${row.deviation > 0 ? '+' : ''}${row.deviation} d`}
+                        </td>
+                        <td><span className={`gantt__baseline-state gantt__baseline-state--${row.state === 'En plazo' ? 'ok' : row.state === 'En riesgo' ? 'risk' : 'late'}`}>{row.state}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
         {showWorkload && (
           <section className="gantt__workload" aria-labelledby="gantt-workload-title">
             <div className="gantt__workload-head">

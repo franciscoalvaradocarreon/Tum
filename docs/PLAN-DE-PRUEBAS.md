@@ -120,6 +120,7 @@ Una versión solo se libera si cumple:
 | Capacidad vs asignado | E2E | La capacidad semanal es ajustable y Disponible resta lo comprometido. |
 | Arrastrar entre personas | E2E | Una tarjeta soltada en otro carril cambia de responsable. |
 | Vacaciones y no laborables | E2E | Se registran ausencias y días no laborables y aparecen en la lista. |
+| Línea base y avance | E2E | El panel muestra avance, desviación e indicadores por tarea. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
@@ -215,4 +216,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 46/46.*
+*Última actualización: v0.1.89. Suite Playwright local: 47/47.*

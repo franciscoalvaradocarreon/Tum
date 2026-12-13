@@ -126,6 +126,10 @@ public class SprintService {
         }
 
         List<Issue> issues = issueRepository.findAllBySprintId(sprint.getId());
+        for (Issue issue : issues) {
+            issue.setBaselineStartDate(issue.getStartDate());
+            issue.setBaselineDueDate(issue.getDueDate());
+        }
         sprint.setCommitted(issues.stream().mapToInt(Issue::getPoints).sum());
         sprint.setState(SprintState.active);
     }

@@ -140,6 +140,12 @@ public class Issue {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    @Column(name = "baseline_start_date")
+    private LocalDate baselineStartDate;
+
+    @Column(name = "baseline_due_date")
+    private LocalDate baselineDueDate;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Recurrence recurrence = Recurrence.none;
