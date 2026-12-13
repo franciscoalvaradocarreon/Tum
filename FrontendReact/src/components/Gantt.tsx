@@ -111,6 +111,14 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
         const points = active.reduce((total, task) => total + (task.points ?? 0), 0)
         return { count: active.length, points, over: active.length > WORKLOAD_LIMIT_TASKS || points > WORKLOAD_LIMIT_POINTS }
       }),
+      committed: (() => {
+        const personTasks = tasks.filter((task) => (task.assigneeId ?? 'none') === person.id && task.startDate && task.dueDate && workloadWeeks.some((week) => {
+          const start = dayStart(task.startDate)
+          const due = dayStart(task.dueDate)
+          return Boolean(start && due && start <= addDays(monday(week), 6) && due >= monday(week))
+        }))
+        return { count: personTasks.length, points: personTasks.reduce((total, task) => total + (task.points ?? 0), 0) }
+      })(),
     }))
   }, [tasks, data.members, workloadWeeks])
   const workloadOverload = workloadRows.flatMap((row) => row.cells.filter((cell) => cell.over).map(() => ({ name: row.name })))
@@ -455,6 +463,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                     {workloadWeeks.map((week) => (
                       <th key={week.toISOString()}>{week.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</th>
                     ))}
+                    <th className="gantt__workload-committed">Comprometido</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -472,6 +481,10 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
                           {cell.over && <span className="gantt__workload-over">Sobrecarga</span>}
                         </td>
                       ))}
+                      <td className="gantt__workload-cell gantt__workload-committed">
+                        <strong>{row.committed.points} pts</strong>
+                        <small>{row.committed.count} {row.committed.count === 1 ? 'tarea' : 'tareas'}</small>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

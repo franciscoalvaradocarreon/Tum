@@ -852,6 +852,8 @@ Cada celda muestra:
 
 Los filtros del Gantt también afectan la tabla. Una tarea que abarca varias semanas aparece en cada semana con la que se solapa.
 
+La columna **Comprometido** resume los puntos únicos y las tareas de la persona en las semanas visibles.
+
 **Sobrecarga:** una celda se marca cuando la persona supera **20 puntos** o **8 tareas** en una semana. En ese caso:
 
 - aparece el aviso **Sobrecarga detectada**;

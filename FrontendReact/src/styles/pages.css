@@ -3295,3 +3295,14 @@
   letter-spacing: .03em;
 }
 
+
+.gantt__workload-committed {
+  border-left: 2px solid var(--line);
+  background: var(--surface-2);
+  text-align: right;
+}
+
+.gantt__workload td.gantt__workload-committed {
+  background: color-mix(in srgb, var(--surface-2) 75%, var(--surface));
+}
+
