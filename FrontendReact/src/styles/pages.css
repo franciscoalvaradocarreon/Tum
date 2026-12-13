@@ -3333,3 +3333,10 @@
   text-align: right;
 }
 
+
+.swimlane__head--over {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+

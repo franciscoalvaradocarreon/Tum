@@ -380,6 +380,14 @@ Por hacer → En curso → En revisión → Listo → Implementada
 
 **Resultado esperado:** las tarjetas se agrupan dentro de cada columna según el criterio elegido.
 
+### 3.4.7 Reasignar una tarea arrastrando
+
+1. Agrupa el tablero **Por responsable**.
+2. Arrastra una tarjeta desde su carril actual.
+3. Suéltala sobre el encabezado del carril de otra persona.
+
+**Resultado esperado:** la tarea cambia de responsable y aparece en el carril de destino. Si la sueltas en **Sin responsable**, queda sin asignar.
+
 ### 3.4.7 Configurar columnas
 
 **Objetivo:** adaptar el flujo del proyecto.

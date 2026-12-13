@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import type { Issue, Project, ProjectStatus } from '../types'
 import { memberById, openBlockers, sortForBoard } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
+import { canEditProject } from '../lib/selectors'
+import { useToast } from './ui'
 import { Avatar, StatusDot } from './ui'
 import { IssueCard } from './IssueCard'
 
@@ -20,6 +23,9 @@ export function SwimlaneBoard({
   onOpenIssue: (key: string) => void
 }) {
   const { data, actions } = useWorkspace()
+  const notify = useToast()
+  const canEdit = canEditProject(project)
+  const [overLane, setOverLane] = useState<string | null>(null)
 
   function groups() {
     const map = new Map<string, { key: string; label: string; issues: Issue[] }>()
@@ -55,7 +61,32 @@ export function SwimlaneBoard({
     <div className="swimlane-board">
       {groups().map((group) => (
         <section className="swimlane" key={group.key}>
-          <header className="swimlane__head">
+          <header
+            className={`swimlane__head ${overLane === group.key ? 'swimlane__head--over' : ''}`}
+            onDragOver={lane === 'assignee' && canEdit ? (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              event.dataTransfer.dropEffect = 'move'
+              if (overLane !== group.key) setOverLane(group.key)
+            } : undefined}
+            onDragLeave={lane === 'assignee' && canEdit ? (event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOverLane(null)
+            } : undefined}
+            onDrop={lane === 'assignee' && canEdit ? (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setOverLane(null)
+              const id = event.dataTransfer.getData('text/plain')
+              const dragged = data.issues.find((issue) => issue.id === id)
+              if (!dragged) return
+              const assigneeId = group.key === 'none' ? null : group.key
+              if (dragged.assigneeId === assigneeId) return
+              void actions.updateIssue(dragged, { assigneeId }).then((ok) => {
+                notify(ok ? `Tarea asignada a ${group.label}` : 'No se pudo reasignar la tarea')
+              })
+            } : undefined}
+            title={lane === 'assignee' && canEdit ? 'Suelta una tarea aquí para asignarla a esta persona' : undefined}
+          >
             <span className="swimlane__label">{group.label}</span>
             <span className="swimlane__count">{group.issues.length} tareas</span>
             {lane === 'assignee' && <Avatar member={memberById(data, group.key === 'none' ? null : group.key)} size="xs" />}

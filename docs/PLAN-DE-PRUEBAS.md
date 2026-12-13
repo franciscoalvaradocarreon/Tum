@@ -118,6 +118,7 @@ Una versión solo se libera si cumple:
 | Sobrecarga | E2E | Las celdas que superan 20 pts u 8 tareas se marcan. |
 | Comprometido | E2E | La columna resume puntos y tareas únicas por persona. |
 | Capacidad vs asignado | E2E | La capacidad semanal es ajustable y Disponible resta lo comprometido. |
+| Arrastrar entre personas | E2E | Una tarjeta soltada en otro carril cambia de responsable. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
@@ -213,4 +214,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 44/44.*
+*Última actualización: v0.1.89. Suite Playwright local: 45/45.*

@@ -853,3 +853,17 @@ test('muestra la carga por persona y semana', async ({ page }) => {
   await expect(page.getByLabel('Capacidad semanal en puntos')).toHaveValue('20')
   await expect(page.locator('.gantt__workload-available').last()).toContainText('pts')
 })
+
+
+test('arrastra una tarea entre personas en swimlanes', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.getByLabel('Agrupar por swimlane').click()
+  await page.getByRole('option', { name: 'Por responsable', exact: true }).click()
+  const lanes = page.locator('.swimlane')
+  await expect(lanes.nth(1)).toBeVisible()
+  const source = lanes.nth(1).locator('.card').first()
+  await expect(source).toBeVisible()
+  await source.dragTo(lanes.nth(0).locator('.swimlane__head'))
+  await expect(page.getByText(/Tarea asignada a/)).toBeVisible()
+})
