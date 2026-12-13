@@ -114,6 +114,7 @@ Una versión solo se libera si cumple:
 | Salto de fecha | E2E | Ir a una fecha mueve la vista; Hoy la restablece. |
 | Filtros del Gantt | E2E | Filtra por estado, oculta completadas y cambia el ancho. |
 | Cabecera fija del Gantt | E2E | Meses y días siguen visibles al desplazar verticalmente. |
+| Carga por persona y semana | E2E | La tabla muestra personas y semanas con tareas y puntos. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |
 | Sprints completos | E2E | Se colapsan y se pueden expandir. |
@@ -209,4 +210,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 43/43.*
+*Última actualización: v0.1.89. Suite Playwright local: 44/44.*

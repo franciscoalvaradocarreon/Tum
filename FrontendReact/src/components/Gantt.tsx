@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
+import { BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -48,6 +48,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [labelFilter, setLabelFilter] = useState('all')
   const [sprintFilter, setSprintFilter] = useState('all')
   const [hideClosed, setHideClosed] = useState(false)
+  const [showWorkload, setShowWorkload] = useState(false)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
@@ -68,7 +69,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     return true
   })
   const dated = tasks.filter((task) => task.startDate || task.dueDate)
-
   const bounds = useMemo(() => {
     const dates = dated.flatMap((task) => [dayStart(task.startDate), dayStart(task.dueDate)]).filter(Boolean) as Date[]
     const oldest = dates.length ? new Date(Math.min(...dates.map((date) => date.getTime()))) : new Date()
@@ -79,6 +79,38 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     const days = Math.max(42, Math.min(180, dayDiff(end, start) + 1))
     return { start, days }
   }, [dated, offset, jumpDate])
+
+  const workloadWeeks = useMemo(() => {
+    const weeks: Date[] = []
+    let cursor = monday(bounds.start)
+    const last = addDays(bounds.start, bounds.days - 1)
+    while (cursor <= last && weeks.length < 12) {
+      weeks.push(cursor)
+      cursor = addDays(cursor, 7)
+    }
+    return weeks
+  }, [bounds])
+  const workloadRows = useMemo(() => {
+    const people = data.members
+      .map((member) => ({ id: member.id, name: member.name, initials: member.initials }))
+      .filter((member) => tasks.some((task) => task.assigneeId === member.id))
+    if (tasks.some((task) => !task.assigneeId)) people.push({ id: 'none', name: 'Sin responsable', initials: '—' })
+    return people.map((person) => ({
+      ...person,
+      cells: workloadWeeks.map((week) => {
+        const weekStart = monday(week)
+        const weekEnd = addDays(weekStart, 6)
+        const active = tasks.filter((task) => {
+          if ((task.assigneeId ?? 'none') !== person.id || !task.startDate || !task.dueDate) return false
+          const start = dayStart(task.startDate)
+          const due = dayStart(task.dueDate)
+          return Boolean(start && due && start <= weekEnd && due >= weekStart)
+        })
+        return { count: active.length, points: active.reduce((total, task) => total + (task.points ?? 0), 0) }
+      }),
+    }))
+  }, [tasks, data.members, workloadWeeks])
+
 
   const months = useMemo(() => {
     const result: Array<{ label: string; days: number }> = []
@@ -362,6 +394,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </div>
           </div>
           <div className="page-head__actions">
+            <button type="button" className={showWorkload ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowWorkload((value) => !value)} aria-pressed={showWorkload}>
+              <BarChart3 size={13} strokeWidth={1.8} /> Carga
+            </button>
             <div className="gantt__zoom" role="group" aria-label="Zoom del Gantt">
               {(['day', 'week', 'month', 'quarter'] as GanttZoom[]).map((value) => (
                 <button key={value} type="button" className={zoom === value ? 'gantt__zoom-btn gantt__zoom-btn--active' : 'gantt__zoom-btn'} onClick={() => setZoom(value)}>{value === 'day' ? 'Día' : value === 'week' ? 'Semana' : value === 'month' ? 'Mes' : 'Trimestre'}</button>
@@ -393,6 +428,46 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           <SelectMenu ariaLabel="Filtrar por sprint" value={sprintFilter} options={[{ value: 'all', label: 'Sprint: todos' }, { value: 'none', label: 'Sin sprint' }, ...data.sprints.filter((sprint) => sprint.projectId === project.id).map((sprint) => ({ value: sprint.id, label: sprint.name }))]} onChange={setSprintFilter} />
           <label className="gantt__hide-closed"><input type="checkbox" checked={hideClosed} onChange={(event) => setHideClosed(event.target.checked)} /> Ocultar completadas</label>
         </div>
+        {showWorkload && (
+          <section className="gantt__workload" aria-labelledby="gantt-workload-title">
+            <div className="gantt__workload-head">
+              <div>
+                <h2 id="gantt-workload-title">Carga por persona y semana</h2>
+                <p>Tareas con fechas que se solapan con cada semana visible.</p>
+              </div>
+              <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
+            </div>
+            <div className="gantt__workload-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Persona</th>
+                    {workloadWeeks.map((week) => (
+                      <th key={week.toISOString()}>{week.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {workloadRows.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <span className="gantt__workload-person">
+                          {row.id === 'none' ? <span className="gantt__workload-empty-avatar">—</span> : <Avatar member={data.members.find((member) => member.id === row.id) ?? null} size="sm" />}
+                          {row.name}
+                        </span>
+                      </th>
+                      {row.cells.map((cell, index) => (
+                        <td key={index} className={cell.count ? 'gantt__workload-cell gantt__workload-cell--active' : 'gantt__workload-cell'}>
+                          {cell.count ? <><strong>{cell.count}</strong><small>{cell.points} pts</small></> : <span className="gantt__workload-empty">—</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
         {dated.length === 0 ? (
           <section className="panel panel--empty">
             <CalendarDays size={20} strokeWidth={1.6} aria-hidden="true" />

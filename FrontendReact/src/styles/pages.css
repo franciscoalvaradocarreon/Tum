@@ -3145,3 +3145,122 @@
   white-space: nowrap;
 }
 
+
+.gantt__workload {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gantt__workload-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.gantt__workload-head h2 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.gantt__workload-head p {
+  margin: 3px 0 0;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.gantt__workload-note {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.gantt__workload-scroll {
+  overflow-x: auto;
+}
+
+.gantt__workload table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gantt__workload th,
+.gantt__workload td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+  font-size: 9px;
+}
+
+.gantt__workload th:first-child {
+  min-width: 170px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.gantt__workload thead th {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  background: var(--surface-2);
+}
+
+.gantt__workload-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gantt__workload-cell {
+  min-width: 70px;
+  color: var(--ink-3);
+}
+
+.gantt__workload-cell strong {
+  display: block;
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.gantt__workload-cell small {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.gantt__workload-cell--active {
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+
+.gantt__workload-empty {
+  color: var(--ink-4);
+}
+
+.gantt__workload-empty-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.gantt__workload-toggle--active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+

@@ -836,6 +836,25 @@ Al mover una predecesora:
 > [!tip] Combinar filtros
 > Puedes combinar responsable, estado, etiqueta y sprint. Si el resultado queda vacío, Tum muestra **Sin tareas planificadas**.
 
+### 3.7.14 Ver la carga por persona y semana
+
+**Objetivo:** revisar cuántas tareas y puntos tiene cada persona en las semanas visibles.
+
+1. Abre **Planificación**.
+2. Haz clic en **Carga**.
+3. Revisa la tabla **Carga por persona y semana**.
+
+Cada celda muestra:
+
+- número de tareas activas esa semana;
+- puntos sumados de esas tareas;
+- un fondo resaltado cuando hay carga.
+
+Los filtros del Gantt también afectan la tabla. Una tarea que abarca varias semanas aparece en cada semana con la que se solapa.
+
+> [!note] Alcance
+> La tabla usa las tareas con fecha de inicio y vencimiento. Las tareas sin fechas no se incluyen.
+
 ## 3.8 Roadmap
 
 ### 3.8.1 Revisar entregas y versiones

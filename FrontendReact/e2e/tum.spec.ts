@@ -836,3 +836,13 @@ test('mantiene los meses y días visibles al desplazar el Gantt', async ({ page 
   expect(Math.abs(monthsBox.y - ganttBox.y)).toBeLessThan(3)
   expect(Math.abs(daysBox.y - (ganttBox.y + 28))).toBeLessThan(3)
 })
+
+
+test('muestra la carga por persona y semana', async ({ page }) => {
+  await login(page)
+  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  await page.getByRole('button', { name: 'Carga', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Carga por persona y semana' })).toBeVisible()
+  await expect(page.locator('.gantt__workload')).toBeVisible()
+  await expect(page.locator('.gantt__workload-person').first()).toBeVisible()
+})
