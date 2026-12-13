@@ -7,6 +7,7 @@ import { isCompletedStatus } from '../types'
 import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
+import { TeamCalendarModal } from './TeamCalendarModal'
 
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
@@ -50,6 +51,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [sprintFilter, setSprintFilter] = useState('all')
   const [hideClosed, setHideClosed] = useState(false)
   const [showWorkload, setShowWorkload] = useState(false)
+  const [calendarOpen, setCalendarOpen] = useState(false)
   const [weeklyCapacity, setWeeklyCapacity] = useState(20)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
@@ -407,6 +409,9 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </div>
           </div>
           <div className="page-head__actions">
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setCalendarOpen(true)}>
+              <CalendarDays size={13} strokeWidth={1.8} /> Calendario
+            </button>
             <button type="button" className={showWorkload ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowWorkload((value) => !value)} aria-pressed={showWorkload}>
               <BarChart3 size={13} strokeWidth={1.8} /> Carga
             </button>
@@ -714,6 +719,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           </div>
         )}
       </div>
+      {calendarOpen && <TeamCalendarModal onClose={() => setCalendarOpen(false)} />}
     </div>
   )
 }

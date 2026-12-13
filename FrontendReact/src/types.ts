@@ -399,3 +399,12 @@ export const TYPE_META: Record<IssueType, { label: string }> = {
   task: { label: 'Tarea' },
   subtask: { label: 'Subtarea' },
 }
+export interface Absence {
+  id: string
+  userId: string | null
+  userName: string
+  startDate: string
+  endDate: string
+  kind: 'vacation' | 'holiday'
+  note: string | null
+}

@@ -1,4 +1,5 @@
 import type {
+  Absence,
   Attachment,
   AuthResponse,
   BootstrapResponse,
@@ -675,6 +676,17 @@ export const api = {
     })
     if (!response.ok) throw new Error('No se pudo descargar el archivo')
     return response.blob()
+  },
+
+  absences() {
+    return request<Absence[]>('/absences')
+  },
+
+  createAbsence(input: { userId?: string | null; startDate: string; endDate: string; kind: 'vacation' | 'holiday'; note?: string }) {
+    return request<Absence>('/absences', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
   },
 
   updateSprintTheme(id: string, theme: string) {

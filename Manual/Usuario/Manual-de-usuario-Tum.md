@@ -844,7 +844,22 @@ Al mover una predecesora:
 > [!tip] Combinar filtros
 > Puedes combinar responsable, estado, etiqueta y sprint. Si el resultado queda vacío, Tum muestra **Sin tareas planificadas**.
 
-### 3.7.14 Ver la carga por persona y semana
+### 3.7.14 Registrar vacaciones y días no laborables
+
+**Objetivo:** descontar ausencias del equipo al planificar.
+
+1. Abre **Planificación**.
+2. Haz clic en **Calendario**.
+3. Elige **Vacaciones** o **Día no laborable**.
+4. Selecciona la persona y el rango **Desde / Hasta**.
+5. Agrega una nota opcional y pulsa **Registrar**.
+
+**Resultado esperado:** la ausencia aparece en **Ausencias registradas** y se conserva para las siguientes sesiones.
+
+> [!note] Permisos
+> Solo la persona propietaria del espacio puede registrar **días no laborables** o vacaciones de otra persona. Cada integrante puede registrar sus propias vacaciones. **`[PENDIENTE DE DEFINIR]`** si se amplían los permisos.
+
+### 3.7.15 Ver la carga por persona y semana
 
 **Objetivo:** revisar cuántas tareas y puntos tiene cada persona en las semanas visibles.
 
