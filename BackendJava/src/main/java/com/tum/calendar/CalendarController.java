@@ -24,4 +24,17 @@ public class CalendarController {
     public List<Integer> update(@AuthenticationPrincipal AuthPrincipal principal, @RequestBody List<Integer> days) {
         return service.update(principal, days);
     }
+
+    @GetMapping("/settings")
+    public com.tum.calendar.CalendarService.Settings settings(@AuthenticationPrincipal AuthPrincipal principal) {
+        return service.settings(principal);
+    }
+
+    @PutMapping("/settings")
+    public com.tum.calendar.CalendarService.Settings updateSettings(@AuthenticationPrincipal AuthPrincipal principal, @RequestBody UpdateSettingsRequest request) {
+        return service.updateHours(principal, request.hoursPerDay(), request.workingDays());
+    }
+
+    public record UpdateSettingsRequest(double hoursPerDay, List<Integer> workingDays) {}
+
 }

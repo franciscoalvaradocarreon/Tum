@@ -53,6 +53,32 @@ public class CalendarService {
     }
 
     @Transactional
+    public Settings settings(AuthPrincipal principal) {
+        WorkspaceCalendar calendar = getOrCreate(principal.workspaceId());
+        return new Settings(parse(calendar.getWorkingDays()), calendar.getHoursPerDay().doubleValue());
+    }
+
+    @Transactional
+    public Settings updateHours(AuthPrincipal principal, double hoursPerDay, List<Integer> days) {
+        WorkspaceMember me = members.findByWorkspaceIdAndUserId(principal.workspaceId(), principal.userId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces a este espacio."));
+        if (me.getRole() != MemberRole.owner) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo la persona propietaria puede cambiar la jornada laboral.");
+        }
+        if (!(hoursPerDay >= 0.5 && hoursPerDay <= 24)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La jornada debe estar entre 0.5 y 24 horas.");
+        }
+        WorkspaceCalendar calendar = getOrCreate(principal.workspaceId());
+        calendar.setHoursPerDay(java.math.BigDecimal.valueOf(hoursPerDay));
+        calendar.setUpdatedAt(Instant.now());
+        calendars.save(calendar);
+        if (days != null && !days.isEmpty()) update(principal, days);
+        return new Settings(parse(calendar.getWorkingDays()), calendar.getHoursPerDay().doubleValue());
+    }
+
+    public record Settings(List<Integer> workingDays, double hoursPerDay) {}
+
+    @Transactional
     public List<Integer> update(AuthPrincipal principal, List<Integer> days) {
         WorkspaceMember me = members.findByWorkspaceIdAndUserId(principal.workspaceId(), principal.userId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces a este espacio."));

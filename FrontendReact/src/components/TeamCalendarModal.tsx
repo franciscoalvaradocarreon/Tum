@@ -19,13 +19,15 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
   const [endDate, setEndDate] = useState(today())
   const [note, setNote] = useState('')
   const [workingDays, setWorkingDays] = useState<number[]>([1, 2, 3, 4, 5])
+  const [hoursPerDay, setHoursPerDay] = useState(8)
   const [savingDays, setSavingDays] = useState(false)
 
   async function load() {
     try {
-      const [nextItems, days] = await Promise.all([api.absences(), api.calendarDays()])
+      const [nextItems, settings] = await Promise.all([api.absences(), api.calendarSettings()])
       setItems(nextItems)
-      setWorkingDays(days)
+      setWorkingDays(settings.workingDays)
+      setHoursPerDay(settings.hoursPerDay)
     } catch {
       notify('No se pudieron cargar las ausencias')
     } finally {
@@ -57,7 +59,9 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
   async function saveDays() {
     setSavingDays(true)
     try {
-      setWorkingDays(await api.updateCalendarDays(workingDays))
+      const settings = await api.updateCalendarSettings({ workingDays, hoursPerDay })
+      setWorkingDays(settings.workingDays)
+      setHoursPerDay(settings.hoursPerDay)
       notify('Semana laboral actualizada')
     } catch {
       notify('No se pudo actualizar la semana laboral')
@@ -124,6 +128,11 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
               </label>
             ))}
           </div>
+          <label className="gantt__capacity">
+            <span>Horas laborables al día</span>
+            <input className="input input--sm" type="number" min={0.5} max={24} step={0.5} value={hoursPerDay} onChange={(event) => setHoursPerDay(Number(event.target.value))} aria-label="Horas laborables al día" />
+            <span>h</span>
+          </label>
           <button type="button" className="btn btn--secondary btn--sm" disabled={savingDays} onClick={() => void saveDays()}>
             {savingDays ? <LoaderCircle size={14} className="spin" /> : null} Guardar semana
           </button>

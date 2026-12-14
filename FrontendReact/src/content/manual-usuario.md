@@ -865,11 +865,13 @@ Al mover una predecesora:
 
 1. Abre **Planificación → Calendario**.
 2. En **Semana laboral**, marca los días que se trabajan.
-3. Pulsa **Guardar semana**.
+3. Define **Horas laborables al día**.
+4. Pulsa **Guardar semana**.
 
 **Resultado esperado:**
 
 - los días desmarcados se tratan como no laborables;
+- la jornada diaria se guarda para el espacio;
 - las fechas de tareas que caen en días no laborables se recalculan automáticamente;
 - lo mismo ocurre al registrar un **Día no laborable**.
 

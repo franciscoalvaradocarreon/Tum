@@ -889,6 +889,7 @@ test('registra vacaciones y días no laborables', async ({ page }) => {
   await page.getByRole('button', { name: 'Registrar', exact: true }).click()
   await expect(page.getByText(/Día no laborable registrado/)).toBeVisible()
   await page.getByLabel('Vie').uncheck()
+  await page.getByLabel('Horas laborables al día').fill('7.5')
   await page.getByRole('button', { name: 'Guardar semana', exact: true }).click()
   await expect(page.getByText(/Semana laboral actualizada/)).toBeVisible()
 })

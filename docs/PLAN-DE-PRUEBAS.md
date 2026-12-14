@@ -122,6 +122,7 @@ Una versión solo se libera si cumple:
 | Vacaciones y no laborables | E2E | Se registran ausencias y días no laborables y aparecen en la lista. |
 | Línea base y avance | E2E | El panel muestra avance, desviación e indicadores por tarea. |
 | Semana laboral | E2E | Se marcan días laborables y se guarda la configuración. |
+| Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
 | Mover tarea completa | E2E | Conserva la duración original. |
 | Línea de Hoy | Visual | Usa la fecha local del navegador. |

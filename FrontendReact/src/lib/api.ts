@@ -690,6 +690,14 @@ export const api = {
     return request<number[]>('/calendar', { method: 'PUT', body: JSON.stringify(days) })
   },
 
+  calendarSettings() {
+    return request<{ workingDays: number[]; hoursPerDay: number }>('/calendar/settings')
+  },
+
+  updateCalendarSettings(input: { workingDays: number[]; hoursPerDay: number }) {
+    return request<{ workingDays: number[]; hoursPerDay: number }>('/calendar/settings', { method: 'PUT', body: JSON.stringify(input) })
+  },
+
   createAbsence(input: { userId?: string | null; startDate: string; endDate: string; kind: 'vacation' | 'holiday'; note?: string }) {
     return request<Absence>('/absences', {
       method: 'POST',

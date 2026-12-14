@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,6 +24,9 @@ public class WorkspaceCalendar {
 
     @Column(name = "working_days", nullable = false, length = 20)
     private String workingDays = "1,2,3,4,5";
+
+    @Column(name = "hours_per_day", nullable = false)
+    private BigDecimal hoursPerDay = BigDecimal.valueOf(8);
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
