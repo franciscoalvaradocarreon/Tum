@@ -682,6 +682,14 @@ export const api = {
     return request<Absence[]>('/absences')
   },
 
+  calendarDays() {
+    return request<number[]>('/calendar')
+  },
+
+  updateCalendarDays(days: number[]) {
+    return request<number[]>('/calendar', { method: 'PUT', body: JSON.stringify(days) })
+  },
+
   createAbsence(input: { userId?: string | null; startDate: string; endDate: string; kind: 'vacation' | 'holiday'; note?: string }) {
     return request<Absence>('/absences', {
       method: 'POST',

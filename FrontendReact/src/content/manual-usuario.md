@@ -859,7 +859,24 @@ Al mover una predecesora:
 > [!note] Permisos
 > Solo la persona propietaria del espacio puede registrar **días no laborables** o vacaciones de otra persona. Cada integrante puede registrar sus propias vacaciones. **`[PENDIENTE DE DEFINIR]`** si se amplían los permisos.
 
-### 3.7.15 Revisar cumplimiento y desviación
+### 3.7.15 Configurar la semana laboral y recalcular fechas
+
+**Objetivo:** indicar qué días son laborables para el espacio.
+
+1. Abre **Planificación → Calendario**.
+2. En **Semana laboral**, marca los días que se trabajan.
+3. Pulsa **Guardar semana**.
+
+**Resultado esperado:**
+
+- los días desmarcados se tratan como no laborables;
+- las fechas de tareas que caen en días no laborables se recalculan automáticamente;
+- lo mismo ocurre al registrar un **Día no laborable**.
+
+> [!note] Permisos
+> Solo la persona propietaria del espacio puede cambiar la semana laboral.
+
+### 3.7.16 Revisar cumplimiento y desviación
 
 **Objetivo:** comparar lo planificado al iniciar el sprint contra lo que está pasando.
 
@@ -876,7 +893,7 @@ La **línea base** se guarda al iniciar un sprint. Si cambias fechas después, l
 - **En riesgo:** tarea abierta con vencimiento en los próximos 3 días.
 - **Retrasado:** tarea abierta con vencimiento vencido o tarea terminada después de la fecha base.
 
-### 3.7.16 Ver la carga por persona y semana
+### 3.7.17 Ver la carga por persona y semana
 
 **Objetivo:** revisar cuántas tareas y puntos tiene cada persona en las semanas visibles.
 

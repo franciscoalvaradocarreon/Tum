@@ -2537,3 +2537,64 @@
   }
 }
 
+
+.team-calendar {
+  grid-template-areas: 'form list' 'week list';
+  align-items: start;
+}
+
+.team-calendar__form {
+  grid-area: form;
+  border-right: 0;
+  padding-right: 0;
+}
+
+.team-calendar__week {
+  grid-area: week;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-right: 20px;
+  border-right: 1px solid var(--line);
+}
+
+.team-calendar__week p {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 9px;
+}
+
+.team-calendar__list {
+  grid-area: list;
+}
+
+.team-calendar__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.team-calendar__day {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink-3);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.team-calendar__day--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.team-calendar__day input {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+}
+

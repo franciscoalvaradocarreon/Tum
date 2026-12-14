@@ -18,10 +18,14 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
   const [startDate, setStartDate] = useState(today())
   const [endDate, setEndDate] = useState(today())
   const [note, setNote] = useState('')
+  const [workingDays, setWorkingDays] = useState<number[]>([1, 2, 3, 4, 5])
+  const [savingDays, setSavingDays] = useState(false)
 
   async function load() {
     try {
-      setItems(await api.absences())
+      const [nextItems, days] = await Promise.all([api.absences(), api.calendarDays()])
+      setItems(nextItems)
+      setWorkingDays(days)
     } catch {
       notify('No se pudieron cargar las ausencias')
     } finally {
@@ -43,6 +47,22 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
       notify('No se pudo registrar la ausencia')
     } finally {
       setSaving(false)
+    }
+  }
+
+  function toggleDay(day: number) {
+    setWorkingDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day].sort((a, b) => a - b))
+  }
+
+  async function saveDays() {
+    setSavingDays(true)
+    try {
+      setWorkingDays(await api.updateCalendarDays(workingDays))
+      notify('Semana laboral actualizada')
+    } catch {
+      notify('No se pudo actualizar la semana laboral')
+    } finally {
+      setSavingDays(false)
     }
   }
 
@@ -90,6 +110,22 @@ export function TeamCalendarModal({ onClose }: { onClose: () => void }) {
           </label>
           <button type="button" className="btn btn--primary" disabled={saving} onClick={() => void save()}>
             {saving ? <LoaderCircle size={14} className="spin" /> : <CalendarDays size={14} />} Registrar
+          </button>
+        </section>
+
+        <section className="team-calendar__week">
+          <h2>Semana laboral</h2>
+          <p>Los días desmarcados se consideran no laborables.</p>
+          <div className="team-calendar__days">
+            {[['Lun', 1], ['Mar', 2], ['Mié', 3], ['Jue', 4], ['Vie', 5], ['Sáb', 6], ['Dom', 7]].map(([label, day]) => (
+              <label key={day} className={workingDays.includes(Number(day)) ? 'team-calendar__day team-calendar__day--active' : 'team-calendar__day'}>
+                <input type="checkbox" checked={workingDays.includes(Number(day))} onChange={() => toggleDay(Number(day))} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button type="button" className="btn btn--secondary btn--sm" disabled={savingDays} onClick={() => void saveDays()}>
+            {savingDays ? <LoaderCircle size={14} className="spin" /> : null} Guardar semana
           </button>
         </section>
 

@@ -1,6 +1,7 @@
 package com.tum.absence;
 
 import com.tum.auth.AuthPrincipal;
+import com.tum.calendar.CalendarService;
 import com.tum.user.User;
 import com.tum.user.UserRepository;
 import com.tum.workspace.MemberRole;
@@ -20,11 +21,13 @@ public class AbsenceService {
     private final AbsenceRepository absences;
     private final WorkspaceMemberRepository members;
     private final UserRepository users;
+    private final CalendarService calendarService;
 
-    public AbsenceService(AbsenceRepository absences, WorkspaceMemberRepository members, UserRepository users) {
+    public AbsenceService(AbsenceRepository absences, WorkspaceMemberRepository members, UserRepository users, CalendarService calendarService) {
         this.absences = absences;
         this.members = members;
         this.users = users;
+        this.calendarService = calendarService;
     }
 
     @Transactional(readOnly = true)
@@ -68,7 +71,9 @@ public class AbsenceService {
         absence.setKind(kind);
         absence.setNote(request.note() == null ? null : request.note().trim());
         absence.setCreatedAt(Instant.now());
-        return toDto(absences.save(absence));
+        Absence saved = absences.save(absence);
+        if (kind.equals("holiday")) calendarService.recalculate(principal.workspaceId());
+        return toDto(saved);
     }
 
     private AbsenceDtos.AbsenceDto toDto(Absence absence) {
