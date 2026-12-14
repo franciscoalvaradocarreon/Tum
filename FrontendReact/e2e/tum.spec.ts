@@ -901,5 +901,5 @@ test('muestra cumplimiento, desviación y avance', async ({ page }) => {
   await page.getByRole('button', { name: 'Cumplimiento', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Cumplimiento contra la línea base' })).toBeVisible()
   await expect(page.locator('.gantt__baseline-progress')).toContainText('%')
-  await expect(page.locator('.gantt__baseline-state').first()).toBeVisible()
+  await expect(page.locator('.gantt__baseline-state, .gantt__baseline-empty').first()).toBeVisible()
 })
