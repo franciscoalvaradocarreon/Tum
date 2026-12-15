@@ -585,11 +585,11 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </div>
           </section>
         )}
-        {dated.length === 0 ? (
+        {tasks.length === 0 ? (
           <section className="panel panel--empty">
             <CalendarDays size={20} strokeWidth={1.6} aria-hidden="true" />
             <h2>Sin tareas planificadas</h2>
-            <p>Abre una tarea y define inicio y vencimiento para colocarla en el Gantt.</p>
+            <p>Crea una tarea y define inicio y vencimiento para colocarla en el Gantt.</p>
           </section>
         ) : (
           <div className={`gantt gantt--${zoom}`}>

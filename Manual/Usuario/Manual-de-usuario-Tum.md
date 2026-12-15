@@ -685,6 +685,9 @@ Cada barra representa una tarea. Los fines de semana se sombrean y la línea ver
 
 La cabecera con los meses y los días permanece visible mientras te desplazas hacia abajo por el Gantt.
 
+> [!note] Proyectos Kanban
+> Aunque el proyecto no use sprints, sus tareas aparecen agrupadas en **Sin sprint**. Las que todavía no tienen fechas se muestran como **Sin fechas** y puedes abrirlas para planificarlas.
+
 ![Planificación con dependencias](imagenes/planificacion.png)
 
 ### 3.7.2 Ajustar fechas arrastrando una barra

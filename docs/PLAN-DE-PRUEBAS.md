@@ -121,6 +121,7 @@ Una versión solo se libera si cumple:
 | Arrastrar entre personas | E2E | Una tarjeta soltada en otro carril cambia de responsable. |
 | Vacaciones y no laborables | E2E | Se registran ausencias y días no laborables y aparecen en la lista. |
 | Línea base y avance | E2E | El panel muestra avance, desviación e indicadores por tarea. |
+| Tareas sin sprint/fechas | E2E | Un proyecto Kanban muestra sus tareas en Sin sprint y Sin fechas. |
 | Semana laboral | E2E | Se marcan días laborables y se guarda la configuración. |
 | Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
