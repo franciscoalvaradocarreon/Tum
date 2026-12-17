@@ -104,7 +104,7 @@ public class Issue {
     private IssueType type;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 20)
     private Status status;
 
     @Enumerated(EnumType.STRING)

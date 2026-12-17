@@ -150,7 +150,7 @@ public class SprintService {
                 .orElse(null);
         List<Issue> issues = issueRepository.findAllBySprintId(sprint.getId());
         for (Issue issue : issues) {
-            if (issue.getStatus() != Status.done) {
+            if (!issue.getStatus().isCompleted()) {
                 issue.setSprint(null);
                 issue.setColumn(todoColumn);
                 issue.setStatus(Status.backlog);

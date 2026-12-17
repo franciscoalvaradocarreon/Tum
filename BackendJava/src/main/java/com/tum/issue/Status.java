@@ -6,5 +6,9 @@ public enum Status {
     progress,
     review,
     done,
-    implemented
+    implemented;
+
+    public boolean isCompleted() {
+        return this == done || this == implemented;
+    }
 }

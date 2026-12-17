@@ -679,7 +679,7 @@ public class IssueService {
 
     private void applyStatus(Issue issue, Status status, Instant now) {
         issue.setStatus(status);
-        if (status == Status.done) {
+        if (status.isCompleted()) {
             if (issue.getResolvedAt() == null) issue.setResolvedAt(now);
         } else {
             issue.setResolvedAt(null);

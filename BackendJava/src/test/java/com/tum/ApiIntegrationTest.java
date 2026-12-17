@@ -550,6 +550,45 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void movingIssueToImplementedColumnWorks() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        String key = "I" + String.valueOf(System.currentTimeMillis()).substring(8);
+        JsonNode createdProject = postJson("/api/projects", token, Map.of(
+                "key", key,
+                "name", "Proyecto implementada",
+                "description", "Prueba de estado Implementada",
+                "leadId", data.path("user").path("id").asText(),
+                "boardType", "kanban"
+        ), 201);
+        JsonNode project = project(createdProject, key);
+        String projectId = project.path("id").asText();
+        JsonNode firstStatus = project.path("statuses").get(0);
+        JsonNode implementedStatus = column(project, "Implementada");
+
+        Map<String, Object> issueBody = issueBody(projectId, "Tarea implementada", "task");
+        issueBody.put("columnId", firstStatus.path("id").asText());
+        JsonNode issueResponse = postJson("/api/issues", token, issueBody, 201);
+        JsonNode issue = issue(issueResponse, issueResponse.path("issueKey").asText());
+
+        Map<String, Object> implementedMove = new java.util.LinkedHashMap<>();
+        implementedMove.put("sprintId", null);
+        implementedMove.put("status", "implemented");
+        implementedMove.put("columnId", implementedStatus.path("id").asText());
+        postJson(
+                "/api/issues/" + issue.path("id").asText() + "/move",
+                token,
+                implementedMove,
+                200
+        );
+        JsonNode refreshed = getJson("/api/bootstrap", token);
+        JsonNode movedIssue = issue(refreshed, issue.path("key").asText());
+        assertThat(movedIssue.path("status").asText()).isEqualTo("implemented");
+        assertThat(movedIssue.path("columnId").asText()).isEqualTo(implementedStatus.path("id").asText());
+        assertThat(movedIssue.path("resolvedAt").isNull()).isFalse();
+    }
+
+    @Test
     void phaseThreeCollaborationAndAccounts() throws Exception {
         String token = login("lucia@estudionorte.mx", "tum2026");
         JsonNode data = getJson("/api/bootstrap", token);
@@ -1147,4 +1186,3 @@ class ApiIntegrationTest {
         return "Bearer " + token;
     }
 }
-
