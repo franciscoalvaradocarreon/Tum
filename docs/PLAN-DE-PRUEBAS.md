@@ -124,6 +124,9 @@ Una versión solo se libera si cumple:
 | Tareas sin sprint/fechas | E2E | Un proyecto Kanban muestra sus tareas en Sin sprint y Sin fechas. |
 | Deshacer/rehacer movimiento | E2E | Revertir y reaplicar el último cambio de sprint/columna. |
 | Historial de fechas | E2E | Los cambios de inicio y vencimiento quedan registrados. |
+| Programar desde hoy | E2E | Las tareas abiertas sin fechas reciben fechas. |
+| Compactar plan | E2E | Se reduce el plan respetando dependencias y días laborables. |
+| Detectar sin fechas | E2E | El botón Sin fechas indica el conteo y filtra la vista. |
 | Semana laboral | E2E | Se marcan días laborables y se guarda la configuración. |
 | Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
@@ -222,4 +225,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 48/48.*
+*Última actualización: v0.1.89. Suite Playwright local: 49/49.*

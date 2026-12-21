@@ -53,6 +53,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [showWorkload, setShowWorkload] = useState(false)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [showBaseline, setShowBaseline] = useState(false)
+  const [unscheduledOnly, setUnscheduledOnly] = useState(false)
   const [weeklyCapacity, setWeeklyCapacity] = useState(20)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
@@ -71,6 +72,7 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     if (labelFilter !== 'all' && !task.labels.includes(labelFilter)) return false
     if (sprintFilter !== 'all' && (task.sprintId ?? 'none') !== sprintFilter) return false
     if (hideClosed && isCompletedStatus(task.status)) return false
+    if (unscheduledOnly && (task.startDate || task.dueDate)) return false
     return true
   })
   const dated = tasks.filter((task) => task.startDate || task.dueDate)
@@ -439,6 +441,15 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </div>
           </div>
           <div className="page-head__actions">
+            <button type="button" className="btn btn--secondary btn--sm" disabled={!canEdit} onClick={() => void actions.planProject(project.id, 'today').then((ok) => { if (ok) notify('Tareas sin fechas programadas desde hoy') })}>
+              Programar desde hoy
+            </button>
+            <button type="button" className="btn btn--secondary btn--sm" disabled={!canEdit} onClick={() => void actions.planProject(project.id, 'compact').then((ok) => { if (ok) notify('Plan compactado') })}>
+              Compactar plan
+            </button>
+            <button type="button" className={unscheduledOnly ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm'} onClick={() => setUnscheduledOnly((value) => !value)} aria-pressed={unscheduledOnly}>
+              Sin fechas ({allTasks.filter((task) => !task.startDate && !task.dueDate).length})
+            </button>
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => setCalendarOpen(true)}>
               <CalendarDays size={13} strokeWidth={1.8} /> Calendario
             </button>

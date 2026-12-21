@@ -23,6 +23,7 @@ interface StoreActions {
   updateIssue: (issue: Issue, patch: IssuePatch) => Promise<boolean>
   moveIssue: (id: string, sprintId: string | null, status?: Status, columnId?: string) => Promise<boolean>
   undoIssueMove: (id: string) => Promise<boolean>
+  planProject: (projectId: string, mode: 'today' | 'compact') => Promise<boolean>
   redoIssueMove: (id: string) => Promise<boolean>
   rankIssue: (id: string, beforeId: string | null) => Promise<boolean>
   cloneIssue: (id: string) => Promise<string | null>
@@ -435,6 +436,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const undoIssueMove = useCallback(
     async (id: string): Promise<boolean> => {
       const result = await run(() => api.undoIssueMove(id))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
+  const planProject = useCallback(
+    async (projectId: string, mode: 'today' | 'compact'): Promise<boolean> => {
+      const result = await run(() => api.planProject(projectId, mode))
       if (!result) return false
       commit(result)
       return true
@@ -970,6 +981,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateIssue,
       moveIssue,
       undoIssueMove,
+      planProject,
       redoIssueMove,
       rankIssue,
       cloneIssue,

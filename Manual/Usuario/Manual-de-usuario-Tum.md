@@ -944,6 +944,16 @@ La columna **Comprometido** resume los puntos únicos y las tareas de la persona
 > [!note] Alcance
 > La tabla usa las tareas con fecha de inicio y vencimiento. Las tareas sin fechas no se incluyen.
 
+### 3.7.18 Programar desde hoy, compactar y detectar tareas sin fechas
+
+**Programar desde hoy:** asigna fechas a las tareas abiertas que no tienen inicio ni vencimiento, respetando la semana laboral y los días no laborables.
+
+**Compactar plan:** recoloca las tareas abiertas para reducir huecos, respetando dependencias **Bloquea a** y días laborables.
+
+**Sin fechas (N):** el botón muestra cuántas tareas no tienen fechas y filtra el Gantt para verlas.
+
+**Resultado esperado:** las fechas actualizadas quedan registradas en el historial y el plan respeta las dependencias y el calendario del espacio.
+
 ## 3.8 Roadmap
 
 ### 3.8.1 Revisar entregas y versiones

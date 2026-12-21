@@ -423,6 +423,13 @@ export const api = {
     })
   },
 
+  planProject(projectId: string, mode: 'today' | 'compact') {
+    return request<BootstrapResponse>(`/projects/${projectId}/plan`, {
+      method: 'POST',
+      body: JSON.stringify({ mode }),
+    })
+  },
+
   undoIssueMove(id: string) {
     return request<BootstrapResponse>(`/issues/${id}/undo-move`, { method: 'POST' })
   },
