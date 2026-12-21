@@ -423,6 +423,14 @@ export const api = {
     })
   },
 
+  undoIssueMove(id: string) {
+    return request<BootstrapResponse>(`/issues/${id}/undo-move`, { method: 'POST' })
+  },
+
+  redoIssueMove(id: string) {
+    return request<BootstrapResponse>(`/issues/${id}/redo-move`, { method: 'POST' })
+  },
+
   moveIssue(id: string, sprintId: string | null, status?: Status, columnId?: string) {
     return request<BootstrapResponse>(`/issues/${id}/move`, {
       method: 'POST',

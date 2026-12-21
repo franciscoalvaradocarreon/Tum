@@ -388,7 +388,22 @@ Por hacer → En curso → En revisión → Listo → Implementada
 
 **Resultado esperado:** la tarea cambia de responsable y aparece en el carril de destino. Si la sueltas en **Sin responsable**, queda sin asignar.
 
-### 3.4.7 Configurar columnas
+### 3.4.8 Deshacer y rehacer un movimiento
+
+**Objetivo:** revertir el último cambio de sprint o de columna de una tarea.
+
+1. Abre la tarea.
+2. En **Historial**, haz clic en **Deshacer**.
+3. Para recuperar el movimiento, haz clic en **Rehacer**.
+
+**Resultado esperado:**
+
+- **Deshacer** devuelve la tarea a su sprint, columna y estado anteriores;
+- **Rehacer** vuelve a aplicar el movimiento;
+- el historial registra quién realizó el cambio y cuándo;
+- si después haces otro movimiento, el historial de rehacer anterior se invalida.
+
+### 3.4.9 Configurar columnas
 
 **Objetivo:** adaptar el flujo del proyecto.
 
@@ -406,7 +421,7 @@ Por hacer → En curso → En revisión → Listo → Implementada
 > [!important] Columna Implementada
 > Para distinguir “Listo” de “ya está en producción”, el proyecto puede tener una columna final **Implementada** con estado de reporte `implemented`. Si tu proyecto ya tiene una columna llamada **Implementado** configurada como “Listo”, revisa con tu administrador cuál deben usar para no duplicar la etapa final. **`[PENDIENTE DE DEFINIR]`**
 
-### 3.4.8 Configurar transiciones
+### 3.4.10 Configurar transiciones
 
 1. Haz clic en **Transiciones**.
 2. Marca las combinaciones de estados permitidas.
@@ -414,14 +429,14 @@ Por hacer → En curso → En revisión → Listo → Implementada
 
 **Resultado esperado:** si hay reglas, solo se permiten las transiciones marcadas. Si no hay reglas, el flujo es libre.
 
-### 3.4.9 Cambiar entre Scrum y Kanban
+### 3.4.11 Cambiar entre Scrum y Kanban
 
 1. En el tablero, haz clic en **Cambiar a Kanban** o **Cambiar a Scrum**.
 2. Confirma el cambio si se solicita.
 
 **Resultado esperado:** el tablero cambia de modo. Kanban muestra el flujo continuo; Scrum se organiza por sprint.
 
-### 3.4.10 Finalizar un sprint
+### 3.4.12 Finalizar un sprint
 
 **Objetivo:** cerrar el periodo de trabajo actual.
 
@@ -434,7 +449,7 @@ Por hacer → En curso → En revisión → Listo → Implementada
 > [!warning] Antes de finalizar
 > Revisa las tareas sin terminar y decide si se mueven al siguiente sprint o vuelven al backlog. Tum puede solicitar esa decisión. **`[PENDIENTE DE DEFINIR]`**
 
-### 3.4.11 Editar la descripción del sprint
+### 3.4.13 Editar la descripción del sprint
 
 1. En el encabezado del sprint, haz clic en el lápiz junto al nombre. **`[PENDIENTE DE DEFINIR]`**
 2. Escribe la descripción.
@@ -573,6 +588,8 @@ Tipos disponibles:
 4. En **Puntos**, selecciona la estimación.
 
 **Resultado esperado:** la tarjeta muestra el responsable y los puntos; el Resumen y los Informes se actualizan.
+
+Los cambios de fecha de inicio y vencimiento también quedan en el **Historial** con la persona y el momento del cambio.
 
 ### 3.6.5 Definir fechas de planificación
 

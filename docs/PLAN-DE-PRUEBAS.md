@@ -122,6 +122,8 @@ Una versión solo se libera si cumple:
 | Vacaciones y no laborables | E2E | Se registran ausencias y días no laborables y aparecen en la lista. |
 | Línea base y avance | E2E | El panel muestra avance, desviación e indicadores por tarea. |
 | Tareas sin sprint/fechas | E2E | Un proyecto Kanban muestra sus tareas en Sin sprint y Sin fechas. |
+| Deshacer/rehacer movimiento | E2E | Revertir y reaplicar el último cambio de sprint/columna. |
+| Historial de fechas | E2E | Los cambios de inicio y vencimiento quedan registrados. |
 | Semana laboral | E2E | Se marcan días laborables y se guarda la configuración. |
 | Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
@@ -220,4 +222,4 @@ El procedimiento completo está en [`CHECKLIST-LIBERACION.md`](CHECKLIST-LIBERAC
 
 ---
 
-*Última actualización: v0.1.89. Suite Playwright local: 47/47.*
+*Última actualización: v0.1.89. Suite Playwright local: 48/48.*

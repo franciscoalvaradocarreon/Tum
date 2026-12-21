@@ -31,6 +31,10 @@ const HISTORY_FIELD: Record<string, string> = {
   points: 'Puntos',
   version: 'Versión',
   component: 'Componente',
+  startDate: 'Fecha de inicio',
+  dueDate: 'Fecha de vencimiento',
+  moveUndo: 'Movimiento deshecho',
+  moveRedo: 'Movimiento rehecho',
 }
 
 export function IssueDrawer({
@@ -367,6 +371,14 @@ export function IssueDrawer({
     } else {
       notify('No se pudo enlazar: revisa si la dependencia crea un ciclo')
     }
+  }
+
+  async function undoMove() {
+    if (await actions.undoIssueMove(issue.id)) notify('Movimiento deshecho')
+  }
+
+  async function redoMove() {
+    if (await actions.redoIssueMove(issue.id)) notify('Movimiento rehecho')
   }
 
   function historyText(entry: (typeof history)[number]) {
@@ -1087,6 +1099,7 @@ export function IssueDrawer({
                 <h3>
                   Historial <span className="count">{history.length}</span>
                 </h3>
+                {!readOnly && <div className="history-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={() => void undoMove()}>Deshacer</button><button type="button" className="btn btn--secondary btn--sm" onClick={() => void redoMove()}>Rehacer</button></div>}
               </div>
               {history.length === 0 ? (
                 <p className="comment-empty">Los cambios aparecerán aquí.</p>

@@ -22,6 +22,8 @@ interface StoreActions {
   createIssue: (projectId: string, draft: IssueDraft) => Promise<string | null>
   updateIssue: (issue: Issue, patch: IssuePatch) => Promise<boolean>
   moveIssue: (id: string, sprintId: string | null, status?: Status, columnId?: string) => Promise<boolean>
+  undoIssueMove: (id: string) => Promise<boolean>
+  redoIssueMove: (id: string) => Promise<boolean>
   rankIssue: (id: string, beforeId: string | null) => Promise<boolean>
   cloneIssue: (id: string) => Promise<string | null>
   addIssueLink: (issueId: string, targetId: string, type: IssueLinkType) => Promise<boolean>
@@ -423,6 +425,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const moveIssue = useCallback(
     async (id: string, sprintId: string | null, status?: Status, columnId?: string): Promise<boolean> => {
       const result = await run(() => api.moveIssue(id, sprintId, status, columnId))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
+  const undoIssueMove = useCallback(
+    async (id: string): Promise<boolean> => {
+      const result = await run(() => api.undoIssueMove(id))
+      if (!result) return false
+      commit(result)
+      return true
+    },
+    [run, commit],
+  )
+
+  const redoIssueMove = useCallback(
+    async (id: string): Promise<boolean> => {
+      const result = await run(() => api.redoIssueMove(id))
       if (!result) return false
       commit(result)
       return true
@@ -947,6 +969,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createIssue,
       updateIssue,
       moveIssue,
+      undoIssueMove,
+      redoIssueMove,
       rankIssue,
       cloneIssue,
       addIssueLink,

@@ -42,6 +42,7 @@ public class IssueService {
 
     private final IssueRepository issueRepository;
     private final IssueHistoryRepository historyRepository;
+    private final IssueMovementRepository movementRepository;
     private final ProjectRepository projectRepository;
     private final SprintRepository sprintRepository;
     private final UserRepository userRepository;
@@ -60,6 +61,7 @@ public class IssueService {
     public IssueService(
             IssueRepository issueRepository,
             IssueHistoryRepository historyRepository,
+            IssueMovementRepository movementRepository,
             ProjectRepository projectRepository,
             SprintRepository sprintRepository,
             UserRepository userRepository,
@@ -77,6 +79,7 @@ public class IssueService {
     ) {
         this.issueRepository = issueRepository;
         this.historyRepository = historyRepository;
+        this.movementRepository = movementRepository;
         this.projectRepository = projectRepository;
         this.sprintRepository = sprintRepository;
         this.userRepository = userRepository;
@@ -206,6 +209,7 @@ public class IssueService {
         User assignee = resolveAssignee(principal, project.getId(), request.assigneeId());
         User oldAssignee = issue.getAssignee();
         ProjectStatus oldColumn = issue.getColumn();
+        Sprint oldSprint = issue.getSprint();
         ProjectStatus column = resolveColumn(project, request.columnId(), request.status(), issue);
         ProjectVersion version = resolveVersion(project, request.versionId());
         ProjectComponent component = resolveComponent(project, request.componentId());
@@ -249,6 +253,8 @@ public class IssueService {
             issue.setPoints(request.points());
         }
         issue.setLabels(labels);
+        recordIfChanged(issue, actor, "startDate", dateText(issue.getStartDate()), dateText(request.startDate()), now);
+        recordIfChanged(issue, actor, "dueDate", dateText(issue.getDueDate()), dateText(request.dueDate()), now);
         applyPlanDates(issue, request.startDate(), request.dueDate());
         issue.setUpdatedAt(now);
         recordIfChanged(issue, actor, "status", statusName(oldColumn, oldStatus), statusName(column, status), now);
@@ -282,6 +288,7 @@ public class IssueService {
         }
 
         ProjectStatus oldColumn = issue.getColumn();
+        Sprint oldSprint = issue.getSprint();
         ProjectStatus column = resolveColumn(project, request.columnId(), request.status(), issue);
         Status oldStatus = issue.getStatus();
         Status status = effectiveStatus(project, column, sprint, issue.getType());
@@ -298,6 +305,7 @@ public class IssueService {
         issue.setSprint(sprint);
         issue.setUpdatedAt(now);
         applyStatus(issue, status, now);
+        recordMovement(issue, actor, oldSprint, sprint, oldColumn, column, oldStatus, status, now);
 
         if (oldStatus != status) {
             notificationService.notifyWatchers(
@@ -312,6 +320,49 @@ public class IssueService {
                 child.setSprint(sprint);
                 child.setUpdatedAt(now);
             }
+        }
+    }
+
+    @Transactional
+    public void undoMove(AuthPrincipal principal, UUID issueId) {
+        Issue issue = requireIssue(principal, issueId);
+        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        IssueMovement movement = movementRepository.findAllByIssueIdOrderByCreatedAtDesc(issueId).stream()
+                .filter(item -> !item.isSuperseded() && !item.isUndone())
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "No hay un movimiento reciente para deshacer."));
+        applyMovement(issue, movement, true);
+        movement.setUndone(true);
+        movementRepository.save(movement);
+        record(issue, currentUser(principal), "moveUndo", movement.getFromStatus(), movement.getToStatus(), java.time.Instant.now());
+    }
+
+    @Transactional
+    public void redoMove(AuthPrincipal principal, UUID issueId) {
+        Issue issue = requireIssue(principal, issueId);
+        projectAccess.requireEditor(issue.getProject().getId(), principal.userId());
+        IssueMovement movement = movementRepository.findAllByIssueIdOrderByCreatedAtDesc(issueId).stream()
+                .filter(item -> !item.isSuperseded() && item.isUndone())
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "No hay un movimiento para rehacer."));
+        applyMovement(issue, movement, false);
+        movement.setUndone(false);
+        movementRepository.save(movement);
+        record(issue, currentUser(principal), "moveRedo", movement.getFromStatus(), movement.getToStatus(), java.time.Instant.now());
+    }
+
+    private void applyMovement(Issue issue, IssueMovement movement, boolean undo) {
+        UUID sprintId = undo ? movement.getFromSprintId() : movement.getToSprintId();
+        UUID columnId = undo ? movement.getFromColumnId() : movement.getToColumnId();
+        String status = undo ? movement.getFromStatus() : movement.getToStatus();
+        issue.setSprint(sprintId == null ? null : sprintRepository.findInWorkspace(sprintId, issue.getProject().getWorkspace().getId()).orElse(null));
+        issue.setColumn(columnId == null ? null : projectStatusRepository.findByIdAndProjectId(columnId, issue.getProject().getId()).orElse(null));
+        issue.setStatus(Status.valueOf(status));
+        issue.setUpdatedAt(java.time.Instant.now());
+        if (issue.getStatus().isCompleted()) {
+            if (issue.getResolvedAt() == null) issue.setResolvedAt(java.time.Instant.now());
+        } else {
+            issue.setResolvedAt(null);
         }
     }
 
@@ -684,6 +735,27 @@ public class IssueService {
         } else {
             issue.setResolvedAt(null);
         }
+    }
+
+    private String dateText(java.time.LocalDate value) {
+        return value == null ? null : value.toString();
+    }
+
+    private void recordMovement(Issue issue, User actor, Sprint fromSprint, Sprint toSprint, ProjectStatus fromColumn, ProjectStatus toColumn, Status fromStatus, Status toStatus, Instant now) {
+        for (IssueMovement previous : movementRepository.findAllByIssueIdOrderByCreatedAtDesc(issue.getId())) {
+            previous.setSuperseded(true);
+        }
+        IssueMovement movement = new IssueMovement();
+        movement.setIssueId(issue.getId());
+        movement.setActorId(actor == null ? null : actor.getId());
+        movement.setFromSprintId(fromSprint == null ? null : fromSprint.getId());
+        movement.setToSprintId(toSprint == null ? null : toSprint.getId());
+        movement.setFromColumnId(fromColumn == null ? null : fromColumn.getId());
+        movement.setToColumnId(toColumn == null ? null : toColumn.getId());
+        movement.setFromStatus(fromStatus.name());
+        movement.setToStatus(toStatus.name());
+        movement.setCreatedAt(now);
+        movementRepository.save(movement);
     }
 
     private void recordIfChanged(

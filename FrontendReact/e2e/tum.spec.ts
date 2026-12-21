@@ -449,6 +449,7 @@ test('planifica una tarea en el Gantt', async ({ page }) => {
   await drawer.getByLabel('Fecha de inicio').fill(iso(start))
   await drawer.getByLabel('Fecha de vencimiento').fill(iso(end))
   await page.waitForTimeout(500)
+  await expect(page.locator('.history-row').filter({ hasText: 'Fecha de inicio' }).first()).toBeVisible()
   await drawer.getByLabel('Cerrar').click()
   await page.getByRole('button', { name: 'Planificación', exact: true }).click()
   await expect(page.locator('.gantt')).toBeVisible()
@@ -902,4 +903,30 @@ test('muestra cumplimiento, desviación y avance', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Cumplimiento contra la línea base' })).toBeVisible()
   await expect(page.locator('.gantt__baseline-progress')).toContainText('%')
   await expect(page.locator('.gantt__baseline-state, .gantt__baseline-empty').first()).toBeVisible()
+})
+
+
+test('deshace y rehace el último movimiento de una tarea', async ({ page, request }) => {
+  const title = `E2E undo ${Date.now()}`
+  await login(page)
+  await createTask(page, title)
+  const loginResponse = await request.post(API_URL + '/auth/login', { data: ADMIN })
+  const token = (await loginResponse.json()).token
+  const headers = { Authorization: `Bearer ${token}` }
+  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers })).json()
+  const project = bootstrap.projects.find((item: { key: string }) => item.key === 'ATL') ?? bootstrap.projects[0]
+  const issue = bootstrap.issues.find((item: { title: string }) => item.title === title)
+  expect(issue).toBeTruthy()
+  const progress = project.statuses.find((item: { legacyStatus: string }) => item.legacyStatus === 'progress')
+  const moved = await request.post(API_URL + `/issues/${issue.id}/move`, { headers, data: { sprintId: issue.sprintId, status: 'progress', columnId: progress.id } })
+  expect(moved.ok()).toBeTruthy()
+  await page.reload()
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.locator('.card').filter({ hasText: title }).click()
+  const drawer = page.locator('.drawer')
+  await expect(drawer).toBeVisible()
+  await drawer.getByRole('button', { name: 'Deshacer', exact: true }).click()
+  await expect(page.locator('.toast').filter({ hasText: 'Movimiento deshecho' })).toBeVisible()
+  await drawer.getByRole('button', { name: 'Rehacer', exact: true }).click()
+  await expect(page.locator('.toast').filter({ hasText: 'Movimiento rehecho' })).toBeVisible()
 })

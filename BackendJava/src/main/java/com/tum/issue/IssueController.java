@@ -86,6 +86,28 @@ public class IssueController {
         return data;
     }
 
+    @PostMapping("/{id}/undo-move")
+    public BootstrapDto undoMove(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id
+    ) {
+        issueService.undoMove(principal, id);
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
+    @PostMapping("/{id}/redo-move")
+    public BootstrapDto redoMove(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @PathVariable UUID id
+    ) {
+        issueService.redoMove(principal, id);
+        BootstrapDto data = snapshotService.bootstrap(principal);
+        eventsService.publish(principal.workspaceId());
+        return data;
+    }
+
     @PostMapping("/{id}/clone")
     public ResponseEntity<CreateIssueResponse> clone(
             @AuthenticationPrincipal AuthPrincipal principal,
