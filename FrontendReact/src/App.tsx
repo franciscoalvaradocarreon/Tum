@@ -12,6 +12,7 @@ import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
 import { Chat } from './components/Chat'
 import { Tickets } from './components/Tickets'
+import { Crm } from './components/Crm'
 import { Reports } from './components/Reports'
 import { IssueDrawer } from './components/IssueDrawer'
 import { CreateIssueModal } from './components/CreateIssueModal'
@@ -41,6 +42,7 @@ const VIEW_SLUGS: Record<View, string> = {
   timeline: 'planificacion',
   chat: 'chat',
   tickets: 'tickets',
+  crm: 'crm',
   reports: 'informes',
 }
 
@@ -52,6 +54,7 @@ const SLUG_VIEWS: Record<string, View> = {
   planificacion: 'timeline',
   chat: 'chat',
   tickets: 'tickets',
+  crm: 'crm',
   informes: 'reports',
 }
 
@@ -175,7 +178,7 @@ function EmptyWorkspace() {
 }
 
 function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
-  const { data } = useWorkspace()
+  const { data, actions } = useWorkspace()
   const { route, navigate } = useHashRoute()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [createFor, setCreateFor] = useState<{
@@ -213,6 +216,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!project) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setPaletteOpen((value) => !value)
@@ -220,9 +224,9 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [project])
 
-  if (!project) return <EmptyWorkspace />
+  if (!project && current !== 'crm') return <EmptyWorkspace />
 
   const openIssue = (key: string) => navigate(route.view, key)
   const go = (view: View) => navigate(view)
@@ -249,7 +253,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
 
       <div className="app-body">
         <Topbar
-          project={project}
+          project={current === 'crm' ? undefined : project}
+          workspaceName={data.workspace.name}
           view={current}
           onSearch={() => setPaletteOpen(true)}
           onCreate={() => {
@@ -307,6 +312,16 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             }} />
           )}
           {current === 'tickets' && <Tickets />}
+          {current === 'crm' && (
+            <Crm
+              key={data.workspace.id}
+              onBack={() => go('overview')}
+              onOpenProject={(projectId) => {
+                actions.setProject(projectId)
+                go('overview')
+              }}
+            />
+          )}
           {current === 'timeline' && (
             <Gantt key={project.id} project={project} onOpenIssue={openIssue} />
           )}

@@ -51,4 +51,8 @@ public class WorkspaceMember {
 
     @Column(name = "support_agent", nullable = false)
     private boolean supportAgent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "crm_role", nullable = false, length = 20)
+    private CrmRole crmRole = CrmRole.ninguno;
 }

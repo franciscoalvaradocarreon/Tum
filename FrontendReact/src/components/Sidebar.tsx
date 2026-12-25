@@ -1,4 +1,4 @@
-import { Archive, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
+import { Archive, Briefcase, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
@@ -16,6 +16,7 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
   { view: 'timeline', label: 'Planificación', icon: CalendarRange },
   { view: 'chat', label: 'Chat', icon: MessageSquare },
   { view: 'tickets', label: 'Tickets', icon: Ticket },
+  { view: 'crm', label: 'CRM', icon: Briefcase },
   { view: 'reports', label: 'Informes', icon: ChartNoAxesColumn },
 ]
 
@@ -58,6 +59,7 @@ export function Sidebar({
   const [chatUnread, setChatUnread] = useState(0)
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
+  const visibleNav = NAV.filter((item) => item.view !== 'crm' || (data.user.crmRole && data.user.crmRole !== 'ninguno'))
   useEffect(() => {
     void api.version().then((result) => setVersion(result.version)).catch(() => undefined)
   }, [])
@@ -166,7 +168,7 @@ export function Sidebar({
       )}
 
       <nav className="nav">
-        {NAV.map((item) => {
+        {visibleNav.map((item) => {
           const Icon = item.icon
           const active = item.view === view
           return (
@@ -206,7 +208,7 @@ export function Sidebar({
         </div>
         <div className="project-list">
           {activeProjects(data).map((item, index) => {
-            const active = item.id === project.id
+            const active = view !== 'crm' && item.id === project?.id
             const issueCount = data.issues.filter(
               (issue) =>
                 issue.projectId === item.id

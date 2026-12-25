@@ -41,6 +41,7 @@ La aplicación está separada en dos carpetas:
 - Tareas recurrentes diarias, semanales o mensuales.
 - Proyectos privados con visibilidad limitada a sus miembros.
 - Roles por proyecto: manager, miembro, comentarista y lector.
+- **CRM por espacio de trabajo**: cuentas, contactos, leads, oportunidades con embudo, actividades y notas. Se activa por espacio, tiene roles CRM propios (responsable, vendedor y lector) y crea un proyecto vinculado al ganar una oportunidad. Ver [`docs/CRM.md`](docs/CRM.md).
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.
@@ -62,7 +63,7 @@ La aplicación está separada en dos carpetas:
 ```text
 Tum/
   BackendJava/                 API REST
-    src/main/java/com/tum/    auth, issues, sprints, project, events, snapshot, seed
+    src/main/java/com/tum/    auth, issues, sprints, project, crm, ticket, events, snapshot, seed
     src/main/resources/
       application.yml
       db/migration/           Flyway
@@ -392,7 +393,7 @@ La suite de Playwright cubre login, preferencias de correo, creación de tarea, 
 swimlanes, invitación y aceptación, notificación y archivo, adjuntos, épicas, campos
 personalizados, ranking, CSV, filtros JQL, paletas de color, edición y eliminación de
 comentarios, autocompletado de menciones, renovación de sesión, recuperación, cambio de
-contraseña y viewport móvil.
+contraseña, viewport móvil y el flujo CRM (cuentas, contactos, leads, oportunidades y roles).
 
 ```powershell
 cd FrontendReact
@@ -446,7 +447,7 @@ Los scripts `start-db.ps1`, `stop-db.ps1` y `reset-db.ps1` son para el clúster 
 - `mvn -DskipTests package` y arranque de Spring Boot contra PostgreSQL 17.
 - Migraciones Flyway V1, V2, V3, V4, V5, V6, V7 y V8 aplicadas en el esquema `tum` de la base `TUM`.
 - Demo cargada en TUM: 6 usuarios, 3 proyectos, 8 sprints y 52 tareas.
-- `mvn test`: 30 pruebas (27 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, dependencias, CSV, filtros compartidos, tareas recurrentes, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación, cabeceras de seguridad, CSRF, inyección SQL, límite de intentos compartido, MFA TOTP, malware en adjuntos, rate limiting general y EmailService.
+- `mvn test`: 34 pruebas (31 de integración en H2 + 3 unitarias de correo) para autenticación, refresh token, revocación de sesiones, roles, invitación, permisos, proyectos, jerarquía, enlaces, historial, clonado, columnas, WIP, versiones, componentes, transiciones, tipos personalizados, campos personalizados, ranking, dependencias, CSV, filtros compartidos, tareas recurrentes, notificaciones, preferencias de correo, adjuntos, comentarios editables, invitaciones pendientes, recuperación, cabeceras de seguridad, CSRF, inyección SQL, límite de intentos compartido, MFA TOTP, malware en adjuntos, rate limiting general, CRM y EmailService.
 - Login, registro, carga del espacio, creación y edición de tareas, comentarios, movimiento en tablero y backlog, y ciclo de sprint probados en navegador.
 - Proyectos: alta, renombrado, archivado y restauración probados en navegador.
 - Épica, historia, subtarea, enlace y clonado probados en la ficha; el historial muestra los cambios.

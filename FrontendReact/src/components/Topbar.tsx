@@ -9,6 +9,7 @@ const VIEW_LABEL: Record<View, string> = {
   timeline: 'Planificación',
   chat: 'Chat',
   tickets: 'Tickets',
+  crm: 'CRM',
   reports: 'Informes',
 }
 
@@ -24,8 +25,10 @@ export function Topbar({
   unreadCount,
   canCreate,
   canManage,
+  workspaceName,
 }: {
-  project: Project
+  project?: Project
+  workspaceName?: string
   view: View
   onSearch: () => void
   onCreate: () => void
@@ -44,7 +47,7 @@ export function Topbar({
       </button>
 
       <nav className="crumbs" aria-label="Ubicación">
-        <span className="crumbs__project">{project.name}</span>
+        <span className="crumbs__project">{project?.name ?? workspaceName ?? 'CRM'}</span>
         <ChevronRight size={13} strokeWidth={1.8} aria-hidden="true" className="crumbs__sep" />
         <span className="crumbs__view">{VIEW_LABEL[view]}</span>
       </nav>
@@ -60,7 +63,7 @@ export function Topbar({
           <Bell size={16} strokeWidth={1.8} />
           {unreadCount > 0 && <span className="topbar__badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
         </button>
-        {canManage && (
+        {project && canManage && (
           <button
             type="button"
             className="icon-btn"
@@ -71,31 +74,37 @@ export function Topbar({
             <Settings2 size={16} strokeWidth={1.8} />
           </button>
         )}
-        <button
-          type="button"
-          className="icon-btn topbar__members"
-          onClick={onMembers}
-          aria-label="Miembros del proyecto"
-          title="Miembros del proyecto"
-        >
-          <Users size={16} strokeWidth={1.8} />
-        </button>
-        <button type="button" className="search-trigger" onClick={onSearch} aria-label="Buscar">
-          <Search size={15} strokeWidth={1.8} aria-hidden="true" />
-          <span className="search-trigger__label">Buscar</span>
-          <kbd className="kbd">Ctrl K</kbd>
-        </button>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={onCreate}
-          aria-label="Nueva tarea"
-          disabled={!canCreate}
-          title={canCreate ? 'Nueva tarea' : 'No tienes permiso de edición en este proyecto'}
-        >
-          <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-          <span className="btn__label">Nueva tarea</span>
-        </button>
+        {project && (
+          <button
+            type="button"
+            className="icon-btn topbar__members"
+            onClick={onMembers}
+            aria-label="Miembros del proyecto"
+            title="Miembros del proyecto"
+          >
+            <Users size={16} strokeWidth={1.8} />
+          </button>
+        )}
+        {project && (
+          <button type="button" className="search-trigger" onClick={onSearch} aria-label="Buscar">
+            <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span className="search-trigger__label">Buscar</span>
+            <kbd className="kbd">Ctrl K</kbd>
+          </button>
+        )}
+        {project && (
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={onCreate}
+            aria-label="Nueva tarea"
+            disabled={!canCreate}
+            title={canCreate ? 'Nueva tarea' : 'No tienes permiso de edición en este proyecto'}
+          >
+            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span className="btn__label">Nueva tarea</span>
+          </button>
+        )}
       </div>
     </header>
   )

@@ -5,7 +5,7 @@ export type Priority = 'urgent' | 'high' | 'medium' | 'low'
 export type Status = 'backlog' | 'todo' | 'progress' | 'review' | 'done' | 'implemented'
 export type SprintState = 'future' | 'active' | 'closed'
 export type Theme = 'light' | 'dark'
-export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'tickets' | 'reports'
+export type View = 'overview' | 'board' | 'backlog' | 'roadmap' | 'timeline' | 'chat' | 'tickets' | 'crm' | 'reports'
 
 export type AvatarTone = 'clay' | 'steel' | 'moss' | 'ochre' | 'plum' | 'sand'
 export type ProjectRole = 'manager' | 'member' | 'commenter' | 'viewer'
@@ -247,6 +247,7 @@ export interface AppNotification {
 }
 
 export interface WorkspaceData {
+  user: SessionUser
   currentUserId: string
   currentUserEmail: string
   currentProjectId: string
@@ -264,6 +265,8 @@ export interface WorkspaceData {
 export interface SessionUser extends Member {
   email: string
   mfaEnabled?: boolean
+  crmEnabled?: boolean
+  crmRole?: CrmRole
 }
 
 export interface BootstrapResponse {
@@ -409,4 +412,228 @@ export interface Absence {
   endDate: string
   kind: 'vacation' | 'holiday'
   note: string | null
+}
+
+export type CrmRole = 'ninguno' | 'lector' | 'vendedor' | 'responsable'
+export type CrmStage = 'nuevo' | 'calificado' | 'propuesta' | 'negociacion' | 'ganada' | 'perdida'
+export type CrmLeadStatus = 'nuevo' | 'contactado' | 'calificado' | 'descalificado' | 'convertido'
+export type CrmActivityType = 'llamada' | 'reunion' | 'correo' | 'seguimiento'
+export type CrmTargetType = 'cuenta' | 'contacto' | 'lead' | 'oportunidad'
+
+export interface CrmMember {
+  id: string
+  name: string
+  email: string
+  role: CrmRole
+  owner: boolean
+}
+
+export interface CrmAccount {
+  id: string
+  name: string
+  website: string
+  industry: string
+  phone: string
+  description: string
+  ownerId: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmContact {
+  id: string
+  accountId: string | null
+  name: string
+  email: string
+  phone: string
+  jobTitle: string
+  notes: string
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmLead {
+  id: string
+  name: string
+  company: string
+  email: string
+  phone: string
+  source: string
+  status: CrmLeadStatus
+  ownerId: string | null
+  notes: string
+  convertedAccountId: string | null
+  convertedContactId: string | null
+  convertedOpportunityId: string | null
+  convertedAt: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmOpportunity {
+  id: string
+  accountId: string
+  contactId: string | null
+  name: string
+  description: string
+  stage: CrmStage
+  amount: number
+  currency: string
+  probability: number
+  expectedCloseDate: string | null
+  source: string
+  ownerId: string | null
+  lostReason: string
+  wonAt: string | null
+  lostAt: string | null
+  projectId: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmActivity {
+  id: string
+  type: CrmActivityType
+  subject: string
+  description: string
+  targetType: CrmTargetType
+  targetId: string
+  ownerId: string | null
+  occurredAt: string
+  dueAt: string | null
+  completed: boolean
+  createdBy: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmNote {
+  id: string
+  targetType: CrmTargetType
+  targetId: string
+  body: string
+  authorId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CrmOpportunityMovement {
+  id: string
+  opportunityId: string
+  fromStage: CrmStage | null
+  toStage: CrmStage
+  actorId: string | null
+  createdAt: string
+}
+
+export interface CrmSnapshot {
+  enabled: boolean
+  role: CrmRole
+  members: CrmMember[]
+  accounts: CrmAccount[]
+  contacts: CrmContact[]
+  leads: CrmLead[]
+  opportunities: CrmOpportunity[]
+  activities: CrmActivity[]
+  notes: CrmNote[]
+  movements: CrmOpportunityMovement[]
+}
+
+export interface CrmAccountInput {
+  name: string
+  website: string
+  industry: string
+  phone: string
+  description: string
+  ownerId: string | null
+}
+
+export interface CrmContactInput {
+  accountId: string | null
+  name: string
+  email: string
+  phone: string
+  jobTitle: string
+  notes: string
+}
+
+export interface CrmLeadInput {
+  name: string
+  company: string
+  email: string
+  phone: string
+  source: string
+  status: CrmLeadStatus
+  ownerId: string | null
+  notes: string
+}
+
+export interface CrmOpportunityInput {
+  accountId: string
+  contactId: string | null
+  name: string
+  description: string
+  stage?: CrmStage
+  amount: number
+  currency: string
+  probability?: number | null
+  expectedCloseDate: string | null
+  source: string
+  ownerId: string | null
+  lostReason?: string
+}
+
+export interface CrmActivityInput {
+  type: CrmActivityType
+  subject: string
+  description: string
+  targetType: CrmTargetType
+  targetId: string
+  ownerId: string | null
+  occurredAt: string | null
+  dueAt: string | null
+  completed?: boolean | null
+}
+
+export interface CrmNoteInput {
+  targetType: CrmTargetType
+  targetId: string
+  body: string
+}
+
+export const CRM_STAGES: CrmStage[] = ['nuevo', 'calificado', 'propuesta', 'negociacion', 'ganada', 'perdida']
+
+export const CRM_STAGE_META: Record<CrmStage, { label: string; probability: number }> = {
+  nuevo: { label: 'Nuevo', probability: 10 },
+  calificado: { label: 'Calificado', probability: 25 },
+  propuesta: { label: 'Propuesta', probability: 50 },
+  negociacion: { label: 'Negociación', probability: 75 },
+  ganada: { label: 'Ganada', probability: 100 },
+  perdida: { label: 'Perdida', probability: 0 },
+}
+
+export const CRM_LEAD_STATUS_META: Record<CrmLeadStatus, string> = {
+  nuevo: 'Nuevo',
+  contactado: 'Contactado',
+  calificado: 'Calificado',
+  descalificado: 'Descalificado',
+  convertido: 'Convertido',
+}
+
+export const CRM_ACTIVITY_META: Record<CrmActivityType, string> = {
+  llamada: 'Llamada',
+  reunion: 'Reunión',
+  correo: 'Correo',
+  seguimiento: 'Seguimiento',
+}
+
+export const CRM_ROLE_META: Record<CrmRole, string> = {
+  ninguno: 'Sin acceso',
+  lector: 'Lector',
+  vendedor: 'Vendedor',
+  responsable: 'Responsable',
 }

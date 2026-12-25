@@ -32,4 +32,7 @@ public class Workspace {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "crm_enabled", nullable = false)
+    private boolean crmEnabled;
 }

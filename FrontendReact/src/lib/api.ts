@@ -8,6 +8,14 @@ import type {
   ChatAttachment,
   ChatMessage,
   ChatUnread,
+  CrmAccountInput,
+  CrmActivityInput,
+  CrmContactInput,
+  CrmLeadInput,
+  CrmNoteInput,
+  CrmOpportunityInput,
+  CrmRole,
+  CrmSnapshot,
   Ticket,
   TicketCannedResponse,
   TicketCategory,
@@ -899,6 +907,100 @@ export const api = {
     return request<BootstrapResponse>(`/projects/${projectId}/members/${userId}`, {
       method: 'DELETE',
     })
+  },
+
+  crm() {
+    return request<CrmSnapshot>('/crm')
+  },
+
+  crmUpdateSettings(enabled: boolean) {
+    return request<CrmSnapshot>('/crm/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    })
+  },
+
+  crmUpdateMemberRole(userId: string, role: CrmRole) {
+    return request<CrmSnapshot>(`/crm/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    })
+  },
+
+  crmCreateAccount(input: CrmAccountInput) {
+    return request<CrmSnapshot>('/crm/accounts', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  crmUpdateAccount(id: string, input: CrmAccountInput) {
+    return request<CrmSnapshot>(`/crm/accounts/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+  },
+
+  crmDeleteAccount(id: string) {
+    return request<CrmSnapshot>(`/crm/accounts/${id}`, { method: 'DELETE' })
+  },
+
+  crmCreateContact(input: CrmContactInput) {
+    return request<CrmSnapshot>('/crm/contacts', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  crmUpdateContact(id: string, input: CrmContactInput) {
+    return request<CrmSnapshot>(`/crm/contacts/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+  },
+
+  crmDeleteContact(id: string) {
+    return request<CrmSnapshot>(`/crm/contacts/${id}`, { method: 'DELETE' })
+  },
+
+  crmCreateLead(input: CrmLeadInput) {
+    return request<CrmSnapshot>('/crm/leads', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  crmUpdateLead(id: string, input: CrmLeadInput) {
+    return request<CrmSnapshot>(`/crm/leads/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+  },
+
+  crmDeleteLead(id: string) {
+    return request<CrmSnapshot>(`/crm/leads/${id}`, { method: 'DELETE' })
+  },
+
+  crmConvertLead(id: string, input: { opportunityName?: string; amount?: number | null; expectedCloseDate?: string | null }) {
+    return request<CrmSnapshot>(`/crm/leads/${id}/convert`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  crmCreateOpportunity(input: CrmOpportunityInput) {
+    const { stage: _stage, probability: _probability, lostReason: _lostReason, ...payload } = input
+    return request<CrmSnapshot>('/crm/opportunities', { method: 'POST', body: JSON.stringify(payload) })
+  },
+
+  crmUpdateOpportunity(id: string, input: CrmOpportunityInput) {
+    return request<CrmSnapshot>(`/crm/opportunities/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+  },
+
+  crmDeleteOpportunity(id: string) {
+    return request<CrmSnapshot>(`/crm/opportunities/${id}`, { method: 'DELETE' })
+  },
+
+  crmCreateActivity(input: CrmActivityInput) {
+    return request<CrmSnapshot>('/crm/activities', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  crmUpdateActivity(id: string, input: CrmActivityInput) {
+    return request<CrmSnapshot>(`/crm/activities/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+  },
+
+  crmDeleteActivity(id: string) {
+    return request<CrmSnapshot>(`/crm/activities/${id}`, { method: 'DELETE' })
+  },
+
+  crmCreateNote(input: CrmNoteInput) {
+    return request<CrmSnapshot>('/crm/notes', { method: 'POST', body: JSON.stringify(input) })
+  },
+
+  crmDeleteNote(id: string) {
+    return request<CrmSnapshot>(`/crm/notes/${id}`, { method: 'DELETE' })
   },
 
   createEventTicket() {

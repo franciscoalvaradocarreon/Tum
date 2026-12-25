@@ -3,6 +3,7 @@ package com.tum.snapshot;
 import com.tum.auth.AuthPrincipal;
 import com.tum.common.ApiException;
 import com.tum.common.Text;
+import com.tum.crm.CrmAccessService;
 import com.tum.issue.Comment;
 import com.tum.issue.Issue;
 import com.tum.issue.IssueHistory;
@@ -50,6 +51,7 @@ import com.tum.sprint.SprintRepository;
 import com.tum.user.User;
 import com.tum.user.UserRepository;
 import com.tum.workspace.Workspace;
+import com.tum.workspace.CrmRole;
 import com.tum.workspace.WorkspaceMember;
 import com.tum.workspace.WorkspaceMemberRepository;
 import com.tum.workspace.WorkspaceRepository;
@@ -169,6 +171,10 @@ public class SnapshotService {
                 .map(this::notification)
                 .toList();
 
+        WorkspaceMember currentMember = workspaceMemberRepository
+                .findByWorkspaceIdAndUserId(workspace.getId(), currentUser.getId()).orElse(null);
+        CrmRole effectiveCrmRole = currentMember == null ? CrmRole.ninguno : CrmAccessService.effectiveRole(currentMember);
+
         return new BootstrapDto(
                 new SessionUserDto(
                         currentUser.getId(),
@@ -177,11 +183,12 @@ public class SnapshotService {
                         Text.initials(currentUser.getName()),
                         currentUser.getJobRole(),
                         currentUser.getTone(),
-                        currentUser.isMfaEnabled()
+                        currentUser.isMfaEnabled(),
+                        workspace.isCrmEnabled(),
+                        effectiveCrmRole.name()
                 ),
                 new WorkspaceDto(workspace.getId(), workspace.getName(),
-                        workspaceMemberRepository.findByWorkspaceIdAndUserId(workspace.getId(), currentUser.getId())
-                                .map(member -> member.getRole().name()).orElse("member")),
+                        currentMember == null ? "member" : currentMember.getRole().name()),
                 workspaceMemberRepository.findAllByUserId(currentUser.getId()).stream()
                         .map(member -> new WorkspaceDto(member.getWorkspace().getId(), member.getWorkspace().getName(), member.getRole().name()))
                         .toList(),

@@ -16,7 +16,9 @@ public final class Dtos {
             String initials,
             String role,
             String tone,
-            boolean mfaEnabled
+            boolean mfaEnabled,
+            boolean crmEnabled,
+            String crmRole
     ) {
     }
 
