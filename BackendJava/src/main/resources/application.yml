@@ -46,6 +46,8 @@ app:
     ttl-hours: ${JWT_TTL_HOURS:12}
   refresh-token:
     ttl-days: ${REFRESH_TOKEN_TTL_DAYS:30}
+  service-token:
+    ttl-days: ${SERVICE_TOKEN_TTL_DAYS:90}
   cors-origin: ${CORS_ORIGIN:http://127.0.0.1:5180}
   frontend-url: ${APP_FRONTEND_URL:http://127.0.0.1:5180}
   seed-demo: ${SEED_DEMO:true}

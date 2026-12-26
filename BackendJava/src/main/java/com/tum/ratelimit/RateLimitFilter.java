@@ -61,9 +61,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String actor = authentication != null && authentication.getPrincipal() instanceof AuthPrincipal principal
-                ? "user:" + principal.userId()
-                : "ip:" + ClientIp.resolve(request);
+        String actor;
+        if (authentication != null && authentication.getPrincipal() instanceof AuthPrincipal principal) {
+            actor = principal.isService()
+                    ? "service:" + principal.serviceTokenId()
+                    : "user:" + principal.userId();
+        } else {
+            actor = "ip:" + ClientIp.resolve(request);
+        }
         boolean upload = request.getContentType() != null
                 && request.getContentType().toLowerCase().startsWith("multipart/");
         boolean write = !"GET".equalsIgnoreCase(request.getMethod())

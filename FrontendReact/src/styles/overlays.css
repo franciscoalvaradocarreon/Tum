@@ -2598,3 +2598,117 @@
   margin: 0;
 }
 
+.workspace-settings__tokens {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-settings__hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.workspace-settings__token-reveal {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.workspace-settings__token-reveal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.workspace-settings__token-reveal-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.workspace-settings__token-reveal p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.workspace-settings__token-value {
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.workspace-settings__token-form {
+  display: grid;
+  gap: 8px;
+}
+
+.workspace-settings__token-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.workspace-settings__token-form-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.workspace-settings__token-check {
+  margin: 0;
+}
+
+.workspace-settings__token-list {
+  display: grid;
+}
+
+.workspace-settings__token {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-settings__token-identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.workspace-settings__token-identity strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-settings__token-identity small {
+  color: var(--ink-3);
+  font-size: 9px;
+  line-height: 1.5;
+}

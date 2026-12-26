@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ShieldCheck, Trash2, UserX } from 'lucide-react'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
+import { CrmServiceTokensSection } from './CrmServiceTokensSection'
 import { Avatar, Modal, useToast } from './ui'
 
 export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
@@ -49,7 +50,7 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Espacio de trabajo"
-      description="Nombre, personas y eliminación del espacio."
+      description="Nombre, personas, acceso para agentes y eliminación del espacio."
       onClose={onClose}
       width={540}
       footer={<button type="button" className="btn btn--secondary" onClick={onClose}>Cerrar</button>}
@@ -103,6 +104,8 @@ export function WorkspaceSettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
+
+        {data.workspace.role === 'owner' && data.user.crmEnabled && <CrmServiceTokensSection />}
 
         <div className="workspace-settings__danger">
           <div>

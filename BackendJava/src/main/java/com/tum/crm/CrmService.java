@@ -538,7 +538,7 @@ public class CrmService {
 
     @Transactional
     public CrmBootstrapDto deleteActivity(AuthPrincipal principal, UUID id) {
-        CrmAccessService.Access access = accessService.requireWriter(principal);
+        CrmAccessService.Access access = accessService.requireHumanWriter(principal);
         CrmActivity activity = requireActivity(access.workspace().getId(), id);
         activityRepository.delete(activity);
         eventsService.publish(principal.workspaceId());
@@ -579,7 +579,7 @@ public class CrmService {
 
     @Transactional
     public CrmBootstrapDto deleteNote(AuthPrincipal principal, UUID id) {
-        CrmAccessService.Access access = accessService.requireWriter(principal);
+        CrmAccessService.Access access = accessService.requireHumanWriter(principal);
         CrmNote note = requireNote(access.workspace().getId(), id);
         requireNoteEditor(access, note);
         noteRepository.delete(note);

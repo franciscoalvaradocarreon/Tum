@@ -543,6 +543,22 @@ export interface CrmSnapshot {
   movements: CrmOpportunityMovement[]
 }
 
+export interface CrmServiceToken {
+  id: string
+  name: string
+  scopes: string[]
+  active: boolean
+  createdAt: string
+  expiresAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+}
+
+export interface CreatedCrmServiceToken {
+  token: string
+  serviceToken: CrmServiceToken
+}
+
 export interface CrmAccountInput {
   name: string
   website: string

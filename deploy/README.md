@@ -179,6 +179,7 @@ Después se copia a un servidor nuevo y se restaura en una base temporal con
 - Invitaciones: 10 por minuto.
 - Tras 5 intentos fallidos, el correo/IP queda bloqueado 15 minutos.
 - El registro público está cerrado.
+- Los tokens de servicio CRM se crean solo desde Ajustes del espacio (propietario), se guardan como hash SHA-256, caducan a los 90 días por defecto, se revocan de inmediato y solo pueden usar rutas `/api/crm`; su uso queda en la tabla `crm_service_token_audit`.
 - La sesión usa un JWT de acceso y un refresh token de 30 días; al cerrar sesión se revocan ambos.
 - Las contraseñas nuevas requieren 10 caracteres, letra y número.
 - El cambio de contraseña está en el botón de llave del pie de la barra lateral.

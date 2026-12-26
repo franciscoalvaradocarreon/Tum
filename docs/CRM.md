@@ -14,6 +14,7 @@ el dominio CRM vive en tablas y endpoints propios.
 - **Notas**: texto libre con autor y fecha.
 - **Ficha de cliente**: datos de la cuenta, contactos, oportunidades, proyectos vinculados y una cronología que reúne actividades, notas y cambios de etapa.
 - **Accesos CRM**: roles propios independientes de los roles de proyecto.
+- **Acceso para agentes**: tokens de servicio acotados al CRM, con lectura o lectura/escritura, caducidad, revocación, último uso y bitácora.
 - **Proyecto vinculado**: al mover una oportunidad a `ganada` se crea un proyecto de Tum y se guarda la relación.
 
 La activación es opcional por espacio de trabajo. Un espacio nuevo nace con el CRM apagado.
@@ -74,6 +75,8 @@ Nuevas tablas de la migración `V45__crm.sql`:
 | `crm_activities` | Actividades con destino polimórfico (`cuenta`, `contacto`, `lead`, `oportunidad`) |
 | `crm_notes` | Notas con destino polimórfico |
 | `crm_opportunity_movements` | Historial de cambios de etapa por oportunidad |
+| `crm_service_tokens` | Tokens de servicio CRM: nombre, hash SHA-256, permisos, emisor, caducidad, último uso y revocación |
+| `crm_service_token_audit` | Bitácora de peticiones hechas con tokens: método, ruta, estado y momento |
 
 Todas las tablas llevan `workspace_id` y las consultas siempre filtran por él. Las relaciones
 principales usan llaves foráneas; las actividades y notas guardan `target_type` +
@@ -100,6 +103,9 @@ Todos los endpoints requieren la sesión normal de Tum (`Authorization: Bearer`)
 | POST / PUT / DELETE | `/api/crm/opportunities[/{id}]` | Oportunidades |
 | POST / PUT / DELETE | `/api/crm/activities[/{id}]` | Actividades |
 | POST / PUT / DELETE | `/api/crm/notes[/{id}]` | Notas |
+| GET | `/api/crm/service-tokens` | Listar los tokens de servicio del espacio; solo propietario |
+| POST | `/api/crm/service-tokens` | Crear un token de servicio; devuelve el valor en claro una sola vez; solo propietario |
+| DELETE | `/api/crm/service-tokens/{id}` | Revocar un token de servicio; solo propietario |
 
 Las mutaciones devuelven el snapshot completo del CRM y publican un evento SSE del espacio
 para que las otras pestañas y personas recarguen.
@@ -114,6 +120,39 @@ para que las otras pestañas y personas recarguen.
 - Convertir un lead reutiliza una cuenta con el mismo nombre y un contacto con el mismo correo si ya existen.
 - Una cuenta con oportunidades no se puede eliminar.
 - Una oportunidad que ya generó proyecto no se puede eliminar desde el CRM.
+
+## Tokens de servicio para agentes
+
+Un token de servicio permite que un agente automatizado use la API del CRM sin iniciar sesión
+como una persona. Se administra desde **Ajustes del espacio → Acceso para agentes**; también
+puede gestionarse con los endpoints de `/api/crm/service-tokens` usando la sesión del
+propietario.
+
+- Solo el propietario del espacio puede crear, listar y revocar tokens.
+- Los permisos son `crm:read` y `crm:write`. Pedir `crm:write` agrega `crm:read`. El token
+  nunca obtiene el rol `responsable` ni permisos de administración: no puede cambiar ajustes,
+  miembros o roles, ni borrar cuentas, contactos, leads, oportunidades, notas o actividades.
+- El token se muestra una sola vez; el servidor guarda únicamente su SHA-256. Se envía como
+  `Authorization: Bearer <token>` y solo se acepta en `/api/crm` y `/api/crm/**`, salvo la
+  propia administración de tokens. No sirve para `/api/bootstrap`, proyectos, chat, tickets,
+  autenticación ni ajustes.
+- Caduca a los 90 días por defecto (`app.service-token.ttl-days`), se puede revocar antes y
+  deja de funcionar de inmediato. El emisor debe seguir perteneciendo al espacio; si sale, el
+  token deja de aceptarse.
+- Los registros creados con el token se atribuyen al usuario que lo emitió. `lastUsedAt` y
+  `crm_service_token_audit` registran método, ruta, estado y momento de cada petición
+  autenticada; no guardan cuerpos de peticiones ni respuestas.
+- La bitácora de tokens no se depura automáticamente. Conviene definir su retención antes de
+  un uso intensivo.
+
+Ejemplo de uso:
+
+```bash
+curl -H "Authorization: Bearer tum_svc_..." https://tum.example/api/crm
+```
+
+El token no trae permisos de otros módulos: es la credencial que un conector debe guardar en
+el servidor del agente, nunca en un navegador, en el repositorio o en el prompt del modelo.
 
 ## Integración con Proyectos
 
@@ -132,6 +171,8 @@ cuenta muestra los proyectos vinculados y permite abrirlos en la vista de Proyec
 - **Cuentas**: lista con búsqueda y ficha del cliente; ahí se registran contactos, oportunidades, actividades y notas.
 - **Leads**: tabla con búsqueda, edición y conversión guiada.
 - **Accesos**: modal para asignar roles CRM.
+- **Ajustes del espacio → Acceso para agentes**: crear tokens (solo lectura o lectura y escritura),
+  copiar el valor una sola vez, ver su último uso y revocarlos.
 
 La interfaz reutiliza los tokens de Tum: papel cálido, grafito, terracota como único acento
 de acción, IBM Plex Sans/Mono y las marcas de medición. Los importes usan cifras tabulares
@@ -146,6 +187,9 @@ en mono. Respeta tema claro/oscuro y `prefers-reduced-motion`.
 - No hay portal para clientes externos ni envío automático de correos desde el CRM.
 - Los cambios de etapa de oportunidades se registran en `crm_opportunity_movements`; las
   actividades y notas conservan autor y fecha.
+- Los tokens de servicio nunca reciben permisos de administración; su alcance es solo el CRM.
+  Se guarda su hash SHA-256, caducan, se pueden revocar y cada uso queda en una bitácora de
+  metadatos.
 - El CRM no tiene todavía retención, exportación ni eliminación en lote propias; se elimina
   por registro o al eliminar el espacio de trabajo (las tablas tienen `ON DELETE CASCADE`).
 - Antes de exponer datos reales de clientes, revisar los pendientes de seguridad generales
@@ -181,5 +225,6 @@ CI=true npx playwright test e2e/crm.spec.ts
 
 Las pruebas backend de CRM cubren activación, roles, cuentas, contactos, actividades,
 notas, conversión de leads, idempotencia, oportunidades, ganancias con proyecto y
-validaciones. Las pruebas E2E cubren el flujo completo y la restricción de escritura de un
-lector.
+validaciones. `CrmServiceTokenIntegrationTest` cubre permisos de lectura y escritura,
+revocación, caducidad, manipulación del token, aislamiento de rutas y bitácora. Las pruebas
+E2E cubren el flujo completo y la restricción de escritura de un lector.

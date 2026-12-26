@@ -32,9 +32,9 @@ public class CrmAccessService {
         this.userRepository = userRepository;
     }
 
-    public record Access(Workspace workspace, WorkspaceMember member, User user, CrmRole role) {
+    public record Access(Workspace workspace, WorkspaceMember member, User user, CrmRole role, boolean service) {
         public boolean owner() {
-            return member.getRole() == MemberRole.owner;
+            return !service && member.getRole() == MemberRole.owner;
         }
 
         public boolean canWrite() {
@@ -50,7 +50,13 @@ public class CrmAccessService {
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "No perteneces a este espacio de trabajo."));
         User user = userRepository.findById(principal.userId())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Tu sesi\u00f3n ya no es v\u00e1lida."));
-        return new Access(workspace, member, user, effectiveRole(member));
+        if (principal.isService()) {
+            CrmRole scoped = principal.hasScope(CrmServiceTokenService.SCOPE_WRITE)
+                    ? CrmRole.vendedor
+                    : principal.hasScope(CrmServiceTokenService.SCOPE_READ) ? CrmRole.lector : CrmRole.ninguno;
+            return new Access(workspace, member, user, scoped, true);
+        }
+        return new Access(workspace, member, user, effectiveRole(member), false);
     }
 
     public static CrmRole effectiveRole(WorkspaceMember member) {
@@ -63,6 +69,9 @@ public class CrmAccessService {
     @Transactional(readOnly = true)
     public Access requireOwner(AuthPrincipal principal) {
         Access access = load(principal);
+        if (access.service()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Los tokens de servicio no pueden administrar el CRM.");
+        }
         if (!access.owner()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el propietario del espacio puede configurar el CRM.");
         }
@@ -97,6 +106,14 @@ public class CrmAccessService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Tu rol CRM es de solo lectura.");
         }
         return access;
+    }
+
+    @Transactional(readOnly = true)
+    public Access requireHumanWriter(AuthPrincipal principal) {
+        if (principal.isService()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Los tokens de servicio no pueden borrar registros del CRM.");
+        }
+        return requireWriter(principal);
     }
 
     @Transactional(readOnly = true)

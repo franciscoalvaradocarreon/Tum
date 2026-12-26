@@ -1,5 +1,6 @@
 package com.tum.auth;
 
+import com.tum.crm.CrmServiceTokenService;
 import com.tum.user.User;
 import com.tum.user.UserRepository;
 import com.tum.workspace.WorkspaceMemberRepository;
@@ -30,15 +31,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final CrmServiceTokenService crmServiceTokenService;
 
     public JwtAuthFilter(
             JwtService jwtService,
             UserRepository userRepository,
-            WorkspaceMemberRepository workspaceMemberRepository
+            WorkspaceMemberRepository workspaceMemberRepository,
+            CrmServiceTokenService crmServiceTokenService
     ) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
+        this.crmServiceTokenService = crmServiceTokenService;
     }
 
     @Override
@@ -50,6 +54,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7).trim();
+            if (token.startsWith(CrmServiceTokenService.TOKEN_PREFIX)) {
+                handleServiceToken(request, response, filterChain, token);
+                return;
+            }
             try {
                 Claims claims = jwtService.parse(token);
                 if ("mfa".equals(claims.get("purpose", String.class))) {
@@ -80,5 +88,64 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Los tokens de servicio solo pueden usarse en la API del CRM. La gestion de
+     * tokens queda fuera: es una operacion de humanos propietarios del espacio.
+     */
+    private void handleServiceToken(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain,
+            String token
+    ) throws ServletException, IOException {
+        String path = request.getRequestURI();
+        boolean crmPath = "/api/crm".equals(path) || path.startsWith("/api/crm/");
+        boolean tokenAdminPath = "/api/crm/service-tokens".equals(path)
+                || path.startsWith("/api/crm/service-tokens/");
+        if (!crmPath || tokenAdminPath) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        CrmServiceTokenService.Authenticated service = crmServiceTokenService.authenticate(token).orElse(null);
+        if (service == null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        AuthPrincipal principal = new AuthPrincipal(
+                service.userId(),
+                service.workspaceId(),
+                "",
+                "Token de servicio",
+                service.tokenId(),
+                service.scopes()
+        );
+        var authentication = new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_SERVICE_CRM"))
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        log.info("Token de servicio CRM autenticado id={} workspace={} metodo={} ruta={}",
+                service.tokenId(), service.workspaceId(), request.getMethod(), path);
+
+        int status = 500;
+        try {
+            filterChain.doFilter(request, response);
+            status = response.getStatus();
+        } finally {
+            try {
+                crmServiceTokenService.recordAudit(
+                        service.tokenId(), service.workspaceId(), request.getMethod(), path, status
+                );
+            } catch (RuntimeException error) {
+                log.warn("No se pudo registrar la auditoría del token {}: {}",
+                        service.tokenId(), error.getMessage());
+            }
+        }
     }
 }

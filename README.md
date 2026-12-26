@@ -42,6 +42,7 @@ La aplicación está separada en dos carpetas:
 - Proyectos privados con visibilidad limitada a sus miembros.
 - Roles por proyecto: manager, miembro, comentarista y lector.
 - **CRM por espacio de trabajo**: cuentas, contactos, leads, oportunidades con embudo, actividades y notas. Se activa por espacio, tiene roles CRM propios (responsable, vendedor y lector) y crea un proyecto vinculado al ganar una oportunidad. Ver [`docs/CRM.md`](docs/CRM.md).
+- **Acceso para agentes al CRM**: tokens de servicio con permisos `crm:read` y `crm:write`, caducidad de 90 días, revocación inmediata y bitácora. Solo el propietario los administra desde Ajustes del espacio. Ver [`docs/CRM.md`](docs/CRM.md).
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.
@@ -421,6 +422,7 @@ Esta versión es una base funcional multiusuario, no un producto listo para prod
 - Prueba semanal de restauración y guardia diaria que verifica también la copia del bucket.
 - Healthcheck del contenedor, vigilancia cada 5 minutos con alerta por correo, reinicio automático tras 3 fallos y comprobación externa desde GitHub cada 15 minutos.
 - El `JWT_SECRET`, la contraseña de la base y la contraseña de demostración deben cambiarse antes de exponer la aplicación.
+- Los tokens de servicio CRM solo autentican rutas del CRM, nunca administran ajustes, miembros o roles, no borran registros, se guardan como hash SHA-256, caducan y cada uso queda en bitácora.
 - El SMTP es el mismo del SIH; invitaciones y recuperación envían correo real. La API no devuelve el enlace de desarrollo.
 - El registro público está cerrado; las altas nuevas entran por invitación.
 - Las invitaciones caducan a los 7 días y los enlaces de recuperación a la hora.

@@ -15,7 +15,9 @@ import type {
   CrmNoteInput,
   CrmOpportunityInput,
   CrmRole,
+  CrmServiceToken,
   CrmSnapshot,
+  CreatedCrmServiceToken,
   Ticket,
   TicketCannedResponse,
   TicketCategory,
@@ -925,6 +927,21 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ role }),
     })
+  },
+
+  crmServiceTokens() {
+    return request<CrmServiceToken[]>('/crm/service-tokens')
+  },
+
+  crmCreateServiceToken(name: string, scopes: string[]) {
+    return request<CreatedCrmServiceToken>('/crm/service-tokens', {
+      method: 'POST',
+      body: JSON.stringify({ name, scopes }),
+    })
+  },
+
+  crmRevokeServiceToken(id: string) {
+    return request<CrmServiceToken>(`/crm/service-tokens/${id}`, { method: 'DELETE' })
   },
 
   crmCreateAccount(input: CrmAccountInput) {
