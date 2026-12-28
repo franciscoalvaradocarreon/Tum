@@ -12,6 +12,8 @@ import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
 import { Chat } from './components/Chat'
 import { Tickets } from './components/Tickets'
+import { TicketReportsPage } from './components/tickets/TicketReportsPage'
+import { TicketSettingsPage } from './components/tickets/TicketSettingsPage'
 import { Crm } from './components/Crm'
 import type { CrmTab } from './components/crm/CrmDialogs'
 import { Reports } from './components/Reports'
@@ -43,6 +45,8 @@ const VIEW_SLUGS: Record<View, string> = {
   timeline: 'planificacion',
   chat: 'chat',
   tickets: 'tickets',
+  'tickets-reports': 'tickets/reportes',
+  'tickets-settings': 'tickets/configuracion',
   'crm-pipeline': 'crm/embudo',
   'crm-accounts': 'crm/cuentas',
   'crm-contacts': 'crm/contactos',
@@ -93,6 +97,11 @@ function parseRoute(): Route {
   if (slug === 'crm') {
     // Enlaces antiguos (#/crm) y secciones del submenú (#/crm/contactos).
     return { view: CRM_SLUG_VIEWS[second ?? 'embudo'] ?? 'crm-pipeline' }
+  }
+  if (slug === 'tickets') {
+    if (second === 'reportes') return { view: 'tickets-reports' }
+    if (second === 'configuracion') return { view: 'tickets-settings' }
+    return { view: 'tickets' }
   }
   return {
     view: SLUG_VIEWS[slug] ?? 'overview',
@@ -342,6 +351,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             }} />
           )}
           {current === 'tickets' && <Tickets />}
+          {current === 'tickets-reports' && <TicketReportsPage />}
+          {current === 'tickets-settings' && <TicketSettingsPage />}
           {isCrm && crmSection && (
             <Crm
               key={data.workspace.id}

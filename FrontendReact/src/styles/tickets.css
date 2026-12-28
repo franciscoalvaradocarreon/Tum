@@ -1,0 +1,353 @@
+.ticket-page-kicker {
+  display: inline-block;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ticket-report {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ticket-report__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.ticket-report__state p {
+  margin: 0;
+}
+
+.ticket-report__summary {
+  padding: 20px 24px;
+}
+
+.ticket-report__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 0;
+}
+
+.ticket-report__metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
+}
+
+.ticket-report__metric:nth-child(4n + 1) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.ticket-report__metric > span {
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ticket-report__metric strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.ticket-report__metric small {
+  color: var(--ink-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.ticket-report__metric--feature strong {
+  color: var(--accent);
+}
+
+.ticket-report__metric--alert strong {
+  color: var(--priority-urgent);
+}
+
+.ticket-report__breakdown {
+  padding: 20px 24px;
+}
+
+.ticket-report__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ticket-report__head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.ticket-report__head > span {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.ticket-report__breakdowns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ticket-report__breakdown-list {
+  min-width: 0;
+}
+
+.ticket-report__breakdown-list h3 {
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ticket-report__breakdown-list dl {
+  margin: 0;
+}
+
+.ticket-report__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ticket-report__row:last-child {
+  border-bottom: 0;
+}
+
+.ticket-report__row dt {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+
+.ticket-report__row dd {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-report__row dd span {
+  color: var(--ink);
+  font-size: 11.5px;
+}
+
+.ticket-report__row dd small {
+  min-width: 30px;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  text-align: right;
+}
+
+.ticket-report__none {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+/* Configuración de tickets */
+
+.ticket-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.ticket-settings__panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ticket-settings__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ticket-settings__head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.ticket-settings__head p {
+  max-width: 360px;
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.ticket-settings__count {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-settings__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-settings__form {
+  display: flex;
+  gap: 6px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ticket-settings__form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-settings__form--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ticket-settings__form--stack .btn {
+  align-self: flex-start;
+}
+
+.ticket-settings__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-settings__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ticket-settings__row:last-child {
+  border-bottom: 0;
+}
+
+.ticket-settings__row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ticket-settings__row strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ticket-settings__row small {
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ticket-settings__row .icon-btn {
+  flex: none;
+  margin-top: -2px;
+}
+
+.ticket-settings__empty {
+  margin: 0;
+  padding: 16px 20px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+@media (max-width: 900px) {
+  .ticket-report__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 0;
+  }
+
+  .ticket-report__metric:nth-child(4n + 1) {
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+
+  .ticket-report__metric:nth-child(2n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ticket-report__breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .ticket-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .ticket-report__summary,
+  .ticket-report__breakdown {
+    padding: 18px;
+  }
+
+  .ticket-report__metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-report__metric,
+  .ticket-report__metric:nth-child(4n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ticket-settings__head,
+  .ticket-settings__form,
+  .ticket-settings__row {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}

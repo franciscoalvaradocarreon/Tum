@@ -63,6 +63,13 @@ async function login(page: Page, email = ADMIN.email, password = ADMIN.password)
   await page.waitForSelector('.app-main')
 }
 
+async function openTicketSection(page: Page, label: 'Bandeja' | 'Reportes' | 'Configuración') {
+  if (!(await page.locator('#tickets-subnav').isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  }
+  await page.locator('#tickets-subnav').getByRole('button', { name: label, exact: true }).click()
+}
+
 async function createTask(page: Page, title: string, assignee?: string) {
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
   const modal = page.locator('.modal').last()
@@ -347,7 +354,7 @@ test('adjunta archivos a una tarea y a un comentario', async ({ page }) => {
 test('activa MFA y entra con el código de verificación', async ({ page, request }) => {
   const email = `mfa-e2e-${Date.now()}@example.com`
   const password = 'TumMfa2026!'
-  const register = await request.post('http://127.0.0.1:4000/api/auth/register', {
+  const register = await request.post(`${API_URL}/auth/register`, {
     data: { name: 'MFA E2E', email, password },
   })
   expect(register.ok()).toBeTruthy()
@@ -690,15 +697,30 @@ test('aplica acciones masivas a varios tickets', async ({ page }) => {
 test('crea y usa una respuesta rápida', async ({ page }) => {
   const template = `Plantilla ${Date.now()}`
   await login(page)
-  await page.getByRole('button', { name: 'Tickets', exact: true }).click()
+  await openTicketSection(page, 'Configuración')
+  await page.getByLabel('Título de la respuesta').fill(template)
+  await page.getByLabel('Texto de la respuesta').fill('Respondemos tu solicitud.')
+  await page.getByRole('button', { name: 'Agregar plantilla' }).click()
+  await expect(page.getByText(template)).toBeVisible()
+  await openTicketSection(page, 'Bandeja')
+  await page.waitForSelector('.tickets__composer')
   await page.getByRole('button', { name: 'Respuestas rápidas' }).click()
   const modal = page.locator('.modal').last()
-  await modal.getByLabel('Título de la respuesta').fill(template)
-  await modal.getByLabel('Texto de la respuesta').fill('Respondemos tu solicitud.')
-  await modal.getByRole('button', { name: 'Agregar plantilla' }).click()
-  await expect(modal.getByText(template)).toBeVisible()
-  await modal.getByRole('button', { name: 'Usar', exact: true }).last().click()
+  const row = modal.locator('.tickets__response', { hasText: template })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: 'Usar', exact: true }).click()
   await expect(page.getByLabel('Comentario del ticket')).toHaveValue('Respondemos tu solicitud.')
+})
+
+test('administra categorías desde Configuración', async ({ page }) => {
+  const name = `Categoría E2E ${Date.now()}`
+  await login(page)
+  await openTicketSection(page, 'Configuración')
+  await page.getByLabel('Nueva categoría').fill(name)
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await expect(page.getByText(name)).toBeVisible()
+  await page.getByRole('button', { name: `Eliminar categoría ${name}` }).click()
+  await expect(page.getByText(name)).toHaveCount(0)
 })
 
 
@@ -744,9 +766,10 @@ test('edita etiquetas, campos y consulta reportes de tickets', async ({ page }) 
   await page.getByLabel('Prioridad del ticket').click()
   await page.getByRole('option', { name: 'Alta', exact: true }).click()
   await expect(page.getByText('cambió la prioridad a alta')).toBeVisible()
-  await page.getByRole('button', { name: 'Reportes' }).click()
+  await openTicketSection(page, 'Reportes')
+  await page.waitForSelector('.ticket-report')
   await expect(page.getByText('Cumplimiento SLA')).toBeVisible()
-  await expect(page.locator('.modal').last().getByText(/Satisfacción \(/)).toBeVisible()
+  await expect(page.locator('.ticket-report').getByText('Satisfacción', { exact: true })).toBeVisible()
 })
 
 test('pausa el SLA de un ticket en espera', async ({ page }) => {

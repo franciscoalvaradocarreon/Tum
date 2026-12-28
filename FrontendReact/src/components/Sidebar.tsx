@@ -15,8 +15,13 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
   { view: 'roadmap', label: 'Roadmap', icon: Map },
   { view: 'timeline', label: 'Planificación', icon: CalendarRange },
   { view: 'chat', label: 'Chat', icon: MessageSquare },
-  { view: 'tickets', label: 'Tickets', icon: Ticket },
   { view: 'reports', label: 'Informes', icon: ChartNoAxesColumn },
+]
+
+const TICKET_SECTIONS: Array<{ view: View; label: string }> = [
+  { view: 'tickets', label: 'Bandeja' },
+  { view: 'tickets-reports', label: 'Reportes' },
+  { view: 'tickets-settings', label: 'Configuración' },
 ]
 
 const CRM_SECTIONS: Array<{ view: View; label: string }> = [
@@ -63,11 +68,16 @@ export function Sidebar({
   const [newWorkspace, setNewWorkspace] = useState('')
   const [version, setVersion] = useState('')
   const [chatUnread, setChatUnread] = useState(0)
+  const [ticketsOpen, setTicketsOpen] = useState(view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings')
   const [crmOpen, setCrmOpen] = useState(view.startsWith('crm-'))
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
   const inCrm = view.startsWith('crm-')
+  const inTickets = view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings'
   const canSeeCrm = Boolean(data.user.crmRole && data.user.crmRole !== 'ninguno')
+  useEffect(() => {
+    setTicketsOpen(inTickets)
+  }, [inTickets])
   useEffect(() => {
     if (inCrm) setCrmOpen(true)
   }, [inCrm])
@@ -184,8 +194,51 @@ export function Sidebar({
           const active = item.view === view
           return (
             <Fragment key={item.view}>
-              {item.view === 'reports' && canSeeCrm && (
-                <div className="nav-group">
+              {item.view === 'reports' && (
+                <>
+                  <div className="nav-group">
+                    <button
+                      type="button"
+                      className={`nav__item nav__item--group ${inTickets ? 'nav__item--inSection' : ''}`}
+                      aria-expanded={ticketsOpen}
+                      aria-controls="tickets-subnav"
+                      onClick={() => {
+                        if (inTickets && view === 'tickets' && ticketsOpen) {
+                          setTicketsOpen(false)
+                          return
+                        }
+                        setTicketsOpen(true)
+                        if (!inTickets || view !== 'tickets') onNavigate('tickets')
+                      }}
+                    >
+                      <Ticket size={16} strokeWidth={1.8} aria-hidden="true" />
+                      <span>Tickets</span>
+                      <ChevronDown className={`nav__chevron ${ticketsOpen ? 'nav__chevron--open' : ''}`} size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                    {ticketsOpen && (
+                      <div className="nav__sub" id="tickets-subnav">
+                        {TICKET_SECTIONS.map((section) => {
+                          const current = section.view === view
+                          return (
+                            <button
+                              key={section.view}
+                              type="button"
+                              className={`nav__subitem ${current ? 'nav__subitem--active' : ''}`}
+                              aria-current={current ? 'page' : undefined}
+                              onClick={() => {
+                                onNavigate(section.view)
+                                onClose()
+                              }}
+                            >
+                              {section.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  {canSeeCrm && (
+                    <div className="nav-group">
                   <button
                     type="button"
                     className={`nav__item nav__item--group ${inCrm ? 'nav__item--inSection' : ''}`}
@@ -218,7 +271,9 @@ export function Sidebar({
                       })}
                     </div>
                   )}
-                </div>
+                    </div>
+                  )}
+                </>
               )}
               <button
                 type="button"

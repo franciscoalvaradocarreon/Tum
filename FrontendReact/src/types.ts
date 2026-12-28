@@ -13,6 +13,8 @@ export type View =
   | 'timeline'
   | 'chat'
   | 'tickets'
+  | 'tickets-reports'
+  | 'tickets-settings'
   | 'crm-pipeline'
   | 'crm-accounts'
   | 'crm-contacts'
