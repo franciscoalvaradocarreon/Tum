@@ -10,6 +10,7 @@ import { Board } from './components/Board'
 import { Backlog } from './components/Backlog'
 import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
+import { TeamCalendarPage } from './components/TeamCalendarPage'
 import { Chat } from './components/Chat'
 import { Tickets } from './components/Tickets'
 import { TicketReportsPage } from './components/tickets/TicketReportsPage'
@@ -43,6 +44,9 @@ const VIEW_SLUGS: Record<View, string> = {
   backlog: 'backlog',
   roadmap: 'roadmap',
   timeline: 'planificacion',
+  'planning-workload': 'planificacion/carga',
+  'planning-compliance': 'planificacion/cumplimiento',
+  'planning-calendar': 'planificacion/calendario',
   chat: 'chat',
   tickets: 'tickets',
   'tickets-reports': 'tickets/reportes',
@@ -102,6 +106,12 @@ function parseRoute(): Route {
     if (second === 'reportes') return { view: 'tickets-reports' }
     if (second === 'configuracion') return { view: 'tickets-settings' }
     return { view: 'tickets' }
+  }
+  if (slug === 'planificacion') {
+    if (second === 'carga') return { view: 'planning-workload' }
+    if (second === 'cumplimiento') return { view: 'planning-compliance' }
+    if (second === 'calendario') return { view: 'planning-calendar' }
+    return { view: 'timeline' }
   }
   return {
     view: SLUG_VIEWS[slug] ?? 'overview',
@@ -366,7 +376,16 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             />
           )}
           {current === 'timeline' && (
-            <Gantt key={project.id} project={project} onOpenIssue={openIssue} />
+            <Gantt key={`${project.id}-gantt`} project={project} onOpenIssue={openIssue} />
+          )}
+          {current === 'planning-workload' && (
+            <Gantt key={`${project.id}-workload`} project={project} onOpenIssue={openIssue} section="workload" />
+          )}
+          {current === 'planning-compliance' && (
+            <Gantt key={`${project.id}-compliance`} project={project} onOpenIssue={openIssue} section="compliance" />
+          )}
+          {current === 'planning-calendar' && (
+            <TeamCalendarPage />
           )}
           {current === 'roadmap' && (
             <Roadmap key={project.id} project={project} onOpenIssue={openIssue} />

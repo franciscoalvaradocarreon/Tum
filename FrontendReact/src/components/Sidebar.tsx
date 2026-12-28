@@ -13,9 +13,15 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
   { view: 'board', label: 'Tablero', icon: Columns3 },
   { view: 'backlog', label: 'Backlog', icon: ListTodo },
   { view: 'roadmap', label: 'Roadmap', icon: Map },
-  { view: 'timeline', label: 'Planificación', icon: CalendarRange },
   { view: 'chat', label: 'Chat', icon: MessageSquare },
   { view: 'reports', label: 'Informes', icon: ChartNoAxesColumn },
+]
+
+const PLANNING_SECTIONS: Array<{ view: View; label: string }> = [
+  { view: 'timeline', label: 'Gantt' },
+  { view: 'planning-workload', label: 'Carga' },
+  { view: 'planning-compliance', label: 'Cumplimiento' },
+  { view: 'planning-calendar', label: 'Calendario' },
 ]
 
 const TICKET_SECTIONS: Array<{ view: View; label: string }> = [
@@ -68,13 +74,18 @@ export function Sidebar({
   const [newWorkspace, setNewWorkspace] = useState('')
   const [version, setVersion] = useState('')
   const [chatUnread, setChatUnread] = useState(0)
+  const [planningOpen, setPlanningOpen] = useState(view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar')
   const [ticketsOpen, setTicketsOpen] = useState(view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings')
   const [crmOpen, setCrmOpen] = useState(view.startsWith('crm-'))
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
   const inCrm = view.startsWith('crm-')
+  const inPlanning = view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar'
   const inTickets = view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings'
   const canSeeCrm = Boolean(data.user.crmRole && data.user.crmRole !== 'ninguno')
+  useEffect(() => {
+    setPlanningOpen(inPlanning)
+  }, [inPlanning])
   useEffect(() => {
     setTicketsOpen(inTickets)
   }, [inTickets])
@@ -194,6 +205,49 @@ export function Sidebar({
           const active = item.view === view
           return (
             <Fragment key={item.view}>
+              {item.view === 'chat' && (
+                <div className="nav-group">
+                  <button
+                    type="button"
+                    className={`nav__item nav__item--group ${inPlanning ? 'nav__item--inSection' : ''}`}
+                    aria-expanded={planningOpen}
+                    aria-controls="planning-subnav"
+                    onClick={() => {
+                      if (inPlanning && view === 'timeline' && planningOpen) {
+                        setPlanningOpen(false)
+                        return
+                      }
+                      setPlanningOpen(true)
+                      if (!inPlanning || view !== 'timeline') onNavigate('timeline')
+                    }}
+                  >
+                    <CalendarRange size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <span>Planificación</span>
+                    <ChevronDown className={`nav__chevron ${planningOpen ? 'nav__chevron--open' : ''}`} size={14} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  {planningOpen && (
+                    <div className="nav__sub" id="planning-subnav">
+                      {PLANNING_SECTIONS.map((section) => {
+                        const current = section.view === view
+                        return (
+                          <button
+                            key={section.view}
+                            type="button"
+                            className={`nav__subitem ${current ? 'nav__subitem--active' : ''}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={() => {
+                              onNavigate(section.view)
+                              onClose()
+                            }}
+                          >
+                            {section.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               {item.view === 'reports' && (
                 <>
                   <div className="nav-group">

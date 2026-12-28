@@ -1,4 +1,4 @@
-import { AlertTriangle, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -7,10 +7,10 @@ import { isCompletedStatus } from '../types'
 import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
-import { TeamCalendarModal } from './TeamCalendarModal'
 
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
+export type PlanningSection = 'gantt' | 'workload' | 'compliance'
 const ROW_HEIGHT = 38
 const WORKLOAD_LIMIT_TASKS = 8
 
@@ -38,7 +38,7 @@ function monday(date: Date) {
   return next
 }
 
-export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue: (key: string) => void }) {
+export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Project; onOpenIssue: (key: string) => void; section?: PlanningSection }) {
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const [offset, setOffset] = useState(0)
@@ -50,9 +50,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
   const [labelFilter, setLabelFilter] = useState('all')
   const [sprintFilter, setSprintFilter] = useState('all')
   const [hideClosed, setHideClosed] = useState(false)
-  const [showWorkload, setShowWorkload] = useState(false)
-  const [calendarOpen, setCalendarOpen] = useState(false)
-  const [showBaseline, setShowBaseline] = useState(false)
   const [unscheduledOnly, setUnscheduledOnly] = useState(false)
   const [weeklyCapacity, setWeeklyCapacity] = useState(20)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
@@ -427,11 +424,163 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
     return { left, width }
   }
 
+  const baselineBody = (
+<section className="gantt__baseline gantt__baseline--page" aria-labelledby="gantt-baseline-title">
+        <div className="gantt__baseline-head">
+          <div>
+            <h2 id="gantt-baseline-title">Cumplimiento contra la línea base</h2>
+            <p>Comparación de la fecha planificada al iniciar el sprint contra la fecha real o el pronóstico.</p>
+          </div>
+          <div className="gantt__baseline-progress">
+            <strong>{baseline.progress}%</strong>
+            <span>avance</span>
+          </div>
+        </div>
+        <div className="gantt__baseline-bar"><span style={{ width: `${baseline.progress}%` }} /></div>
+        <div className="gantt__baseline-kpis">
+          <span className="gantt__baseline-kpi">En plazo <strong>{baseline.done}</strong></span>
+          <span className="gantt__baseline-kpi gantt__baseline-kpi--risk">En riesgo <strong>{baseline.risk}</strong></span>
+          <span className="gantt__baseline-kpi gantt__baseline-kpi--late">Retrasado <strong>{baseline.late}</strong></span>
+        </div>
+        {baseline.rows.length === 0 ? (
+          <p className="gantt__baseline-empty">Inicia un sprint para guardar la línea base de sus tareas.</p>
+        ) : (
+          <div className="gantt__baseline-scroll">
+            <table>
+              <thead><tr><th>Tarea</th><th>Planificada</th><th>Real / pronóstico</th><th>Desviación</th><th>Estado</th></tr></thead>
+              <tbody>
+                {baseline.rows.map((row) => (
+                  <tr key={row.task.id}>
+                    <td><span className="gantt__baseline-key">{row.task.key}</span> {row.task.title}</td>
+                    <td>{row.planned ?? '—'}</td>
+                    <td>{row.actual ?? '—'}</td>
+                    <td className={row.deviation && row.deviation > 0 ? 'gantt__baseline-deviation gantt__baseline-deviation--late' : 'gantt__baseline-deviation'}>
+                      {row.deviation === null ? '—' : `${row.deviation > 0 ? '+' : ''}${row.deviation} d`}
+                    </td>
+                    <td><span className={`gantt__baseline-state gantt__baseline-state--${row.state === 'En plazo' ? 'ok' : row.state === 'En riesgo' ? 'risk' : 'late'}`}>{row.state}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+  )
+  const workloadBody = (
+<section className="gantt__workload gantt__workload--page" aria-labelledby="gantt-workload-title">
+        <div className="gantt__workload-head">
+          <div>
+            <h2 id="gantt-workload-title">Carga por persona y semana</h2>
+            <p>Tareas con fechas que se solapan con cada semana visible.</p>
+          </div>
+          <div className="gantt__workload-controls">
+            <label className="gantt__capacity">
+              <span>Capacidad / semana</span>
+              <input className="input input--sm" type="number" min={0} max={200} value={weeklyCapacity} onChange={(event) => setWeeklyCapacity(Math.max(0, Math.min(200, Number(event.target.value))))} aria-label="Capacidad semanal en puntos" />
+              <span>pts</span>
+            </label>
+            <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
+          </div>
+        </div>
+        {workloadOverload.length > 0 && (
+          <div className="gantt__workload-warning">
+            <AlertTriangle size={14} strokeWidth={1.8} />
+            <span><strong>Sobrecarga detectada</strong> en {workloadOverload.length} {workloadOverload.length === 1 ? 'semana' : 'semanas'} de {new Set(workloadOverload.map((item) => item.name)).size} {new Set(workloadOverload.map((item) => item.name)).size === 1 ? 'persona' : 'personas'}. Revisa las celdas marcadas.</span>
+          </div>
+        )}
+        <div className="gantt__workload-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Persona</th>
+                {workloadWeeks.map((week) => (
+                  <th key={week.toISOString()}>{week.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</th>
+                ))}
+                <th className="gantt__workload-committed">Comprometido</th>
+                <th className="gantt__workload-available">Disponible</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workloadRows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">
+                    <span className="gantt__workload-person">
+                      {row.id === 'none' ? <span className="gantt__workload-empty-avatar">—</span> : <Avatar member={data.members.find((member) => member.id === row.id) ?? null} size="sm" />}
+                      {row.name}
+                    </span>
+                  </th>
+                  {row.cells.map((cell, index) => (
+                    <td key={index} className={`gantt__workload-cell ${cell.count ? 'gantt__workload-cell--active' : ''} ${cell.over ? 'gantt__workload-cell--over' : ''}`}>
+                      {cell.count ? <><strong>{cell.points} / {weeklyCapacity}</strong><small>{cell.count} {cell.count === 1 ? 'tarea' : 'tareas'} · pts</small></> : <span className="gantt__workload-empty">—</span>}
+                      {cell.over && <span className="gantt__workload-over">Sobrecarga</span>}
+                    </td>
+                  ))}
+                  <td className="gantt__workload-cell gantt__workload-committed">
+                    <strong>{row.committed.points} pts</strong>
+                    <small>{row.committed.count} {row.committed.count === 1 ? 'tarea' : 'tareas'}</small>
+                  </td>
+                  <td className={`gantt__workload-cell gantt__workload-available ${row.committed.available < 0 ? 'gantt__workload-cell--over' : ''}`}>
+                    <strong>{row.committed.available} pts</strong>
+                    <small>capacidad {weeklyCapacity * workloadWeeks.length} pts</small>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+  )
+
+  if (section === 'workload') {
+    return (
+      <div className="page">
+        <div className="page__inner">
+          <div className="page-head">
+            <div>
+              <span className="planning-kicker">Planificación</span>
+              <h1>Carga</h1>
+              <p className="page-head__sub">Capacidad y carga por persona y semana del proyecto.</p>
+            </div>
+            <div className="page-head__actions">
+              <button type="button" className="icon-btn" aria-label="Periodo anterior" title="Periodo anterior" onClick={() => setOffset((value) => value - 1)}>
+                <ChevronLeft size={16} strokeWidth={1.9} />
+              </button>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setJumpDate(''); setOffset(0) }}>
+                Hoy
+              </button>
+              <button type="button" className="icon-btn" aria-label="Periodo siguiente" title="Periodo siguiente" onClick={() => setOffset((value) => value + 1)}>
+                <ChevronRight size={16} strokeWidth={1.9} />
+              </button>
+            </div>
+          </div>
+          {workloadBody}
+        </div>
+      </div>
+    )
+  }
+
+  if (section === 'compliance') {
+    return (
+      <div className="page">
+        <div className="page__inner">
+          <div className="page-head">
+            <div>
+              <span className="planning-kicker">Planificación</span>
+              <h1>Cumplimiento</h1>
+              <p className="page-head__sub">Avance y desviación contra la línea base del sprint.</p>
+            </div>
+          </div>
+          {baselineBody}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="page">
       <div className="page__inner">
         <div className="page-head">
           <div>
+            <span className="planning-kicker">Planificación</span>
             <div className="gantt__title-row">
               <h1>Gantt</h1>
               <p className="page-head__sub gantt__title-sub">
@@ -449,15 +598,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
             </button>
             <button type="button" className={unscheduledOnly ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm'} onClick={() => setUnscheduledOnly((value) => !value)} aria-pressed={unscheduledOnly}>
               Sin fechas ({allTasks.filter((task) => !task.startDate && !task.dueDate).length})
-            </button>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setCalendarOpen(true)}>
-              <CalendarDays size={13} strokeWidth={1.8} /> Calendario
-            </button>
-            <button type="button" className={showBaseline ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowBaseline((value) => !value)} aria-pressed={showBaseline}>
-              <BarChart3 size={13} strokeWidth={1.8} /> Cumplimiento
-            </button>
-            <button type="button" className={showWorkload ? 'btn btn--secondary btn--sm gantt__workload-toggle gantt__workload-toggle--active' : 'btn btn--secondary btn--sm gantt__workload-toggle'} onClick={() => setShowWorkload((value) => !value)} aria-pressed={showWorkload}>
-              <BarChart3 size={13} strokeWidth={1.8} /> Carga
             </button>
             <div className="gantt__zoom" role="group" aria-label="Zoom del Gantt">
               {(['day', 'week', 'month', 'quarter'] as GanttZoom[]).map((value) => (
@@ -490,112 +630,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           <SelectMenu ariaLabel="Filtrar por sprint" value={sprintFilter} options={[{ value: 'all', label: 'Sprint: todos' }, { value: 'none', label: 'Sin sprint' }, ...data.sprints.filter((sprint) => sprint.projectId === project.id).map((sprint) => ({ value: sprint.id, label: sprint.name }))]} onChange={setSprintFilter} />
           <label className="gantt__hide-closed"><input type="checkbox" checked={hideClosed} onChange={(event) => setHideClosed(event.target.checked)} /> Ocultar completadas</label>
         </div>
-        {showBaseline && (
-          <section className="gantt__baseline" aria-labelledby="gantt-baseline-title">
-            <div className="gantt__baseline-head">
-              <div>
-                <h2 id="gantt-baseline-title">Cumplimiento contra la línea base</h2>
-                <p>Comparación de la fecha planificada al iniciar el sprint contra la fecha real o el pronóstico.</p>
-              </div>
-              <div className="gantt__baseline-progress">
-                <strong>{baseline.progress}%</strong>
-                <span>avance</span>
-              </div>
-            </div>
-            <div className="gantt__baseline-bar"><span style={{ width: `${baseline.progress}%` }} /></div>
-            <div className="gantt__baseline-kpis">
-              <span className="gantt__baseline-kpi">En plazo <strong>{baseline.done}</strong></span>
-              <span className="gantt__baseline-kpi gantt__baseline-kpi--risk">En riesgo <strong>{baseline.risk}</strong></span>
-              <span className="gantt__baseline-kpi gantt__baseline-kpi--late">Retrasado <strong>{baseline.late}</strong></span>
-            </div>
-            {baseline.rows.length === 0 ? (
-              <p className="gantt__baseline-empty">Inicia un sprint para guardar la línea base de sus tareas.</p>
-            ) : (
-              <div className="gantt__baseline-scroll">
-                <table>
-                  <thead><tr><th>Tarea</th><th>Planificada</th><th>Real / pronóstico</th><th>Desviación</th><th>Estado</th></tr></thead>
-                  <tbody>
-                    {baseline.rows.map((row) => (
-                      <tr key={row.task.id}>
-                        <td><span className="gantt__baseline-key">{row.task.key}</span> {row.task.title}</td>
-                        <td>{row.planned ?? '—'}</td>
-                        <td>{row.actual ?? '—'}</td>
-                        <td className={row.deviation && row.deviation > 0 ? 'gantt__baseline-deviation gantt__baseline-deviation--late' : 'gantt__baseline-deviation'}>
-                          {row.deviation === null ? '—' : `${row.deviation > 0 ? '+' : ''}${row.deviation} d`}
-                        </td>
-                        <td><span className={`gantt__baseline-state gantt__baseline-state--${row.state === 'En plazo' ? 'ok' : row.state === 'En riesgo' ? 'risk' : 'late'}`}>{row.state}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
-        {showWorkload && (
-          <section className="gantt__workload" aria-labelledby="gantt-workload-title">
-            <div className="gantt__workload-head">
-              <div>
-                <h2 id="gantt-workload-title">Carga por persona y semana</h2>
-                <p>Tareas con fechas que se solapan con cada semana visible.</p>
-              </div>
-              <div className="gantt__workload-controls">
-                <label className="gantt__capacity">
-                  <span>Capacidad / semana</span>
-                  <input className="input input--sm" type="number" min={0} max={200} value={weeklyCapacity} onChange={(event) => setWeeklyCapacity(Math.max(0, Math.min(200, Number(event.target.value))))} aria-label="Capacidad semanal en puntos" />
-                  <span>pts</span>
-                </label>
-                <span className="gantt__workload-note">{workloadWeeks.length} semanas</span>
-              </div>
-            </div>
-            {workloadOverload.length > 0 && (
-              <div className="gantt__workload-warning">
-                <AlertTriangle size={14} strokeWidth={1.8} />
-                <span><strong>Sobrecarga detectada</strong> en {workloadOverload.length} {workloadOverload.length === 1 ? 'semana' : 'semanas'} de {new Set(workloadOverload.map((item) => item.name)).size} {new Set(workloadOverload.map((item) => item.name)).size === 1 ? 'persona' : 'personas'}. Revisa las celdas marcadas.</span>
-              </div>
-            )}
-            <div className="gantt__workload-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Persona</th>
-                    {workloadWeeks.map((week) => (
-                      <th key={week.toISOString()}>{week.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</th>
-                    ))}
-                    <th className="gantt__workload-committed">Comprometido</th>
-                    <th className="gantt__workload-available">Disponible</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {workloadRows.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row">
-                        <span className="gantt__workload-person">
-                          {row.id === 'none' ? <span className="gantt__workload-empty-avatar">—</span> : <Avatar member={data.members.find((member) => member.id === row.id) ?? null} size="sm" />}
-                          {row.name}
-                        </span>
-                      </th>
-                      {row.cells.map((cell, index) => (
-                        <td key={index} className={`gantt__workload-cell ${cell.count ? 'gantt__workload-cell--active' : ''} ${cell.over ? 'gantt__workload-cell--over' : ''}`}>
-                          {cell.count ? <><strong>{cell.points} / {weeklyCapacity}</strong><small>{cell.count} {cell.count === 1 ? 'tarea' : 'tareas'} · pts</small></> : <span className="gantt__workload-empty">—</span>}
-                          {cell.over && <span className="gantt__workload-over">Sobrecarga</span>}
-                        </td>
-                      ))}
-                      <td className="gantt__workload-cell gantt__workload-committed">
-                        <strong>{row.committed.points} pts</strong>
-                        <small>{row.committed.count} {row.committed.count === 1 ? 'tarea' : 'tareas'}</small>
-                      </td>
-                      <td className={`gantt__workload-cell gantt__workload-available ${row.committed.available < 0 ? 'gantt__workload-cell--over' : ''}`}>
-                        <strong>{row.committed.available} pts</strong>
-                        <small>capacidad {weeklyCapacity * workloadWeeks.length} pts</small>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
         {tasks.length === 0 ? (
           <section className="panel panel--empty">
             <CalendarDays size={20} strokeWidth={1.6} aria-hidden="true" />
@@ -805,7 +839,6 @@ export function Gantt({ project, onOpenIssue }: { project: Project; onOpenIssue:
           </div>
         )}
       </div>
-      {calendarOpen && <TeamCalendarModal onClose={() => setCalendarOpen(false)} />}
     </div>
   )
 }

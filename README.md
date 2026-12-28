@@ -44,6 +44,7 @@ La aplicación está separada en dos carpetas:
 - **CRM por espacio de trabajo**: el submenú CRM del sidebar agrupa Embudo, Cuentas, Contactos y Leads. Incluye directorio global de contactos, oportunidades con embudo, actividades y notas. Se activa por espacio, tiene roles CRM propios (responsable, vendedor y lector) y crea un proyecto vinculado al ganar una oportunidad. Ver [`docs/CRM.md`](docs/CRM.md).
 - **Acceso para agentes al CRM**: tokens de servicio con permisos `crm:read` y `crm:write`, caducidad de 90 días, revocación inmediata y bitácora. Solo el propietario los administra desde Ajustes del espacio. Ver [`docs/CRM.md`](docs/CRM.md).
 - **Tickets organizados por páginas**: el submenú Tickets del sidebar separa Bandeja, Reportes y Configuración. La Bandeja conserva filtros, presets y vistas guardadas; Configuración reúne categorías y respuestas rápidas. Ver [`docs/TICKETS.md`](docs/TICKETS.md).
+- **Planificación organizada por páginas**: el submenú Planificación del sidebar separa Gantt, Carga, Cumplimiento y Calendario. El calendario del equipo deja de ser un modal y la capacidad y la línea base dejan de compartir la cabecera del Gantt. Ver [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md).
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.

@@ -1,0 +1,172 @@
+.planning-kicker {
+  display: inline-block;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.gantt__workload.gantt__workload--page,
+.gantt__baseline.gantt__baseline--page {
+  margin: 0;
+}
+
+.gantt__workload--page .gantt__workload-head {
+  padding: 16px 20px;
+}
+
+.gantt__workload--page .gantt__workload-head h2 {
+  font-size: 14px;
+}
+
+.gantt__workload--page .gantt__workload-head p {
+  font-size: 11px;
+}
+
+.gantt__workload--page .gantt__workload-note,
+.gantt__workload--page .gantt__capacity {
+  font-size: 10px;
+}
+
+.gantt__workload--page th,
+.gantt__workload--page td {
+  padding: 10px 12px;
+  font-size: 11px;
+}
+
+.gantt__workload--page thead th {
+  font-size: 9.5px;
+}
+
+.gantt__workload--page th:first-child {
+  min-width: 190px;
+}
+
+.gantt__workload--page .gantt__workload-person {
+  font-size: 11px;
+}
+
+.gantt__workload--page .gantt__workload-cell strong {
+  font-size: 12px;
+}
+
+.gantt__workload--page .gantt__workload-cell small {
+  font-size: 9.5px;
+}
+
+.gantt__workload--page .gantt__workload-over {
+  font-size: 8px;
+}
+
+.gantt__workload--page .gantt__workload-warning {
+  padding: 10px 20px;
+  font-size: 11px;
+}
+
+.gantt__baseline--page .gantt__baseline-head {
+  padding: 16px 20px;
+}
+
+.gantt__baseline--page .gantt__baseline-head h2 {
+  font-size: 14px;
+}
+
+.gantt__baseline--page .gantt__baseline-head p {
+  font-size: 11px;
+}
+
+.gantt__baseline--page .gantt__baseline-bar {
+  height: 6px;
+}
+
+.gantt__baseline--page .gantt__baseline-progress strong {
+  font-size: 30px;
+}
+
+.gantt__baseline--page .gantt__baseline-progress span {
+  font-size: 10px;
+}
+
+.gantt__baseline--page .gantt__baseline-kpis {
+  gap: 8px;
+  padding: 12px 20px;
+}
+
+.gantt__baseline--page .gantt__baseline-kpi {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+.gantt__baseline--page th,
+.gantt__baseline--page td {
+  padding: 10px 12px;
+  font-size: 11px;
+}
+
+.gantt__baseline--page th {
+  font-size: 9.5px;
+}
+
+.gantt__baseline--page .gantt__baseline-key {
+  font-size: 9.5px;
+}
+
+.gantt__baseline--page .gantt__baseline-state {
+  padding: 3px 6px;
+  font-size: 8.5px;
+}
+
+.gantt__baseline--page .gantt__baseline-empty {
+  padding: 20px;
+  font-size: 11.5px;
+}
+
+.team-calendar.team-calendar--page {
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.team-calendar.team-calendar--page h2 {
+  font-size: 13px;
+}
+
+.team-calendar.team-calendar--page .team-calendar__week p {
+  font-size: 10.5px;
+}
+
+.team-calendar.team-calendar--page .team-calendar__week .btn {
+  justify-self: start;
+}
+
+.team-calendar.team-calendar--page .team-calendar__day {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.team-calendar.team-calendar--page .gantt__capacity {
+  font-size: 10px;
+}
+
+.team-calendar.team-calendar--page .team-calendar__items {
+  max-height: none;
+}
+
+.team-calendar.team-calendar--page .team-calendar__item strong {
+  font-size: 11.5px;
+}
+
+.team-calendar.team-calendar--page .team-calendar__item span {
+  font-size: 9.5px;
+}
+
+.team-calendar.team-calendar--page .team-calendar__item p {
+  font-size: 10.5px;
+}
+
+@media (max-width: 560px) {
+  .team-calendar.team-calendar--page {
+    padding: 18px;
+  }
+}

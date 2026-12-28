@@ -70,6 +70,13 @@ async function openTicketSection(page: Page, label: 'Bandeja' | 'Reportes' | 'Co
   await page.locator('#tickets-subnav').getByRole('button', { name: label, exact: true }).click()
 }
 
+async function openPlanningSection(page: Page, label: 'Gantt' | 'Carga' | 'Cumplimiento' | 'Calendario') {
+  if (!(await page.locator('#planning-subnav').isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: 'Planificación', exact: true }).click()
+  }
+  await page.locator('#planning-subnav').getByRole('button', { name: label, exact: true }).click()
+}
+
 async function createTask(page: Page, title: string, assignee?: string) {
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
   const modal = page.locator('.modal').last()
@@ -864,8 +871,7 @@ test('mantiene los meses y días visibles al desplazar el Gantt', async ({ page 
 
 test('muestra la carga por persona y semana', async ({ page }) => {
   await login(page)
-  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
-  await page.getByRole('button', { name: 'Carga', exact: true }).click()
+  await openPlanningSection(page, 'Carga')
   await expect(page.getByRole('heading', { name: 'Carga por persona y semana' })).toBeVisible()
   await expect(page.locator('.gantt__workload')).toBeVisible()
   await expect(page.locator('.gantt__workload-person').first()).toBeVisible()
@@ -896,14 +902,13 @@ test('arrastra una tarea entre personas en swimlanes', async ({ page }) => {
 
 test('registra vacaciones y días no laborables', async ({ page }) => {
   await login(page)
-  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
-  await page.getByRole('button', { name: 'Calendario', exact: true }).click()
+  await openPlanningSection(page, 'Calendario')
   await expect(page.getByRole('heading', { name: 'Calendario del equipo' })).toBeVisible()
   const start = new Date()
   const end = new Date()
   end.setDate(end.getDate() + 1)
   const iso = (date: Date) => date.toISOString().slice(0, 10)
-  const calendar = page.locator('.modal').last()
+  const calendar = page.locator('.team-calendar')
   await calendar.getByLabel('Desde').fill(iso(start))
   await calendar.getByLabel('Hasta').fill(iso(end))
   await calendar.getByLabel('Nota opcional').fill(`Vacaciones E2E ${Date.now()}`)
@@ -922,8 +927,7 @@ test('registra vacaciones y días no laborables', async ({ page }) => {
 
 test('muestra cumplimiento, desviación y avance', async ({ page }) => {
   await login(page)
-  await page.getByRole('button', { name: 'Planificación', exact: true }).click()
-  await page.getByRole('button', { name: 'Cumplimiento', exact: true }).click()
+  await openPlanningSection(page, 'Cumplimiento')
   await expect(page.getByRole('heading', { name: 'Cumplimiento contra la línea base' })).toBeVisible()
   await expect(page.locator('.gantt__baseline-progress')).toContainText('%')
   await expect(page.locator('.gantt__baseline-state, .gantt__baseline-empty').first()).toBeVisible()
