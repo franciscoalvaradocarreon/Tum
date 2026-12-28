@@ -27,11 +27,11 @@ async function login(page: Page, email = ADMIN.email, password = ADMIN.password)
 
 async function openCrm(page: Page) {
   await openSection(page, 'Embudo')
-  await page.waitForSelector('.crm-page')
+  await page.waitForSelector('.crm-activation, .crm-page')
   if (await page.locator('.crm-activation').isVisible().catch(() => false)) {
     await page.getByRole('button', { name: 'Activar CRM' }).click()
-    await page.waitForSelector('.crm-page-head')
   }
+  await page.waitForSelector('.crm-page-head')
 }
 
 async function openSection(page: Page, label: 'Embudo' | 'Cuentas' | 'Contactos' | 'Leads') {
