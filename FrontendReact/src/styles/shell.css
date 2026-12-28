@@ -16,6 +16,8 @@
   height: 100%;
   border-right: 1px solid var(--line);
   background: var(--sidebar);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar__brand {
@@ -700,4 +702,3 @@
   align-items: center;
   gap: 7px;
 }
-

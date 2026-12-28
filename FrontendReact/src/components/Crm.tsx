@@ -20,6 +20,7 @@ import type {
   CrmActivity,
   CrmActivityInput,
   CrmActivityType,
+  CrmContact,
   CrmLead,
   CrmLeadStatus,
   CrmOpportunity,
@@ -44,6 +45,13 @@ const ACTIVITY_ICON: Record<CrmActivityType, typeof Phone> = {
   reunion: Users,
   correo: Mail,
   seguimiento: Clock3,
+}
+
+const CRM_SECTION_LABEL: Record<CrmTab, string> = {
+  pipeline: 'Embudo',
+  accounts: 'Cuentas',
+  contacts: 'Contactos',
+  leads: 'Leads',
 }
 
 function money(amount: number, currency = 'MXN') {
@@ -129,16 +137,27 @@ function initials(name: string) {
   return name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('')
 }
 
-export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProject: (projectId: string) => void }) {
+export function Crm({
+  section,
+  onSectionChange,
+  onBack,
+  onOpenProject,
+}: {
+  section: CrmTab
+  onSectionChange: (section: CrmTab) => void
+  onBack: () => void
+  onOpenProject: (projectId: string) => void
+}) {
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const [crm, setCrm] = useState<CrmSnapshot | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [tab, setTab] = useState<CrmTab>('pipeline')
   const [accountId, setAccountId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<CrmDialog | null>(null)
   const [accountSearch, setAccountSearch] = useState('')
+  const [contactSearch, setContactSearch] = useState('')
+  const [contactAccountFilter, setContactAccountFilter] = useState('all')
   const [leadSearch, setLeadSearch] = useState('')
   const [enabling, setEnabling] = useState(false)
   const [movingId, setMovingId] = useState<string | null>(null)
@@ -198,7 +217,7 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
 
   function handleChanged(next: CrmSnapshot, options?: CrmChangedOptions) {
     setCrm(next)
-    if (options?.tab) setTab(options.tab)
+    if (options?.tab) onSectionChange(options.tab)
     if (options?.accountId !== undefined) setAccountId(options.accountId)
     if (options?.message) notify(options.message)
     if (options?.refreshWorkspace) void actions.refresh()
@@ -315,13 +334,30 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
     if (!term) return true
     return [lead.name, lead.company, lead.email, lead.phone, lead.source, CRM_LEAD_STATUS_META[lead.status]].some((value) => value.toLowerCase().includes(term))
   })
+  const filteredContacts = crm.contacts.filter((contact) => {
+    const account = crm.accounts.find((item) => item.id === contact.accountId)
+    const matchesAccount = contactAccountFilter === 'all' || contact.accountId === contactAccountFilter
+    const term = contactSearch.trim().toLowerCase()
+    const matchesSearch = !term || [
+      contact.name,
+      contact.email,
+      contact.phone,
+      contact.jobTitle,
+      contact.notes,
+      account?.name ?? '',
+    ].some((value) => value.toLowerCase().includes(term))
+    return matchesAccount && matchesSearch
+  })
 
   const headerCreate = () => {
     if (!canWrite) return null
-    if (tab === 'pipeline' && crm.accounts.length > 0) {
+    if (section === 'pipeline' && crm.accounts.length > 0) {
       return <button type="button" className="btn btn--primary" onClick={() => setDialog({ kind: 'opportunity' })}><Plus size={15} strokeWidth={2.2} aria-hidden="true" />Nueva oportunidad</button>
     }
-    if (tab === 'leads') {
+    if (section === 'contacts') {
+      return <button type="button" className="btn btn--primary" onClick={() => setDialog({ kind: 'contact', origin: 'contacts' })}><Plus size={15} strokeWidth={2.2} aria-hidden="true" />Nuevo contacto</button>
+    }
+    if (section === 'leads') {
       return <button type="button" className="btn btn--primary" onClick={() => setDialog({ kind: 'lead' })}><Plus size={15} strokeWidth={2.2} aria-hidden="true" />Nuevo lead</button>
     }
     return <button type="button" className="btn btn--primary" onClick={() => setDialog({ kind: 'account' })}><Plus size={15} strokeWidth={2.2} aria-hidden="true" />Nueva cuenta</button>
@@ -333,7 +369,7 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
         <div className="page-head crm-page-head">
           <div>
             <span className="crm-kicker">Tum CRM</span>
-            <h1>CRM</h1>
+            <h1>{CRM_SECTION_LABEL[section]}</h1>
             <p className="page-head__sub">
               Cuentas, contactos y oportunidades de {data.workspace.name}
             </p>
@@ -351,6 +387,7 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
           </div>
         </div>
 
+        {section === 'pipeline' && (
         <section className="crm-summary panel" aria-label="Resumen del embudo">
           <div className="crm-summary__main">
             <span className="crm-label">Pipeline abierto</span>
@@ -365,14 +402,9 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
           <SummaryStat label="Cuentas" value={String(crm.accounts.length)} note={`${crm.contacts.length} ${crm.contacts.length === 1 ? 'contacto' : 'contactos'}`} />
           <SummaryStat label="Leads abiertos" value={String(openLeads.length)} note={`${crm.leads.filter((lead) => lead.status === 'convertido').length} convertidos`} />
         </section>
+        )}
 
-        <div className="crm-tabs" role="tablist" aria-label="Secciones del CRM">
-          <CrmTabButton active={tab === 'pipeline'} onClick={() => setTab('pipeline')} label="Embudo" count={crm.opportunities.length} />
-          <CrmTabButton active={tab === 'accounts'} onClick={() => setTab('accounts')} label="Cuentas" count={crm.accounts.length} />
-          <CrmTabButton active={tab === 'leads'} onClick={() => setTab('leads')} label="Leads" count={crm.leads.length} />
-        </div>
-
-        {tab === 'pipeline' && (
+        {section === 'pipeline' && (
           <PipelineView
             crm={crm}
             canWrite={canWrite}
@@ -386,7 +418,7 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
           />
         )}
 
-        {tab === 'accounts' && (
+        {section === 'accounts' && (
           <div className="crm-accounts">
             <aside className="crm-accounts__list panel">
               <div className="crm-search">
@@ -446,7 +478,26 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
           </div>
         )}
 
-        {tab === 'leads' && (
+        {section === 'contacts' && (
+          <ContactsView
+            crm={crm}
+            contacts={filteredContacts}
+            accountFilter={contactAccountFilter}
+            onAccountFilter={setContactAccountFilter}
+            search={contactSearch}
+            onSearch={setContactSearch}
+            canWrite={canWrite}
+            onEdit={(contact) => setDialog({ kind: 'contact', contact, origin: 'contacts' })}
+            onOpenAccount={(contact) => {
+              if (!contact.accountId) return
+              setAccountId(contact.accountId)
+              onSectionChange('accounts')
+            }}
+            onCreate={() => setDialog({ kind: 'contact', origin: 'contacts' })}
+          />
+        )}
+
+        {section === 'leads' && (
           <LeadsView
             crm={crm}
             leads={filteredLeads}
@@ -458,7 +509,7 @@ export function Crm({ onBack, onOpenProject }: { onBack: () => void; onOpenProje
             onOpenAccount={(lead) => {
               if (!lead.convertedAccountId) return
               setAccountId(lead.convertedAccountId)
-              setTab('accounts')
+              onSectionChange('accounts')
             }}
             onCreate={() => setDialog({ kind: 'lead' })}
           />
@@ -485,21 +536,6 @@ function SummaryStat({ label, value, note }: { label: string; value: string; not
       <strong className="crm-summary__value">{value}</strong>
       <span className="crm-summary__note">{note}</span>
     </div>
-  )
-}
-
-function CrmTabButton({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      className={`crm-tab ${active ? 'crm-tab--active' : ''}`}
-      onClick={onClick}
-    >
-      {label}
-      <span className="crm-tab__count">{count}</span>
-    </button>
   )
 }
 
@@ -961,6 +997,123 @@ function LeadsView({
                         </>
                       ) : <span className="crm-muted">—</span>}
                     </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ContactsView({
+  crm,
+  contacts,
+  accountFilter,
+  onAccountFilter,
+  search,
+  onSearch,
+  canWrite,
+  onEdit,
+  onOpenAccount,
+  onCreate,
+}: {
+  crm: CrmSnapshot
+  contacts: CrmContact[]
+  accountFilter: string
+  onAccountFilter: (value: string) => void
+  search: string
+  onSearch: (value: string) => void
+  canWrite: boolean
+  onEdit: (contact: CrmContact) => void
+  onOpenAccount: (contact: CrmContact) => void
+  onCreate: () => void
+}) {
+  const ordered = [...contacts].sort((left, right) => left.name.localeCompare(right.name, 'es'))
+  const countLabel = contacts.length === crm.contacts.length
+    ? `${crm.contacts.length} ${crm.contacts.length === 1 ? 'contacto' : 'contactos'}`
+    : `${contacts.length} de ${crm.contacts.length} contactos`
+
+  return (
+    <div className="crm-contacts panel">
+      <div className="crm-contacts__toolbar">
+        <div className="crm-search">
+          <Search size={14} strokeWidth={1.8} aria-hidden="true" />
+          <input
+            className="input"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder="Buscar por nombre, correo, teléfono o empresa"
+            aria-label="Buscar contactos"
+          />
+        </div>
+        <select
+          className="input crm-contacts__filter"
+          value={accountFilter}
+          onChange={(event) => onAccountFilter(event.target.value)}
+          aria-label="Filtrar contactos por empresa"
+        >
+          <option value="all">Todas las empresas</option>
+          {crm.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+        </select>
+        <span className="crm-contacts__hint">{countLabel}</span>
+      </div>
+
+      {ordered.length === 0 ? (
+        <div className="crm-empty crm-empty--table">
+          <div className="crm-empty__mark"><Users size={20} strokeWidth={1.7} aria-hidden="true" /></div>
+          <h2>{crm.contacts.length === 0 ? 'Aún no hay contactos' : 'Ningún contacto coincide'}</h2>
+          <p>
+            {crm.contacts.length === 0
+              ? 'Los contactos se crean desde una cuenta o aquí mismo cuando ya tienes los datos de la persona.'
+              : 'Prueba con otro nombre, correo, teléfono o empresa.'}
+          </p>
+          {canWrite && crm.contacts.length === 0 && (
+            <button type="button" className="btn btn--primary" onClick={onCreate}>
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />Nuevo contacto
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="crm-contacts__table-wrap">
+          <table className="crm-contacts__table">
+            <thead>
+              <tr>
+                <th>Contacto</th>
+                <th>Empresa</th>
+                <th>Correo</th>
+                <th>Teléfono</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ordered.map((contact) => {
+                const account = crm.accounts.find((item) => item.id === contact.accountId)
+                return (
+                  <tr key={contact.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="crm-contact-name"
+                        disabled={!canWrite}
+                        onClick={() => onEdit(contact)}
+                      >
+                        <strong>{contact.name}</strong>
+                        <small>{contact.jobTitle || 'Contacto'}</small>
+                      </button>
+                    </td>
+                    <td>
+                      {account ? (
+                        <button type="button" className="crm-contact-company" onClick={() => onOpenAccount(contact)}>
+                          <Building2 size={13} strokeWidth={1.8} aria-hidden="true" />{account.name}
+                        </button>
+                      ) : (
+                        <span className="crm-muted">Sin empresa</span>
+                      )}
+                    </td>
+                    <td className="crm-contact-data">{contact.email || '—'}</td>
+                    <td className="crm-contact-data">{contact.phone || '—'}</td>
                   </tr>
                 )
               })}

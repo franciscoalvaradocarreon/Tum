@@ -13,6 +13,7 @@ import { Gantt } from './components/Gantt'
 import { Chat } from './components/Chat'
 import { Tickets } from './components/Tickets'
 import { Crm } from './components/Crm'
+import type { CrmTab } from './components/crm/CrmDialogs'
 import { Reports } from './components/Reports'
 import { IssueDrawer } from './components/IssueDrawer'
 import { CreateIssueModal } from './components/CreateIssueModal'
@@ -42,7 +43,10 @@ const VIEW_SLUGS: Record<View, string> = {
   timeline: 'planificacion',
   chat: 'chat',
   tickets: 'tickets',
-  crm: 'crm',
+  'crm-pipeline': 'crm/embudo',
+  'crm-accounts': 'crm/cuentas',
+  'crm-contacts': 'crm/contactos',
+  'crm-leads': 'crm/leads',
   reports: 'informes',
 }
 
@@ -54,8 +58,28 @@ const SLUG_VIEWS: Record<string, View> = {
   planificacion: 'timeline',
   chat: 'chat',
   tickets: 'tickets',
-  crm: 'crm',
   informes: 'reports',
+}
+
+const CRM_SLUG_VIEWS: Record<string, View> = {
+  embudo: 'crm-pipeline',
+  cuentas: 'crm-accounts',
+  contactos: 'crm-contacts',
+  leads: 'crm-leads',
+}
+
+const CRM_TAB_BY_VIEW: Record<string, CrmTab> = {
+  'crm-pipeline': 'pipeline',
+  'crm-accounts': 'accounts',
+  'crm-contacts': 'contacts',
+  'crm-leads': 'leads',
+}
+
+const CRM_VIEW_BY_TAB: Record<CrmTab, View> = {
+  pipeline: 'crm-pipeline',
+  accounts: 'crm-accounts',
+  contacts: 'crm-contacts',
+  leads: 'crm-leads',
 }
 
 interface Route {
@@ -65,10 +89,14 @@ interface Route {
 
 function parseRoute(): Route {
   const raw = window.location.hash.replace(/^#\/?/, '')
-  const [slug, issueKey] = raw.split('/')
+  const [slug, second] = raw.split('/')
+  if (slug === 'crm') {
+    // Enlaces antiguos (#/crm) y secciones del submenú (#/crm/contactos).
+    return { view: CRM_SLUG_VIEWS[second ?? 'embudo'] ?? 'crm-pipeline' }
+  }
   return {
     view: SLUG_VIEWS[slug] ?? 'overview',
-    issueKey: issueKey ? decodeURIComponent(issueKey) : undefined,
+    issueKey: second ? decodeURIComponent(second) : undefined,
   }
 }
 
@@ -207,6 +235,8 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
   const issue = route.issueKey ? data.issues.find((item) => item.key === route.issueKey) : undefined
   const issueProject = issue ? projectById(data, issue.projectId) : project
   const current = route.view
+  const isCrm = current.startsWith('crm-')
+  const crmSection = CRM_TAB_BY_VIEW[current]
 
   useEffect(() => {
     setSidebarOpen(false)
@@ -226,7 +256,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [project])
 
-  if (!project && current !== 'crm') return <EmptyWorkspace />
+  if (!project && !isCrm) return <EmptyWorkspace />
 
   const openIssue = (key: string) => navigate(route.view, key)
   const go = (view: View) => navigate(view)
@@ -253,7 +283,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
 
       <div className="app-body">
         <Topbar
-          project={current === 'crm' ? undefined : project}
+          project={isCrm ? undefined : project}
           workspaceName={data.workspace.name}
           view={current}
           onSearch={() => setPaletteOpen(true)}
@@ -312,9 +342,11 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             }} />
           )}
           {current === 'tickets' && <Tickets />}
-          {current === 'crm' && (
+          {isCrm && crmSection && (
             <Crm
               key={data.workspace.id}
+              section={crmSection}
+              onSectionChange={(section) => go(CRM_VIEW_BY_TAB[section])}
               onBack={() => go('overview')}
               onOpenProject={(projectId) => {
                 actions.setProject(projectId)

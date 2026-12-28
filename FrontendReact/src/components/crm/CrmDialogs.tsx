@@ -27,7 +27,7 @@ import { api } from '../../lib/api'
 import { Avatar, Modal, useToast } from '../ui'
 import { useWorkspace } from '../../store/store'
 
-export type CrmTab = 'pipeline' | 'accounts' | 'leads'
+export type CrmTab = 'pipeline' | 'accounts' | 'contacts' | 'leads'
 
 export interface CrmChangedOptions {
   accountId?: string
@@ -38,7 +38,7 @@ export interface CrmChangedOptions {
 
 export type CrmDialog =
   | { kind: 'account'; account?: CrmAccount }
-  | { kind: 'contact'; contact?: CrmContact; accountId?: string }
+  | { kind: 'contact'; contact?: CrmContact; accountId?: string; origin?: 'accounts' | 'contacts' }
   | { kind: 'lead'; lead?: CrmLead }
   | { kind: 'opportunity'; opportunity?: CrmOpportunity; accountId?: string }
   | { kind: 'activity'; account: CrmAccount; activity?: CrmActivity }
@@ -230,7 +230,7 @@ function ContactDialog({ dialog, crm, currentUserId, onClose, onChanged }: Dialo
       const next = contact ? await api.crmUpdateContact(contact.id, input) : await api.crmCreateContact(input)
       onChanged(next, {
         accountId: accountId || undefined,
-        tab: 'accounts',
+        tab: dialog.origin ?? 'accounts',
         message: contact ? 'Contacto actualizado' : 'Contacto creado',
       })
       onClose()

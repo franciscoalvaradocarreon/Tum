@@ -1,4 +1,4 @@
-﻿
+
 .workspace__switch {
   display: inline-flex;
   align-items: center;
@@ -128,3 +128,68 @@
   white-space: nowrap;
 }
 
+/* Submenú de CRM */
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav__item--group .nav__chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition:
+    transform var(--dur-2) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.nav__chevron--open {
+  transform: rotate(180deg);
+}
+
+.nav__item--group.nav__item--inSection {
+  color: var(--ink);
+}
+
+.nav__item--group.nav__item--inSection > svg:first-child {
+  color: var(--accent);
+}
+
+.nav__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 2px 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.nav__subitem {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: left;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.nav__subitem:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.nav__subitem--active {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  color: var(--accent);
+  box-shadow:
+    inset 2px 0 0 var(--accent),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, var(--line));
+  font-weight: 500;
+}

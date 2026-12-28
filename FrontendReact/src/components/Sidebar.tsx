@@ -1,5 +1,5 @@
-import { Archive, Briefcase, CalendarRange, ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Archive, Briefcase, CalendarRange, ChartNoAxesColumn, ChevronDown, ChevronsUpDown, CircleHelp, Columns3, KeyRound, LayoutGrid, ListTodo, LogOut, Ticket, Mail, Map, MessageSquare, Moon, Plus, Settings2, ShieldCheck, Sun } from 'lucide-react'
+import { Fragment, useEffect, useState } from 'react'
 import type { Theme, View } from '../types'
 import { activeProjects, archivedProjects } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
@@ -16,8 +16,14 @@ const NAV: Array<{ view: View; label: string; icon: typeof LayoutGrid }> = [
   { view: 'timeline', label: 'Planificación', icon: CalendarRange },
   { view: 'chat', label: 'Chat', icon: MessageSquare },
   { view: 'tickets', label: 'Tickets', icon: Ticket },
-  { view: 'crm', label: 'CRM', icon: Briefcase },
   { view: 'reports', label: 'Informes', icon: ChartNoAxesColumn },
+]
+
+const CRM_SECTIONS: Array<{ view: View; label: string }> = [
+  { view: 'crm-pipeline', label: 'Embudo' },
+  { view: 'crm-accounts', label: 'Cuentas' },
+  { view: 'crm-contacts', label: 'Contactos' },
+  { view: 'crm-leads', label: 'Leads' },
 ]
 
 const PROJECT_TONES = ['clay', 'steel', 'moss'] as const
@@ -57,9 +63,14 @@ export function Sidebar({
   const [newWorkspace, setNewWorkspace] = useState('')
   const [version, setVersion] = useState('')
   const [chatUnread, setChatUnread] = useState(0)
+  const [crmOpen, setCrmOpen] = useState(view.startsWith('crm-'))
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
-  const visibleNav = NAV.filter((item) => item.view !== 'crm' || (data.user.crmRole && data.user.crmRole !== 'ninguno'))
+  const inCrm = view.startsWith('crm-')
+  const canSeeCrm = Boolean(data.user.crmRole && data.user.crmRole !== 'ninguno')
+  useEffect(() => {
+    if (inCrm) setCrmOpen(true)
+  }, [inCrm])
   useEffect(() => {
     void api.version().then((result) => setVersion(result.version)).catch(() => undefined)
   }, [])
@@ -168,24 +179,61 @@ export function Sidebar({
       )}
 
       <nav className="nav">
-        {visibleNav.map((item) => {
+        {NAV.map((item) => {
           const Icon = item.icon
           const active = item.view === view
           return (
-            <button
-              key={item.view}
-              type="button"
-              className={`nav__item ${active ? 'nav__item--active' : ''}`}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => {
-                onNavigate(item.view)
-                onClose()
-              }}
-            >
-              <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span>{item.label}</span>
-              {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge" aria-hidden="true">{chatUnread}</span>}
-            </button>
+            <Fragment key={item.view}>
+              {item.view === 'reports' && canSeeCrm && (
+                <div className="nav-group">
+                  <button
+                    type="button"
+                    className={`nav__item nav__item--group ${inCrm ? 'nav__item--inSection' : ''}`}
+                    aria-expanded={crmOpen}
+                    aria-controls="crm-subnav"
+                    onClick={() => setCrmOpen((value) => !value)}
+                  >
+                    <Briefcase size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <span>CRM</span>
+                    <ChevronDown className={`nav__chevron ${crmOpen ? 'nav__chevron--open' : ''}`} size={14} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  {crmOpen && (
+                    <div className="nav__sub" id="crm-subnav">
+                      {CRM_SECTIONS.map((section) => {
+                        const current = section.view === view
+                        return (
+                          <button
+                            key={section.view}
+                            type="button"
+                            className={`nav__subitem ${current ? 'nav__subitem--active' : ''}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={() => {
+                              onNavigate(section.view)
+                              onClose()
+                            }}
+                          >
+                            {section.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                className={`nav__item ${active ? 'nav__item--active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => {
+                  onNavigate(item.view)
+                  onClose()
+                }}
+              >
+                <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                <span>{item.label}</span>
+                {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge" aria-hidden="true">{chatUnread}</span>}
+              </button>
+            </Fragment>
           )
         })}
       </nav>
@@ -208,7 +256,7 @@ export function Sidebar({
         </div>
         <div className="project-list">
           {activeProjects(data).map((item, index) => {
-            const active = view !== 'crm' && item.id === project?.id
+            const active = !inCrm && item.id === project?.id
             const issueCount = data.issues.filter(
               (issue) =>
                 issue.projectId === item.id

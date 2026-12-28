@@ -31,6 +31,7 @@
 .crm-summary {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
   padding: 20px 24px;
 }
 
@@ -1217,6 +1218,142 @@
   font-size: 11px;
 }
 
+/* Contactos */
+
+.crm-contacts {
+  overflow: hidden;
+}
+
+.crm-contacts__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.crm-contacts__toolbar .crm-search {
+  width: 360px;
+  max-width: 100%;
+}
+
+.crm-contacts__filter {
+  width: 210px;
+  height: 34px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+
+.crm-contacts__hint {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.crm-contacts__table-wrap {
+  overflow-x: auto;
+}
+
+.crm-contacts__table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.crm-contacts__table th {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.crm-contacts__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  vertical-align: middle;
+}
+
+.crm-contacts__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.crm-contacts__table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.crm-contact-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 230px;
+  color: inherit;
+  text-align: left;
+}
+
+.crm-contact-name:not(:disabled) {
+  cursor: pointer;
+}
+
+.crm-contact-name:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.crm-contact-name strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-contact-name small {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crm-contact-name:not(:disabled):hover strong {
+  color: var(--accent);
+}
+
+.crm-contact-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.crm-contact-company:hover {
+  color: var(--accent);
+}
+
+.crm-contact-company svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.crm-contact-data {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Formularios */
 
 .crm-form-grid {
@@ -1488,6 +1625,19 @@
   }
 
   .crm-leads__hint {
+    margin-left: 0;
+  }
+
+  .crm-contacts__toolbar .crm-search {
+    width: 100%;
+  }
+
+  .crm-contacts__filter {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .crm-contacts__hint {
     margin-left: 0;
   }
 

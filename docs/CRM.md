@@ -8,6 +8,7 @@ el dominio CRM vive en tablas y endpoints propios.
 
 - **Cuentas**: empresas o clientes, con sitio web, industria, teléfono, descripción y responsable.
 - **Contactos**: personas ligadas a una cuenta, con correo, teléfono, puesto y notas.
+- **Directorio de contactos**: tabla global con búsqueda por nombre, correo, teléfono o empresa y filtro por empresa.
 - **Leads**: prospectos con origen, estado, responsable y notas; se convierten en cuenta + contacto + oportunidad.
 - **Oportunidades**: embudo con etapas, importe, moneda, probabilidad, cierre esperado, origen y responsable.
 - **Actividades**: llamadas, reuniones, correos y seguimientos con fecha, responsable y estado completado.
@@ -167,8 +168,11 @@ cuenta muestra los proyectos vinculados y permite abrirlos en la vista de Proyec
 
 ## Interfaz
 
+El CRM es una entrada del sidebar que se despliega en un submenú con **Embudo**, **Cuentas**, **Contactos** y **Leads**.
+
 - **Embudo**: seis etapas (`Nuevo`, `Calificado`, `Propuesta`, `Negociación`, `Ganada`, `Perdida`) en columnas, con importe, probabilidad, responsable y fecha de cierre.
 - **Cuentas**: lista con búsqueda y ficha del cliente; ahí se registran contactos, oportunidades, actividades y notas.
+- **Contactos**: tabla global de todas las empresas, con búsqueda, filtro por empresa y acceso directo a la ficha de la empresa; al hacer clic en el nombre se edita el contacto.
 - **Leads**: tabla con búsqueda, edición y conversión guiada.
 - **Accesos**: modal para asignar roles CRM.
 - **Ajustes del espacio → Acceso para agentes**: crear tokens (solo lectura o lectura y escritura),
@@ -205,8 +209,8 @@ en mono. Respeta tema claro/oscuro y `prefers-reduced-motion`.
 - No hay previsión por vendedor/equipo ni informes históricos de pipeline; el resumen actual
   es el total abierto, ponderado y ganado.
 - No hay roles con visibilidad por registro.
-- El CRM está disponible en la navegación en cuanto el espacio lo activa, pero su uso está
-  diseñado para escritorio; la interfaz se adapta a pantallas pequeñas en lo esencial.
+- El CRM está disponible en la navegación en cuanto el espacio lo activa y se agrupa en un
+  submenú del sidebar; la interfaz se adapta a pantallas pequeñas en lo esencial.
 
 ## Verificación
 

@@ -26,12 +26,19 @@ async function login(page: Page, email = ADMIN.email, password = ADMIN.password)
 }
 
 async function openCrm(page: Page) {
-  await page.getByRole('button', { name: 'CRM', exact: true }).click()
-  await page.waitForSelector('.crm-activation, .crm-tabs')
+  await openSection(page, 'Embudo')
+  await page.waitForSelector('.crm-page')
   if (await page.locator('.crm-activation').isVisible().catch(() => false)) {
     await page.getByRole('button', { name: 'Activar CRM' }).click()
+    await page.waitForSelector('.crm-page-head')
   }
-  await page.waitForSelector('.crm-tabs')
+}
+
+async function openSection(page: Page, label: 'Embudo' | 'Cuentas' | 'Contactos' | 'Leads') {
+  if (!(await page.locator('#crm-subnav').isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: 'CRM', exact: true }).click()
+  }
+  await page.locator('#crm-subnav').getByRole('button', { name: label, exact: true }).click()
 }
 
 async function waitForModalToClose(page: Page) {
@@ -48,7 +55,7 @@ test('crea un cliente, convierte un lead y gana una oportunidad con proyecto', a
 
   await login(page)
   await openCrm(page)
-  await page.getByRole('tab', { name: /Cuentas/ }).click()
+  await openSection(page, 'Cuentas')
 
   // Cuenta
   await page.locator('.crm-page-head .btn--primary').click()
@@ -102,8 +109,18 @@ test('crea un cliente, convierte un lead y gana una oportunidad con proyecto', a
   await waitForModalToClose(page)
   await expect(page.locator('.crm-timeline')).toContainText('Prefieren una propuesta por fases.')
 
+  // Directorio global de contactos
+  await openSection(page, 'Contactos')
+  await expect(page.locator('.crm-contacts__table')).toContainText('Marta Rivera')
+  await expect(page.locator('.crm-contacts__table')).toContainText(contactEmail)
+  await page.getByLabel('Buscar contactos').fill(contactEmail)
+  await expect(page.locator('.crm-contacts__table tr', { hasText: 'Marta Rivera' })).toBeVisible()
+  await page.getByLabel('Filtrar contactos por empresa').selectOption({ label: accountName })
+  await expect(page.locator('.crm-contacts__table')).toContainText(accountName)
+  await page.getByLabel('Buscar contactos').fill('')
+
   // Lead y conversión
-  await page.getByRole('tab', { name: /Leads/ }).click()
+  await openSection(page, 'Leads')
   await page.locator('.crm-page-head .btn--primary').click()
   modal = page.locator('.modal').last()
   await modal.getByLabel('Nombre').fill(leadName)
@@ -126,7 +143,7 @@ test('crea un cliente, convierte un lead y gana una oportunidad con proyecto', a
   await expect(page.locator('.crm-opportunity-row')).toContainText(`${leadCompany} · Oportunidad`)
 
   // Embudo: la oportunidad avanza y al ganarse se crea un proyecto vinculado.
-  await page.getByRole('tab', { name: /Embudo/ }).click()
+  await openSection(page, 'Embudo')
   await expect(page.locator('.crm-pipeline')).toBeVisible()
   const card = page.locator('.crm-card', { hasText: opportunityName })
   await card.locator('select').selectOption('calificado')
@@ -136,7 +153,7 @@ test('crea un cliente, convierte un lead y gana una oportunidad con proyecto', a
   await expect(page.getByText('Oportunidad ganada · proyecto creado')).toBeVisible()
   await page.waitForTimeout(500)
 
-  await page.getByRole('tab', { name: /Cuentas/ }).click()
+  await openSection(page, 'Cuentas')
   await page.locator('.crm-account-row', { hasText: accountName }).click()
   await expect(page.locator('.crm-detail h2')).toHaveText(accountName)
   await expect(page.getByText('Proyectos vinculados')).toBeVisible()
@@ -158,12 +175,15 @@ test('los roles CRM controlan el acceso de solo lectura', async ({ page, browser
   const anaPage = await context.newPage()
   await login(anaPage, ANA.email, ANA.password)
   await expect(anaPage.getByRole('button', { name: 'CRM', exact: true })).toBeVisible()
-  await anaPage.getByRole('button', { name: 'CRM', exact: true }).click()
-  await anaPage.waitForSelector('.crm-tabs')
+  await openSection(anaPage, 'Embudo')
+  await anaPage.waitForSelector('.crm-page-head')
   await expect(anaPage.locator('.crm-page-head .btn--primary')).toHaveCount(0)
-  await anaPage.getByRole('tab', { name: /Cuentas/ }).click()
+  await openSection(anaPage, 'Cuentas')
   await expect(anaPage.locator('.crm-detail__actions')).toHaveCount(0)
   await expect(anaPage.locator('.crm-timeline-actions')).toHaveCount(0)
+  await openSection(anaPage, 'Contactos')
+  await expect(anaPage.getByLabel('Buscar contactos')).toBeVisible()
+  await expect(anaPage.locator('.crm-page-head .btn--primary')).toHaveCount(0)
 
   await context.close()
 

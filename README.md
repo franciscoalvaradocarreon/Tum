@@ -41,7 +41,7 @@ La aplicación está separada en dos carpetas:
 - Tareas recurrentes diarias, semanales o mensuales.
 - Proyectos privados con visibilidad limitada a sus miembros.
 - Roles por proyecto: manager, miembro, comentarista y lector.
-- **CRM por espacio de trabajo**: cuentas, contactos, leads, oportunidades con embudo, actividades y notas. Se activa por espacio, tiene roles CRM propios (responsable, vendedor y lector) y crea un proyecto vinculado al ganar una oportunidad. Ver [`docs/CRM.md`](docs/CRM.md).
+- **CRM por espacio de trabajo**: el submenú CRM del sidebar agrupa Embudo, Cuentas, Contactos y Leads. Incluye directorio global de contactos, oportunidades con embudo, actividades y notas. Se activa por espacio, tiene roles CRM propios (responsable, vendedor y lector) y crea un proyecto vinculado al ganar una oportunidad. Ver [`docs/CRM.md`](docs/CRM.md).
 - **Acceso para agentes al CRM**: tokens de servicio con permisos `crm:read` y `crm:write`, caducidad de 90 días, revocación inmediata y bitácora. Solo el propietario los administra desde Ajustes del espacio. Ver [`docs/CRM.md`](docs/CRM.md).
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.

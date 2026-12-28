@@ -9,7 +9,10 @@ const VIEW_LABEL: Record<View, string> = {
   timeline: 'Planificación',
   chat: 'Chat',
   tickets: 'Tickets',
-  crm: 'CRM',
+  'crm-pipeline': 'Embudo',
+  'crm-accounts': 'Cuentas',
+  'crm-contacts': 'Contactos',
+  'crm-leads': 'Leads',
   reports: 'Informes',
 }
 
