@@ -24,6 +24,14 @@ const PLANNING_SECTIONS: Array<{ view: View; label: string }> = [
   { view: 'planning-calendar', label: 'Calendario' },
 ]
 
+const WORK_SECTIONS: Array<{ view: View; label: string }> = [
+  { view: 'board', label: 'Tablero' },
+  { view: 'backlog', label: 'Backlog' },
+  { view: 'roadmap', label: 'Roadmap' },
+  { view: 'reports', label: 'Informes' },
+]
+const WORK_VIEWS: View[] = WORK_SECTIONS.map((section) => section.view)
+
 const TICKET_SECTIONS: Array<{ view: View; label: string }> = [
   { view: 'tickets', label: 'Bandeja' },
   { view: 'tickets-reports', label: 'Reportes' },
@@ -74,11 +82,13 @@ export function Sidebar({
   const [newWorkspace, setNewWorkspace] = useState('')
   const [version, setVersion] = useState('')
   const [chatUnread, setChatUnread] = useState(0)
+  const [workOpen, setWorkOpen] = useState(true)
   const [planningOpen, setPlanningOpen] = useState(view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar')
   const [ticketsOpen, setTicketsOpen] = useState(view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings')
   const [crmOpen, setCrmOpen] = useState(view.startsWith('crm-'))
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
+  const inWork = WORK_VIEWS.includes(view)
   const inCrm = view.startsWith('crm-')
   const inPlanning = view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar'
   const inTickets = view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings'
@@ -205,6 +215,42 @@ export function Sidebar({
           const active = item.view === view
           return (
             <Fragment key={item.view}>
+              {item.view === 'board' && (
+                <div className="nav-group">
+                  <button
+                    type="button"
+                    className={`nav__item nav__item--group ${inWork ? 'nav__item--inSection' : ''}`}
+                    aria-expanded={workOpen}
+                    aria-controls="work-subnav"
+                    onClick={() => setWorkOpen((value) => !value)}
+                  >
+                    <ListTodo size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <span>Trabajo</span>
+                    <ChevronDown className={`nav__chevron ${workOpen ? 'nav__chevron--open' : ''}`} size={14} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  {workOpen && (
+                    <div className="nav__sub" id="work-subnav">
+                      {WORK_SECTIONS.map((section) => {
+                        const current = section.view === view
+                        return (
+                          <button
+                            key={section.view}
+                            type="button"
+                            className={`nav__subitem ${current ? 'nav__subitem--active' : ''}`}
+                            aria-current={current ? 'page' : undefined}
+                            onClick={() => {
+                              onNavigate(section.view)
+                              onClose()
+                            }}
+                          >
+                            {section.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               {item.view === 'chat' && (
                 <div className="nav-group">
                   <button
@@ -329,19 +375,21 @@ export function Sidebar({
                   )}
                 </>
               )}
-              <button
-                type="button"
-                className={`nav__item ${active ? 'nav__item--active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => {
-                  onNavigate(item.view)
-                  onClose()
-                }}
-              >
-                <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
-                <span>{item.label}</span>
-                {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge" aria-hidden="true">{chatUnread}</span>}
-              </button>
+              {!WORK_VIEWS.includes(item.view) && (
+                <button
+                  type="button"
+                  className={`nav__item ${active ? 'nav__item--active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    onNavigate(item.view)
+                    onClose()
+                  }}
+                >
+                  <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {item.view === 'chat' && chatUnread > 0 && <span className="nav__badge" aria-hidden="true">{chatUnread}</span>}
+                </button>
+              )}
             </Fragment>
           )
         })}

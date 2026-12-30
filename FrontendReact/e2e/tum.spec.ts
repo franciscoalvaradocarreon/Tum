@@ -113,6 +113,23 @@ test('login y carga del espacio', async ({ page }) => {
   await expect(page.locator('.topbar')).toContainText('Atlas')
 })
 
+test('agrupa las vistas de tareas bajo Trabajo', async ({ page }) => {
+  await login(page)
+  const group = page.getByRole('button', { name: 'Trabajo', exact: true })
+  const subnav = page.locator('#work-subnav')
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+  await expect(subnav).toBeVisible()
+  await expect(subnav.getByRole('button')).toHaveText(['Tablero', 'Backlog', 'Roadmap', 'Informes'])
+  await group.click()
+  await expect(subnav).toBeHidden()
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  await group.click()
+  await expect(subnav).toBeVisible()
+  await subnav.getByRole('button', { name: 'Roadmap', exact: true }).click()
+  await expect(page).toHaveURL(/#\/roadmap$/)
+  await expect(page.getByRole('heading', { name: 'Roadmap', exact: true })).toBeVisible()
+})
+
 test('configura las preferencias de correo', async ({ page }) => {
   await login(page)
   await page.getByLabel('Preferencias de correo').click()
