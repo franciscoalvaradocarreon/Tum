@@ -130,6 +130,18 @@ test('agrupa las vistas de tareas bajo Trabajo', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Roadmap', exact: true })).toBeVisible()
 })
 
+test('muestra el pulso de Planificación, Chat, Tickets y CRM', async ({ page }) => {
+  await login(page)
+  const cards = page.locator('.overview-pulse__card')
+  await expect(cards).toHaveCount(4)
+  await expect(cards.filter({ hasText: 'Planificación' })).toBeVisible()
+  await expect(cards.filter({ hasText: 'Chat' })).toBeVisible()
+  await expect(cards.filter({ hasText: 'Tickets' })).toBeVisible()
+  await expect(cards.filter({ hasText: 'CRM' })).toBeVisible()
+  await cards.filter({ hasText: 'Chat' }).getByRole('button', { name: 'Abrir chat', exact: true }).click()
+  await expect(page).toHaveURL(/#\/chat$/)
+})
+
 test('configura las preferencias de correo', async ({ page }) => {
   await login(page)
   await page.getByLabel('Preferencias de correo').click()
@@ -985,4 +997,34 @@ test('programa desde hoy y compacta el plan', async ({ page }) => {
   await expect(page.locator('.toast').filter({ hasText: 'programadas desde hoy' })).toBeVisible()
   await page.getByRole('button', { name: 'Compactar plan', exact: true }).click()
   await expect(page.locator('.toast').filter({ hasText: 'Plan compactado' })).toBeVisible()
+})
+
+test('adapta el resumen a un proyecto Kanban', async ({ page, request }) => {
+  const loginResponse = await request.post(API_URL + '/auth/login', { data: ADMIN })
+  const token = (await loginResponse.json()).token
+  const headers = { Authorization: `Bearer ${token}` }
+  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers })).json()
+  const suffix = String(Date.now()).slice(-6)
+  const name = `Kanban E2E ${suffix}`
+  const created = await request.post(API_URL + '/projects', {
+    headers,
+    data: {
+      key: `K${suffix}`,
+      name,
+      description: '',
+      leadId: bootstrap.user.id,
+      boardType: 'kanban',
+    },
+  })
+  expect(created.ok()).toBeTruthy()
+  await login(page)
+  await page.locator('.project-row').filter({ hasText: name }).click()
+  await expect(page.locator('.topbar')).toContainText(name)
+  const panel = page.locator('.sprint-panel')
+  await expect(panel).toContainText('Kanban')
+  await expect(panel).toContainText('Flujo continuo')
+  await expect(panel).not.toContainText('Sin sprint activo')
+  await expect(page.getByText('No hay trabajo abierto en el flujo Kanban.')).toBeVisible()
+  await page.locator('.project-row').filter({ hasText: 'Atlas' }).click()
+  await expect(page.locator('.topbar')).toContainText('Atlas')
 })

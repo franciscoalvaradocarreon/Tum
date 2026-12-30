@@ -324,6 +324,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
               project={project}
               onOpenIssue={openIssue}
               onGoToBoard={() => go('board')}
+              onNavigate={go}
               onCreateIssue={() => {
                 if (canEdit) setCreateFor({})
               }}
