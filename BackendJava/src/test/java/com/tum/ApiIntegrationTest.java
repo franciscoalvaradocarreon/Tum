@@ -27,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -1112,6 +1113,71 @@ class ApiIntegrationTest {
                                 "role", "member"
                         ))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void overviewPreferencesAreValidatedAndScopedPerUser() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode defaults = getJson("/api/overview-preferences", token);
+        assertThat(defaults.path("order").size()).isEqualTo(8);
+        assertThat(defaults.path("order").get(0).asText()).isEqualTo("work-summary");
+        assertThat(defaults.path("hidden").size()).isZero();
+
+        java.util.List<String> customOrder = java.util.List.of(
+                "chat", "my-work", "work-summary", "planning",
+                "tickets", "crm", "team-load", "activity"
+        );
+        JsonNode saved = putJson("/api/overview-preferences", token, Map.of(
+                "order", customOrder,
+                "hidden", java.util.List.of("crm", "chat")
+        ));
+        assertThat(saved.path("order").size()).isEqualTo(8);
+        assertThat(saved.path("order").get(0).asText()).isEqualTo("chat");
+        assertThat(saved.path("hidden").toString()).contains("crm").contains("chat");
+
+        JsonNode loaded = getJson("/api/overview-preferences", token);
+        assertThat(loaded.path("order").get(1).asText()).isEqualTo("my-work");
+        assertThat(loaded.path("hidden").size()).isEqualTo(2);
+
+        String anaToken = login("ana@estudionorte.mx", "tum2026");
+        JsonNode anaDefaults = getJson("/api/overview-preferences", anaToken);
+        assertThat(anaDefaults.path("order").get(0).asText()).isEqualTo("work-summary");
+        assertThat(anaDefaults.path("hidden").size()).isZero();
+
+        mockMvc.perform(put("/api/overview-preferences")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "order", java.util.List.of("chat", "chat"),
+                                "hidden", java.util.List.of()
+                        ))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/overview-preferences")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "order", java.util.List.of("chat"),
+                                "hidden", java.util.List.of("widget-inventado")
+                        ))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/overview-preferences")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "order", java.util.List.of(),
+                                "hidden", java.util.List.of()
+                        ))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/overview-preferences"))
+                .andExpect(status().isUnauthorized());
+
+        putJson("/api/overview-preferences", token, Map.of(
+                "order", java.util.List.of(
+                        "work-summary", "planning", "chat", "tickets",
+                        "crm", "my-work", "team-load", "activity"
+                ),
+                "hidden", java.util.List.of()
+        ));
     }
 
     private JsonNode column(JsonNode project, String name) {

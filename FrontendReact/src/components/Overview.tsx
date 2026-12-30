@@ -1,7 +1,7 @@
-import { ArrowUpRight, Briefcase, CalendarRange, MessageSquare, Plus, Ticket as TicketIcon } from 'lucide-react'
+import { ArrowUpRight, Briefcase, CalendarRange, ChevronDown, ChevronUp, GripVertical, MessageSquare, Plus, RotateCcw, SlidersHorizontal, Ticket as TicketIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ChatUnread, CrmSnapshot, Project, View } from '../types'
+import type { ChatUnread, CrmSnapshot, OverviewWidgetId, Project, View } from '../types'
 import { isCompletedStatus } from '../types'
 import { api } from '../lib/api'
 import { useWorkspace } from '../store/store'
@@ -15,9 +15,61 @@ import {
   workItems,
 } from '../lib/selectors'
 import { daysBetween, daysRemaining, formatDay, formatLongDay, formatRange, formatRelative } from '../lib/date'
-import { Avatar, Points, PriorityIcon, StatusDot } from './ui'
+import { Avatar, Modal, Points, PriorityIcon, StatusDot, useToast } from './ui'
 
 const PRIORITY_ORDER = { urgent: 0, high: 1, medium: 2, low: 3 }
+
+const DEFAULT_OVERVIEW_ORDER: OverviewWidgetId[] = [
+  'work-summary',
+  'planning',
+  'chat',
+  'tickets',
+  'crm',
+  'my-work',
+  'team-load',
+  'activity',
+]
+
+const OVERVIEW_WIDGET_META: Record<OverviewWidgetId, { title: string; description: string }> = {
+  'work-summary': { title: 'Trabajo', description: 'Sprint activo o flujo Kanban del proyecto' },
+  planning: { title: 'Planificación', description: 'Próximo vencimiento, cumplimiento y tareas en riesgo' },
+  chat: { title: 'Chat', description: 'Mensajes sin leer y conversaciones pendientes' },
+  tickets: { title: 'Tickets', description: 'Abiertos, vencidos y cumplimiento de SLA' },
+  crm: { title: 'CRM', description: 'Pipeline abierto, oportunidades y leads activos' },
+  'my-work': { title: 'Mi trabajo', description: 'Tus tareas abiertas del proyecto' },
+  'team-load': { title: 'Carga del equipo', description: 'Puntos abiertos por persona' },
+  activity: { title: 'Actividad', description: 'Últimos movimientos del proyecto' },
+}
+
+function isOverviewWidgetId(value: unknown): value is OverviewWidgetId {
+  return typeof value === 'string' && value in OVERVIEW_WIDGET_META
+}
+
+function normalizeWidgetOrder(value: unknown): OverviewWidgetId[] {
+  const seen = new Set<OverviewWidgetId>()
+  const result: OverviewWidgetId[] = []
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (isOverviewWidgetId(item) && !seen.has(item)) {
+        seen.add(item)
+        result.push(item)
+      }
+    }
+  }
+  for (const id of DEFAULT_OVERVIEW_ORDER) {
+    if (!seen.has(id)) result.push(id)
+  }
+  return result
+}
+
+function normalizeHiddenWidgets(value: unknown): OverviewWidgetId[] {
+  const seen = new Set<OverviewWidgetId>()
+  if (!Array.isArray(value)) return []
+  for (const item of value) {
+    if (isOverviewWidgetId(item)) seen.add(item)
+  }
+  return [...seen]
+}
 
 type TicketReport = Awaited<ReturnType<typeof api.ticketReports>>
 type PulseData = { chatUnread: ChatUnread | null; ticketReport: TicketReport | null; crm: CrmSnapshot | null }
@@ -68,6 +120,170 @@ function PulseCard({
   )
 }
 
+function OverviewWidgetEditor({
+  order,
+  hidden,
+  saving,
+  onSave,
+  onClose,
+}: {
+  order: OverviewWidgetId[]
+  hidden: OverviewWidgetId[]
+  saving: boolean
+  onSave: (order: OverviewWidgetId[], hidden: OverviewWidgetId[]) => void
+  onClose: () => void
+}) {
+  const [draftOrder, setDraftOrder] = useState(order)
+  const [draftHidden, setDraftHidden] = useState(hidden)
+  const [draggingId, setDraggingId] = useState<OverviewWidgetId | null>(null)
+  const [dropTargetId, setDropTargetId] = useState<OverviewWidgetId | null>(null)
+
+  function moveByOffset(index: number, offset: number) {
+    const target = index + offset
+    if (target < 0 || target >= draftOrder.length) return
+    setDraftOrder((current) => {
+      const next = [...current]
+      const [item] = next.splice(index, 1)
+      next.splice(target, 0, item)
+      return next
+    })
+  }
+
+  function moveDraggedTo(targetId: OverviewWidgetId) {
+    if (!draggingId || draggingId === targetId) return
+    setDraftOrder((current) => {
+      const from = current.indexOf(draggingId)
+      const to = current.indexOf(targetId)
+      if (from < 0 || to < 0) return current
+      const next = [...current]
+      const [item] = next.splice(from, 1)
+      next.splice(to, 0, item)
+      return next
+    })
+  }
+
+  function toggleHidden(widgetId: OverviewWidgetId) {
+    setDraftHidden((current) =>
+      current.includes(widgetId)
+        ? current.filter((id) => id !== widgetId)
+        : [...current, widgetId],
+    )
+  }
+
+  return (
+    <Modal
+      title="Personalizar resumen"
+      description={`${draftOrder.length - draftHidden.length} de ${draftOrder.length} widgets visibles. Arrastra o usa las flechas para ordenar.`}
+      onClose={onClose}
+      width={620}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn--quiet"
+            disabled={saving}
+            onClick={() => {
+              setDraftOrder(DEFAULT_OVERVIEW_ORDER)
+              setDraftHidden([])
+            }}
+          >
+            <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
+            Restablecer
+          </button>
+          <span className="modal__footer-spacer" />
+          <button type="button" className="btn btn--quiet" disabled={saving} onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={saving}
+            onClick={() => onSave(draftOrder, draftHidden)}
+          >
+            {saving ? 'Guardando…' : 'Guardar'}
+          </button>
+        </>
+      }
+    >
+      <ul className="overview-editor">
+        {draftOrder.map((widgetId, index) => {
+          const meta = OVERVIEW_WIDGET_META[widgetId]
+          const isHidden = draftHidden.includes(widgetId)
+          return (
+            <li
+              key={widgetId}
+              className={`overview-editor__row ${isHidden ? 'overview-editor__row--hidden' : ''} ${dropTargetId === widgetId ? 'overview-editor__row--target' : ''}`}
+              onDragOver={(event) => {
+                if (!draggingId) return
+                event.preventDefault()
+                if (dropTargetId !== widgetId) setDropTargetId(widgetId)
+              }}
+              onDrop={(event) => {
+                event.preventDefault()
+                moveDraggedTo(widgetId)
+                setDraggingId(null)
+                setDropTargetId(null)
+              }}
+            >
+              <span
+                className="overview-editor__handle"
+                draggable
+                title="Arrastrar para reordenar"
+                aria-hidden="true"
+                onDragStart={(event) => {
+                  setDraggingId(widgetId)
+                  event.dataTransfer.effectAllowed = 'move'
+                  event.dataTransfer.setData('text/plain', widgetId)
+                }}
+                onDragEnd={() => {
+                  setDraggingId(null)
+                  setDropTargetId(null)
+                }}
+              >
+                <GripVertical size={16} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <label className="overview-editor__toggle">
+                <input
+                  type="checkbox"
+                  checked={!isHidden}
+                  aria-label={`Mostrar ${meta.title}`}
+                  onChange={() => toggleHidden(widgetId)}
+                />
+                <span className="overview-editor__copy">
+                  <strong>{meta.title}</strong>
+                  <small>{meta.description}</small>
+                </span>
+              </label>
+              <div className="overview-editor__actions">
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--sm"
+                  aria-label={`Subir ${meta.title}`}
+                  title={`Subir ${meta.title}`}
+                  disabled={index === 0}
+                  onClick={() => moveByOffset(index, -1)}
+                >
+                  <ChevronUp size={14} strokeWidth={1.9} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--sm"
+                  aria-label={`Bajar ${meta.title}`}
+                  title={`Bajar ${meta.title}`}
+                  disabled={index === draftOrder.length - 1}
+                  onClick={() => moveByOffset(index, 1)}
+                >
+                  <ChevronDown size={14} strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </Modal>
+  )
+}
+
 export function Overview({
   project,
   onOpenIssue,
@@ -82,7 +298,12 @@ export function Overview({
   onNavigate: (view: View) => void
 }) {
   const { data } = useWorkspace()
+  const notify = useToast()
   const [pulse, setPulse] = useState<PulseData | null>(null)
+  const [widgetOrder, setWidgetOrder] = useState<OverviewWidgetId[]>(DEFAULT_OVERVIEW_ORDER)
+  const [hiddenWidgets, setHiddenWidgets] = useState<OverviewWidgetId[]>([])
+  const [customizing, setCustomizing] = useState(false)
+  const [savingPreferences, setSavingPreferences] = useState(false)
   const canEdit = canEditProject(project)
   const isKanban = project.boardType === 'kanban'
   const sprint = activeSprint(data, project.id)
@@ -117,6 +338,23 @@ export function Overview({
       active = false
     }
   }, [data.workspace.id, data.currentUserId, crmAvailable])
+
+  useEffect(() => {
+    let active = true
+    setWidgetOrder(DEFAULT_OVERVIEW_ORDER)
+    setHiddenWidgets([])
+    setCustomizing(false)
+    void api.overviewPreferences()
+      .then((preference) => {
+        if (!active) return
+        setWidgetOrder(normalizeWidgetOrder(preference.order))
+        setHiddenWidgets(normalizeHiddenWidgets(preference.hidden))
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [data.workspace.id, data.currentUserId])
 
   const myOpen = issues
     .filter((issue) => issue.assigneeId === data.currentUserId && !isCompletedStatus(issue.status))
@@ -245,20 +483,26 @@ export function Overview({
         .map(([id, count]) => ({ id, name: memberById(data, id)?.name ?? 'Persona', count }))
     : []
 
-  return (
-    <div className="page">
-      <div className="page__inner">
-        <div className="page-head">
-          <div>
-            <h1>Resumen</h1>
-            <p className="page-head__sub">{formatLongDay(new Date())}</p>
-          </div>
-          <button type="button" className="btn btn--quiet page-head__aside" onClick={onGoToBoard}>
-            Ver tablero
-            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
-          </button>
-        </div>
+  const visibleWidgets = widgetOrder.filter((widgetId) => !hiddenWidgets.includes(widgetId))
 
+  async function saveWidgetPreferences(order: OverviewWidgetId[], hidden: OverviewWidgetId[]) {
+    setSavingPreferences(true)
+    try {
+      const saved = await api.updateOverviewPreferences({ order, hidden })
+      setWidgetOrder(normalizeWidgetOrder(saved.order))
+      setHiddenWidgets(normalizeHiddenWidgets(saved.hidden))
+      setCustomizing(false)
+      notify('Resumen actualizado')
+    } catch {
+      notify('No se pudo guardar el resumen')
+    } finally {
+      setSavingPreferences(false)
+    }
+  }
+
+  const widgetNodes: Record<OverviewWidgetId, ReactNode> = {
+    'work-summary': (
+      <>
         {isKanban || sprint ? (
           <section
             className="sprint-panel"
@@ -354,8 +598,9 @@ export function Overview({
             </button>
           </section>
         )}
-
-        <section className="overview-pulse" aria-label="Pulso de Planificación, Chat, Tickets y CRM">
+      </>
+    ),
+    planning: (
           <PulseCard
             title="Planificación"
             icon={CalendarRange}
@@ -379,7 +624,8 @@ export function Overview({
               </div>
             </div>
           </PulseCard>
-
+    ),
+    chat: (
           <PulseCard
             title="Chat"
             icon={MessageSquare}
@@ -413,7 +659,8 @@ export function Overview({
               <p className="overview-pulse__loading">Sin datos disponibles.</p>
             )}
           </PulseCard>
-
+    ),
+    tickets: (
           <PulseCard
             title="Tickets"
             icon={TicketIcon}
@@ -445,7 +692,8 @@ export function Overview({
               <p className="overview-pulse__loading">Sin datos disponibles.</p>
             )}
           </PulseCard>
-
+    ),
+    crm: (
           <PulseCard
             title="CRM"
             icon={Briefcase}
@@ -480,11 +728,9 @@ export function Overview({
               <p className="overview-pulse__loading">Sin datos disponibles.</p>
             )}
           </PulseCard>
-        </section>
-
-        <div className="overview-grid">
-          <div className="overview-col">
-            <section className="panel">
+    ),
+    'my-work': (
+<section className="panel">
               <header className="panel__head">
                 <div>
                   <h3>Mi trabajo</h3>
@@ -511,8 +757,9 @@ export function Overview({
                 {myIssues.length === 0 && <p className="panel__empty">No tienes tareas abiertas en este proyecto.</p>}
               </div>
             </section>
-
-            <section className="panel">
+    ),
+    'team-load': (
+<section className="panel">
               <header className="panel__head">
                 <div>
                   <h3>Carga del equipo</h3>
@@ -542,9 +789,9 @@ export function Overview({
                 )}
               </div>
             </section>
-          </div>
-
-          <section className="panel panel--activity">
+    ),
+    activity: (
+<section className="panel panel--activity">
             <header className="panel__head">
               <div>
                 <h3>Actividad</h3>
@@ -585,8 +832,58 @@ export function Overview({
               {issues.reduce((total, issue) => total + issue.comments.length, 0)} comentarios en el proyecto
             </footer>
           </section>
+    ),
+  }
+
+  return (
+    <div className="page">
+      <div className="page__inner">
+        <div className="page-head">
+          <div>
+            <h1>Resumen</h1>
+            <p className="page-head__sub">{formatLongDay(new Date())}</p>
+          </div>
+          <div className="page-head__actions">
+            <button type="button" className="btn btn--quiet btn--sm" onClick={() => setCustomizing(true)}>
+              <SlidersHorizontal size={14} strokeWidth={1.8} aria-hidden="true" />
+              Personalizar
+            </button>
+            <button type="button" className="btn btn--quiet btn--sm" onClick={onGoToBoard}>
+              Ver tablero
+              <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+          </div>
         </div>
+
+        {visibleWidgets.length === 0 ? (
+          <section className="panel panel--empty overview-widgets-empty">
+            <SlidersHorizontal size={20} strokeWidth={1.6} aria-hidden="true" />
+            <h2>Tu resumen está vacío</h2>
+            <p>Activa los widgets que quieras ver en tu portada.</p>
+            <button type="button" className="btn btn--secondary" onClick={() => setCustomizing(true)}>
+              Personalizar resumen
+            </button>
+          </section>
+        ) : (
+          <div className="overview-widgets">
+            {visibleWidgets.map((widgetId) => (
+              <div key={widgetId} className={`overview-widget overview-widget--${widgetId}`}>
+                {widgetNodes[widgetId]}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {customizing && (
+        <OverviewWidgetEditor
+          order={widgetOrder}
+          hidden={hiddenWidgets}
+          saving={savingPreferences}
+          onSave={(order, hidden) => void saveWidgetPreferences(order, hidden)}
+          onClose={() => setCustomizing(false)}
+        />
+      )}
     </div>
   )
 }

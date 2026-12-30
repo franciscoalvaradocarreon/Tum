@@ -46,7 +46,7 @@ La aplicación está separada en dos carpetas:
 - **Tickets organizados por páginas**: el submenú Tickets del sidebar separa Bandeja, Reportes y Configuración. La Bandeja conserva filtros, presets y vistas guardadas; Configuración reúne categorías y respuestas rápidas. Ver [`docs/TICKETS.md`](docs/TICKETS.md).
 - **Planificación organizada por páginas**: el submenú Planificación del sidebar separa Gantt, Carga, Cumplimiento y Calendario. El calendario del equipo deja de ser un modal y la capacidad y la línea base dejan de compartir la cabecera del Gantt. Ver [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md).
 - **Trabajo agrupa las vistas de tareas**: Tablero, Backlog, Roadmap e Informes viven en un submenú colapsable, abierto por defecto. Las URLs no cambian; Planificación sigue como grupo hermano. Ver [`docs/TRABAJO.md`](docs/TRABAJO.md).
-- **Resumen integral del espacio**: la portada conserva Trabajo y añade señales de Planificación, Chat, Tickets y CRM, con enlaces a cada módulo. El bloque de Trabajo distingue proyectos Scrum y Kanban. Ver [`docs/RESUMEN.md`](docs/RESUMEN.md).
+- **Resumen integral y personalizable**: la portada conserva Trabajo y añade señales de Planificación, Chat, Tickets y CRM. Cada persona puede mostrar, ocultar y reordenar sus ocho widgets; la selección se guarda en el servidor por persona y espacio. El bloque de Trabajo distingue proyectos Scrum y Kanban. Ver [`docs/RESUMEN.md`](docs/RESUMEN.md).
 - La portada del login rota seis mini-animaciones del producto, una por semana; respeta `prefers-reduced-motion`.
 - Autocompletado de menciones con `@` en el compositor de comentarios.
 - Bandeja de notificaciones paginada, con archivo individual y archivo completo.

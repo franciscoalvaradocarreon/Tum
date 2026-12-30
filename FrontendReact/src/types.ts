@@ -315,6 +315,21 @@ export interface NotificationPreferences {
   emailStatus: boolean
 }
 
+export type OverviewWidgetId =
+  | 'work-summary'
+  | 'planning'
+  | 'chat'
+  | 'tickets'
+  | 'crm'
+  | 'my-work'
+  | 'team-load'
+  | 'activity'
+
+export interface OverviewPreference {
+  order: OverviewWidgetId[]
+  hidden: OverviewWidgetId[]
+}
+
 export interface PendingInvitation {
   id: string
   email: string

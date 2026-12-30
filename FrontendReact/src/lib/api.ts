@@ -25,6 +25,7 @@ import type {
   Issue,
   IssueLinkType,
   NotificationPreferences,
+  OverviewPreference,
   PendingInvitation,
   ProjectRole,
   SavedFilter,
@@ -428,6 +429,17 @@ export const api = {
 
   updateNotificationPreferences(preferences: NotificationPreferences) {
     return request<NotificationPreferences>('/notification-preferences', {
+      method: 'PUT',
+      body: JSON.stringify(preferences),
+    })
+  },
+
+  overviewPreferences() {
+    return request<OverviewPreference>('/overview-preferences')
+  },
+
+  updateOverviewPreferences(preferences: OverviewPreference) {
+    return request<OverviewPreference>('/overview-preferences', {
       method: 'PUT',
       body: JSON.stringify(preferences),
     })

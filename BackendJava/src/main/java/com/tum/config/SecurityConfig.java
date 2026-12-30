@@ -79,6 +79,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/invitations/**").authenticated()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/version", "/api/events", "/api/invitations/**").permitAll()
                         .requestMatchers("/api/crm", "/api/crm/**").hasAnyAuthority("ROLE_USER", "ROLE_SERVICE_CRM")
+                        .requestMatchers("/api/overview-preferences", "/api/overview-preferences/**").hasAuthority("ROLE_USER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(handler -> handler.authenticationEntryPoint((request, response, error) -> {
