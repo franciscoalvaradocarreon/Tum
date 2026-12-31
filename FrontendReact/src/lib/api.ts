@@ -18,6 +18,9 @@ import type {
   CrmServiceToken,
   CrmSnapshot,
   CreatedCrmServiceToken,
+  CreatedGanttShareLink,
+  GanttShareLinkStatus,
+  GanttShareSnapshot,
   Ticket,
   TicketCannedResponse,
   TicketCategory,
@@ -443,6 +446,25 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(preferences),
     })
+  },
+
+  ganttShareStatus(projectId: string) {
+    return request<GanttShareLinkStatus>(`/projects/${projectId}/gantt-share`)
+  },
+
+  createGanttShare(projectId: string) {
+    return request<CreatedGanttShareLink>(`/projects/${projectId}/gantt-share`, { method: 'POST' })
+  },
+
+  revokeGanttShare(projectId: string) {
+    return request<void>(`/projects/${projectId}/gantt-share`, { method: 'DELETE' })
+  },
+
+  async ganttShare(token: string) {
+    const response = await fetch(`${API_BASE}/api/share/gantt/${encodeURIComponent(token)}`)
+    if (!response.ok) throw new ApiError('El enlace no está disponible o caducó.', response.status)
+    const payload = await response.json() as GanttShareSnapshot
+    return payload
   },
 
   planProject(projectId: string, mode: 'today' | 'compact') {

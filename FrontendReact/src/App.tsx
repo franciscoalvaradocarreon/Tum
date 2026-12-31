@@ -11,6 +11,8 @@ import { Backlog } from './components/Backlog'
 import { Roadmap } from './components/Roadmap'
 import { Gantt } from './components/Gantt'
 import { TeamCalendarPage } from './components/TeamCalendarPage'
+import { GanttPrintablePage } from './components/GanttPrintablePage'
+import { SharedGanttPage } from './components/SharedGanttPage'
 import { Chat } from './components/Chat'
 import { Tickets } from './components/Tickets'
 import { TicketReportsPage } from './components/tickets/TicketReportsPage'
@@ -47,6 +49,7 @@ const VIEW_SLUGS: Record<View, string> = {
   'planning-workload': 'planificacion/carga',
   'planning-compliance': 'planificacion/cumplimiento',
   'planning-calendar': 'planificacion/calendario',
+  'planning-print': 'planificacion/imprimible',
   chat: 'chat',
   tickets: 'tickets',
   'tickets-reports': 'tickets/reportes',
@@ -108,6 +111,7 @@ function parseRoute(): Route {
     return { view: 'tickets' }
   }
   if (slug === 'planificacion') {
+    if (second === 'imprimible') return { view: 'planning-print' }
     if (second === 'carga') return { view: 'planning-workload' }
     if (second === 'cumplimiento') return { view: 'planning-compliance' }
     if (second === 'calendario') return { view: 'planning-calendar' }
@@ -377,7 +381,7 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
             />
           )}
           {current === 'timeline' && (
-            <Gantt key={`${project.id}-gantt`} project={project} onOpenIssue={openIssue} />
+            <Gantt key={`${project.id}-gantt`} project={project} onOpenIssue={openIssue} onOpenPrintable={() => go('planning-print')} />
           )}
           {current === 'planning-workload' && (
             <Gantt key={`${project.id}-workload`} project={project} onOpenIssue={openIssue} section="workload" />
@@ -387,6 +391,9 @@ function Shell({ theme, toggle }: { theme: Theme; toggle: () => void }) {
           )}
           {current === 'planning-calendar' && (
             <TeamCalendarPage />
+          )}
+          {current === 'planning-print' && (
+            <GanttPrintablePage project={project} onBack={() => go('timeline')} />
           )}
           {current === 'roadmap' && (
             <Roadmap key={project.id} project={project} onOpenIssue={openIssue} />
@@ -503,6 +510,8 @@ function Root() {
   if (inviteToken) return <InvitationScreen token={decodeURIComponent(inviteToken)} />
   const resetToken = accountHash.match(/^#\/reset\/(.+)$/)?.[1]
   if (resetToken) return <ResetPasswordScreen token={decodeURIComponent(resetToken)} />
+  const shareToken = accountHash.match(/^#\/compartir\/(.+)$/)?.[1]
+  if (shareToken) return <SharedGanttPage token={decodeURIComponent(shareToken)} />
 
   if (loading) return <LoadingScreen />
 

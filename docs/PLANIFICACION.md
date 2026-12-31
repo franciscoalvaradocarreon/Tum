@@ -32,6 +32,35 @@ Es la mesa de trabajo temporal del proyecto. Conserva:
 Los antiguos botones **Cumplimiento**, **Carga** y **Calendario** salieron de esta
 pantalla.
 
+## Exportar, compartir e imprimir
+
+El botón **Exportar y compartir** de la cabecera del Gantt abre un panel con:
+
+- **PNG** — imagen de alta resolución del Gantt filtrado y del periodo visible.
+- **PDF** — documento paginado con la misma lámina del Gantt.
+- **CSV** — tareas filtradas con clave, título, tipo, estado, prioridad,
+  responsable, puntos, inicio, fin, duración y sprint.
+- **Abrir vista imprimible** — lámina limpia del proyecto con estilos de impresión.
+- **Enlace de solo lectura** — un enlace temporal para compartir el Gantt sin
+  permitir edición.
+
+La vista imprimible interna está en `#/planificacion/imprimible`. La vista pública
+usa `#/compartir/{token}` y muestra solo los datos del Gantt: proyecto, grupos,
+tareas, fechas, estado y puntos. No incluye correos, descripciones, responsables
+ni el resto de miembros del espacio.
+
+El enlace de solo lectura:
+
+- lo crea o revoca un editor del proyecto desde el mismo panel;
+- usa un token aleatorio guardado como hash SHA-256 en `gantt_share_links`;
+- caduca a los **30 días**;
+- revoca automáticamente el enlace anterior cuando se crea uno nuevo;
+- se puede imprimir desde la propia vista pública.
+
+La migración nueva es `V48__gantt_share_links.sql`. Las rutas de gestión son
+`GET`, `POST` y `DELETE /api/projects/{projectId}/gantt-share`; la lectura pública
+es `GET /api/share/gantt/{token}`.
+
 ## Carga
 
 La página de Carga muestra la capacidad y las tareas comprometidas por persona y

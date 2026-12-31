@@ -78,6 +78,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/switch-workspace", "/api/auth/workspaces/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/invitations/**").authenticated()
                         .requestMatchers("/api/auth/**", "/api/health", "/api/version", "/api/events", "/api/invitations/**").permitAll()
+                        .requestMatchers("/api/share/**").permitAll()
                         .requestMatchers("/api/crm", "/api/crm/**").hasAnyAuthority("ROLE_USER", "ROLE_SERVICE_CRM")
                         .requestMatchers("/api/overview-preferences", "/api/overview-preferences/**").hasAuthority("ROLE_USER")
                         .anyRequest().authenticated()

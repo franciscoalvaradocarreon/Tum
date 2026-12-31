@@ -1180,6 +1180,47 @@ class ApiIntegrationTest {
         ));
     }
 
+    @Test
+    void ganttShareLinksArePublicReadOnlyAndRevocable() throws Exception {
+        String token = login("lucia@estudionorte.mx", "tum2026");
+        JsonNode data = getJson("/api/bootstrap", token);
+        String projectId = project(data, "ATL").path("id").asText();
+
+        JsonNode initial = getJson("/api/projects/" + projectId + "/gantt-share", token);
+        assertThat(initial.path("active").asBoolean()).isFalse();
+
+        JsonNode created = postJson("/api/projects/" + projectId + "/gantt-share", token, null, 200);
+        String shareToken = created.path("token").asText();
+        assertThat(shareToken).hasSizeGreaterThan(20);
+        assertThat(created.path("expiresAt").asText()).isNotBlank();
+        assertThat(getJson("/api/projects/" + projectId + "/gantt-share", token).path("active").asBoolean()).isTrue();
+
+        JsonNode snapshot = read(mockMvc.perform(get("/api/share/gantt/" + shareToken))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(snapshot.path("projectKey").asText()).isEqualTo("ATL");
+        assertThat(snapshot.path("groups").isArray()).isTrue();
+        assertThat(snapshot.path("undatedCount").asInt()).isGreaterThanOrEqualTo(0);
+        assertThat(snapshot.toString()).doesNotContain("@");
+
+        mockMvc.perform(get("/api/share/gantt/no-existe"))
+                .andExpect(status().isNotFound());
+
+        JsonNode replaced = postJson("/api/projects/" + projectId + "/gantt-share", token, null, 200);
+        String secondToken = replaced.path("token").asText();
+        mockMvc.perform(get("/api/share/gantt/" + shareToken))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/share/gantt/" + secondToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/projects/" + projectId + "/gantt-share")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/share/gantt/" + secondToken))
+                .andExpect(status().isNotFound());
+        assertThat(getJson("/api/projects/" + projectId + "/gantt-share", token).path("active").asBoolean()).isFalse();
+    }
+
     private JsonNode column(JsonNode project, String name) {
         for (JsonNode status : project.path("statuses")) {
             if (name.equals(status.path("name").asText())) return status;

@@ -83,14 +83,14 @@ export function Sidebar({
   const [version, setVersion] = useState('')
   const [chatUnread, setChatUnread] = useState(0)
   const [workOpen, setWorkOpen] = useState(true)
-  const [planningOpen, setPlanningOpen] = useState(view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar')
+  const [planningOpen, setPlanningOpen] = useState(view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar' || view === 'planning-print')
   const [ticketsOpen, setTicketsOpen] = useState(view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings')
   const [crmOpen, setCrmOpen] = useState(view.startsWith('crm-'))
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const project = projectById(data, data.currentProjectId)
   const inWork = WORK_VIEWS.includes(view)
   const inCrm = view.startsWith('crm-')
-  const inPlanning = view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar'
+  const inPlanning = view === 'timeline' || view === 'planning-workload' || view === 'planning-compliance' || view === 'planning-calendar' || view === 'planning-print'
   const inTickets = view === 'tickets' || view === 'tickets-reports' || view === 'tickets-settings'
   const canSeeCrm = Boolean(data.user.crmRole && data.user.crmRole !== 'ninguno')
   useEffect(() => {

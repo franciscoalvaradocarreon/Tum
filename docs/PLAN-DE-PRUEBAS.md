@@ -128,6 +128,11 @@ Una versión solo se libera si cumple:
 | Compactar plan | E2E | Se reduce el plan respetando dependencias y días laborables. |
 | Detectar sin fechas | E2E | El botón Sin fechas indica el conteo y filtra la vista. |
 | Semana laboral | E2E | Se marcan días laborables y se guarda la configuración. |
+| Exportar Gantt a PNG | E2E | Descarga una imagen PNG válida del Gantt filtrado. |
+| Exportar Gantt a PDF | E2E | Descarga un PDF válido y paginado. |
+| Exportar tareas y fechas a CSV | E2E | Descarga CSV con fechas, responsable, puntos y sprint. |
+| Enlace de solo lectura | API/E2E | Crea un enlace público, oculta datos sensibles y se revoca al eliminarlo. |
+| Vista imprimible | E2E | Lámina del proyecto con botón de impresión y estilos de impresión sin navegación. |
 | Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
 | Mover tarea completa | E2E | Conserva la duración original. |

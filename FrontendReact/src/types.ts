@@ -14,6 +14,7 @@ export type View =
   | 'planning-workload'
   | 'planning-compliance'
   | 'planning-calendar'
+  | 'planning-print'
   | 'chat'
   | 'tickets'
   | 'tickets-reports'
@@ -328,6 +329,38 @@ export type OverviewWidgetId =
 export interface OverviewPreference {
   order: OverviewWidgetId[]
   hidden: OverviewWidgetId[]
+}
+
+export interface GanttShareLinkStatus {
+  active: boolean
+  createdAt: string | null
+  expiresAt: string | null
+}
+
+export interface CreatedGanttShareLink {
+  token: string
+  expiresAt: string
+}
+
+export interface GanttShareSnapshot {
+  projectKey: string
+  projectName: string
+  boardType: BoardType
+  generatedAt: string
+  undatedCount: number
+  groups: Array<{
+    label: string
+    description: string | null
+    tasks: Array<{
+      key: string
+      title: string
+      status: Status
+      priority: Priority
+      points: number
+      startDate: string | null
+      dueDate: string | null
+    }>
+  }>
 }
 
 export interface PendingInvitation {

@@ -954,6 +954,23 @@ La columna **Comprometido** resume los puntos únicos y las tareas de la persona
 
 **Resultado esperado:** las fechas actualizadas quedan registradas en el historial y el plan respeta las dependencias y el calendario del espacio.
 
+### 3.7.19 Exportar, compartir e imprimir el Gantt
+
+**Objetivo:** llevar el plan fuera de la pantalla o compartirlo para consulta.
+
+1. Abre **Planificación → Gantt**.
+2. Haz clic en **Exportar y compartir**.
+3. Elige **PNG**, **PDF** o **CSV** para descargar. Los archivos respetan los filtros y el periodo visible del Gantt.
+4. Usa **Abrir vista imprimible** para revisar la lámina del proyecto y después **Imprimir o guardar PDF**.
+5. Para compartir, pulsa **Crear enlace**, copia la dirección y envíala. Quien la reciba verá el Gantt de solo lectura sin iniciar sesión.
+
+El enlace caduca a los 30 días. Solo quien puede editar el proyecto puede crearlo o revocarlo. Al crear un enlace nuevo, el anterior deja de funcionar.
+
+> [!note] Vista pública
+> La vista compartida no muestra correos, descripciones, responsables ni otros miembros del espacio. Tampoco permite editar el proyecto.
+
+**Resultado esperado:** los archivos descargados conservan tareas, fechas y estados; el enlace público abre una versión de solo lectura y puede revocarse desde el mismo panel.
+
 ## 3.8 Roadmap
 
 ### 3.8.1 Revisar entregas y versiones

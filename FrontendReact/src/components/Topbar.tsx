@@ -10,6 +10,7 @@ const VIEW_LABEL: Record<View, string> = {
   'planning-workload': 'Carga',
   'planning-compliance': 'Cumplimiento',
   'planning-calendar': 'Calendario',
+  'planning-print': 'Vista imprimible',
   chat: 'Chat',
   tickets: 'Tickets · Bandeja',
   'tickets-reports': 'Tickets · Reportes',

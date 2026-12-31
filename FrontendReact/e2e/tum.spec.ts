@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createHmac } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 
 const ADMIN = {
   email: process.env.TUM_E2E_ADMIN_EMAIL ?? 'lucia@estudionorte.mx',
@@ -1065,4 +1066,98 @@ test('adapta el resumen a un proyecto Kanban', async ({ page, request }) => {
   await expect(page.getByText('No hay trabajo abierto en el flujo Kanban.')).toBeVisible()
   await page.locator('.project-row').filter({ hasText: 'Atlas' }).click()
   await expect(page.locator('.topbar')).toContainText('Atlas')
+})
+
+test('exporta el Gantt a PNG, PDF y CSV', async ({ page }) => {
+  await login(page)
+  await openPlanningSection(page, 'Gantt')
+  await page.waitForSelector('.gantt')
+  await page.getByRole('button', { name: 'Exportar y compartir', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await expect(modal.getByRole('heading', { name: 'Exportar y compartir' })).toBeVisible()
+
+  const csvDownloadPromise = page.waitForEvent('download')
+  await modal.getByRole('button', { name: /CSV/ }).click()
+  const csvDownload = await csvDownloadPromise
+  expect(csvDownload.suggestedFilename()).toMatch(/^gantt-atl-\d{4}-\d{2}-\d{2}\.csv$/)
+  const csv = await readFile(await csvDownload.path(), 'utf8')
+  expect(csv).toContain('key,title,type,status,priority,assignee,points,start_date,due_date,duration_days,sprint')
+  expect(csv).toContain('ATL-')
+  expect(csv).toMatch(/"\d{4}-\d{2}-\d{2}"/)
+  await expect(page.locator('.toast').filter({ hasText: 'Descarga preparada' })).toBeVisible()
+
+  const pngDownloadPromise = page.waitForEvent('download', { timeout: 30000 })
+  await modal.getByRole('button', { name: /PNG/ }).click()
+  const pngDownload = await pngDownloadPromise
+  expect(pngDownload.suggestedFilename()).toMatch(/^gantt-atl-\d{4}-\d{2}-\d{2}\.png$/)
+  const png = await readFile(await pngDownload.path())
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+  expect(png.length).toBeGreaterThan(20000)
+
+  const pdfDownloadPromise = page.waitForEvent('download', { timeout: 60000 })
+  await modal.getByRole('button', { name: /PDF/ }).click()
+  const pdfDownload = await pdfDownloadPromise
+  expect(pdfDownload.suggestedFilename()).toMatch(/^gantt-atl-\d{4}-\d{2}-\d{2}\.pdf$/)
+  const pdf = await readFile(await pdfDownload.path())
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(pdf.length).toBeGreaterThan(10000)
+})
+
+test('crea un enlace público de solo lectura y lo revoca', async ({ page, browser }) => {
+  await login(page)
+  await openPlanningSection(page, 'Gantt')
+  await page.waitForSelector('.gantt')
+  await page.getByRole('button', { name: 'Exportar y compartir', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('button', { name: 'Crear enlace', exact: true }).click()
+  const linkInput = modal.getByLabel('Enlace de solo lectura')
+  await expect(linkInput).toBeVisible()
+  const link = await linkInput.inputValue()
+  expect(link).toContain('#/compartir/')
+
+  const sharedContext = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const shared = await sharedContext.newPage()
+  await shared.goto(link)
+  await shared.waitForSelector('.gantt-report')
+  await expect(shared.getByRole('heading', { name: 'Atlas', exact: true })).toBeVisible()
+  await expect(shared.locator('.sidebar')).toHaveCount(0)
+  await expect(shared.getByRole('button', { name: 'Imprimir', exact: true })).toBeVisible()
+  await expect(shared.locator('.gantt-report__bar').first()).toBeVisible()
+  const sharedText = await shared.locator('.gantt-report').innerText()
+  expect(sharedText).not.toContain('Ana Ortega')
+  expect(sharedText).not.toContain('Lucía Ferrer')
+  expect(sharedText).not.toContain('@')
+
+  await shared.goto(link.replace(/#\/compartir\/.+$/, '#/compartir/enlace-que-no-existe'))
+  await expect(shared.getByRole('heading', { name: 'Este enlace no está disponible' })).toBeVisible()
+  await sharedContext.close()
+
+  await modal.getByRole('button', { name: 'Revocar enlace', exact: true }).click()
+  await expect(modal.getByLabel('Enlace de solo lectura')).toHaveCount(0)
+  await expect(modal.getByRole('button', { name: 'Crear enlace', exact: true })).toBeVisible()
+  const revokedContext = await browser.newContext()
+  const revoked = await revokedContext.newPage()
+  await revoked.goto(link)
+  await expect(revoked.getByRole('heading', { name: 'Este enlace no está disponible' })).toBeVisible()
+  await revokedContext.close()
+})
+
+test('abre una vista imprimible del Gantt', async ({ page }) => {
+  await login(page)
+  await openPlanningSection(page, 'Gantt')
+  await page.waitForSelector('.gantt')
+  await page.getByRole('button', { name: 'Exportar y compartir', exact: true }).click()
+  const modal = page.locator('.modal').last()
+  await modal.getByRole('button', { name: 'Abrir vista imprimible', exact: true }).click()
+  await expect(page).toHaveURL(/#\/planificacion\/imprimible$/)
+  await page.waitForSelector('.gantt-report')
+  await expect(page.getByRole('heading', { name: 'Atlas', exact: true })).toBeVisible()
+  await expect(page.locator('.gantt-report__bar').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Imprimir o guardar PDF', exact: true })).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.sidebar')).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+  await page.getByRole('button', { name: 'Volver al Gantt', exact: true }).click()
+  await expect(page).toHaveURL(/#\/planificacion$/)
+  await expect(page.locator('.gantt')).toBeVisible()
 })

@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Flag } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, Download, Flag } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
@@ -7,6 +7,8 @@ import { isCompletedStatus } from '../types'
 import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
 import { useWorkspace } from '../store/store'
 import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
+import { GanttExportPanel } from './GanttExportPanel'
+import type { GanttReportModel } from '../lib/ganttReport'
 
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
@@ -38,7 +40,17 @@ function monday(date: Date) {
   return next
 }
 
-export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Project; onOpenIssue: (key: string) => void; section?: PlanningSection }) {
+export function Gantt({
+  project,
+  onOpenIssue,
+  section = 'gantt',
+  onOpenPrintable,
+}: {
+  project: Project
+  onOpenIssue: (key: string) => void
+  section?: PlanningSection
+  onOpenPrintable?: () => void
+}) {
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const [offset, setOffset] = useState(0)
@@ -52,6 +64,7 @@ export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Pr
   const [hideClosed, setHideClosed] = useState(false)
   const [unscheduledOnly, setUnscheduledOnly] = useState(false)
   const [weeklyCapacity, setWeeklyCapacity] = useState(20)
+  const [exportOpen, setExportOpen] = useState(false)
   const dayWidth = Math.round(ZOOM_WIDTH[zoom] * (columnWidth === 'compact' ? 0.7 : columnWidth === 'wide' ? 1.5 : 1))
   const [drag, setDrag] = useState<{ issueId: string; startX: number; delta: number; moved: boolean } | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
@@ -575,6 +588,29 @@ export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Pr
       </div>
     )
   }
+
+  const exportModel: GanttReportModel = {
+    projectKey: project.key,
+    projectName: project.name,
+    generatedAt: new Date().toISOString(),
+    undatedCount: tasks.filter((task) => !task.startDate && !task.dueDate).length,
+    groups: groups.map((group) => ({
+      label: group.label,
+      description: group.description,
+      tasks: group.tasks.map((issue) => ({
+        key: issue.key,
+        title: issue.title,
+        type: issue.type,
+        status: issue.status,
+        priority: issue.priority,
+        points: issue.points,
+        assigneeName: issue.assigneeId ? memberById(data, issue.assigneeId)?.name ?? null : null,
+        startDate: issue.startDate,
+        dueDate: issue.dueDate,
+      })),
+    })),
+  }
+
   return (
     <div className="page">
       <div className="page__inner">
@@ -590,6 +626,10 @@ export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Pr
             </div>
           </div>
           <div className="page-head__actions">
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setExportOpen(true)}>
+              <Download size={13} strokeWidth={1.8} aria-hidden="true" />
+              Exportar y compartir
+            </button>
             <button type="button" className="btn btn--secondary btn--sm" disabled={!canEdit} onClick={() => void actions.planProject(project.id, 'today').then((ok) => { if (ok) notify('Tareas sin fechas programadas desde hoy') })}>
               Programar desde hoy
             </button>
@@ -839,6 +879,20 @@ export function Gantt({ project, onOpenIssue, section = 'gantt' }: { project: Pr
           </div>
         )}
       </div>
+      {exportOpen && (
+        <GanttExportPanel
+          project={project}
+          model={exportModel}
+          bounds={{ start: bounds.start, days: bounds.days }}
+          canShare={canEdit}
+          onClose={() => setExportOpen(false)}
+          onOpenPrintable={() => {
+            setExportOpen(false)
+            if (onOpenPrintable) onOpenPrintable()
+            else window.location.hash = '#/planificacion/imprimible'
+          }}
+        />
+      )}
     </div>
   )
 }
