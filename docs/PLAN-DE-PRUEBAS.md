@@ -133,6 +133,7 @@ Una versión solo se libera si cumple:
 | Exportar tareas y fechas a CSV | E2E | Descarga CSV con fechas, responsable, puntos y sprint. |
 | Enlace de solo lectura | API/E2E | Crea un enlace público, oculta datos sensibles y se revoca al eliminarlo. |
 | Vista imprimible | E2E | Lámina del proyecto con botón de impresión y estilos de impresión sin navegación. |
+| Indicadores visuales de tareas | E2E | Vencida, sin responsable, sin fechas, bloqueada, dependencia incumplida y sobrecarga se ven en Tablero, Backlog, Gantt y Mi trabajo. |
 | Horas laborables al día | E2E | La jornada se guarda y se conserva al reabrir. |
 | Recálculo por no laborables | API/E2E | Las fechas se desplazan al siguiente día laborable. |
 | Mover tarea completa | E2E | Conserva la duración original. |

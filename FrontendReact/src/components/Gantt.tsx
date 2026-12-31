@@ -4,11 +4,13 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Issue, Project } from '../types'
 import { formatDateOnly } from '../lib/date'
 import { isCompletedStatus } from '../types'
-import { canEditProject, dependencyOverlaps, memberById, workItems } from '../lib/selectors'
+import { canEditProject, memberById, workItems } from '../lib/selectors'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { useWorkspace } from '../store/store'
 import { Avatar, SelectMenu, StatusDot, useToast } from './ui'
 import { GanttExportPanel } from './GanttExportPanel'
 import type { GanttReportModel } from '../lib/ganttReport'
+import { IssueSignals } from './IssueSignals'
 
 const ZOOM_WIDTH = { day: 30, week: 14, month: 6, quarter: 3 } as const
 type GanttZoom = keyof typeof ZOOM_WIDTH
@@ -85,6 +87,7 @@ export function Gantt({
     if (unscheduledOnly && (task.startDate || task.dueDate)) return false
     return true
   })
+  const issueSignals = useMemo(() => buildIssueSignals(data, project.id), [data, project.id])
   const dated = tasks.filter((task) => task.startDate || task.dueDate)
   const bounds = useMemo(() => {
     const dates = dated.flatMap((task) => [dayStart(task.startDate), dayStart(task.dueDate)]).filter(Boolean) as Date[]
@@ -695,7 +698,9 @@ export function Gantt({
                   </button>
                   {!isCollapsed(group) && group.tasks.map((issue) => {
                     const member = memberById(data, issue.assigneeId)
-                    const overlaps = dependencyOverlaps(data, issue.id)
+                    const signals = issueSignals.get(issue.id) ?? []
+                    const blockedSignal = signals.find((signal) => signal.kind === 'blocked')
+                    const dependencySignal = signals.find((signal) => signal.kind === 'dependency')
                     return (
                       <div className="gantt__task-cell" key={issue.id} style={{ height: ROW_HEIGHT }}>
                         <button
@@ -715,8 +720,9 @@ export function Gantt({
                           <StatusDot status={issue.status} />
                           <span className="gantt__task-key">{issue.key}</span>
                           <span className="gantt__task-title">{issue.title}</span>
-                          {data.links.some((link) => link.type === 'blocks' && link.targetId === issue.id && data.issues.some((item) => item.id === link.sourceId && item.status !== 'done')) && <span className="gantt__blocked" title="Tiene una dependencia pendiente">Bloqueada</span>}
-                          {overlaps.length > 0 && <span className="gantt__overlap" title={`Se solapa con ${overlaps.map((item) => item.key).join(', ')}`}>Solapada</span>}
+                          {blockedSignal && <span className="gantt__blocked" title={blockedSignal.detail}>{blockedSignal.label}</span>}
+                          {dependencySignal && <span className="gantt__overlap" title={dependencySignal.detail}>Dependencia</span>}
+                          <IssueSignals signals={signals.filter((signal) => signal.kind !== 'blocked' && signal.kind !== 'dependency')} compact />
                           <Avatar member={member} size="xs" />
                         </button>
                       </div>

@@ -1,4 +1,4 @@
-import { Copy, Download, GripVertical, LockKeyhole, MoveDown, MoveUp, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { Copy, Download, GripVertical, MoveDown, MoveUp, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useEffect } from 'react'
 import type { Issue, IssueType, Priority, Project, SavedFilter } from '../types'
@@ -11,14 +11,15 @@ import {
   canEditProject,
   epics,
   memberById,
-  openBlockers,
   projectSprints,
   sprintTotals,
   sumPoints,
   workItems,
 } from '../lib/selectors'
 import { formatRange, daysRemaining } from '../lib/date'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { Avatar, Points, PriorityIcon, SelectMenu, TypeIcon, useToast } from './ui'
+import { IssueSignals } from './IssueSignals'
 
 export function Backlog({
   project,
@@ -69,6 +70,7 @@ export function Backlog({
   const openIssues = workItems(data, project.id).filter((issue) => issue.status !== 'done')
   const totals = active ? sprintTotals(data, active.id) : null
   const remaining = active ? daysRemaining(active.end) : 0
+  const issueSignals = useMemo(() => buildIssueSignals(data, project.id), [data, project.id])
 
   const groups = useMemo(
     () => [
@@ -319,7 +321,10 @@ export function Backlog({
         </span>
         <TypeIcon type={issue.type} />
         <span className="backlog-row__key">{issue.key}</span>
-        <span className="backlog-row__title">{issue.title}</span>
+        <span className="backlog-row__title-cell">
+          <span className="backlog-row__title">{issue.title}</span>
+          <IssueSignals signals={issueSignals.get(issue.id) ?? []} compact />
+        </span>
         <span className="backlog-row__labels">
           {issue.labels.slice(0, 2).map((label) => (
             <span className="label" key={label}>
@@ -329,11 +334,6 @@ export function Backlog({
         </span>
         <span className="backlog-row__ends">
         <PriorityIcon priority={issue.priority} />
-        {openBlockers(data, issue.id).length > 0 && (
-          <span className="backlog-row__blocked" title={`Bloqueada por ${openBlockers(data, issue.id).map((item) => item.key).join(', ')}`}>
-            <LockKeyhole size={11} strokeWidth={1.9} aria-hidden="true" />
-          </span>
-        )}
         {canEdit && (
           <span className="backlog-row__rank">
             <button

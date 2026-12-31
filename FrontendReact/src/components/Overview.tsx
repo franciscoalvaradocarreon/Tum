@@ -1,5 +1,5 @@
 import { ArrowUpRight, Briefcase, CalendarRange, ChevronDown, ChevronUp, GripVertical, MessageSquare, Plus, RotateCcw, SlidersHorizontal, Ticket as TicketIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ChatUnread, CrmSnapshot, OverviewWidgetId, Project, View } from '../types'
 import { isCompletedStatus } from '../types'
@@ -15,7 +15,9 @@ import {
   workItems,
 } from '../lib/selectors'
 import { daysBetween, daysRemaining, formatDay, formatLongDay, formatRange, formatRelative } from '../lib/date'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { Avatar, Modal, Points, PriorityIcon, StatusDot, useToast } from './ui'
+import { IssueSignals } from './IssueSignals'
 
 const PRIORITY_ORDER = { urgent: 0, high: 1, medium: 2, low: 3 }
 
@@ -310,6 +312,7 @@ export function Overview({
   const upcoming = nextSprint(data, project.id)
   const currentUser = data.members.find((member) => member.id === data.currentUserId)
   const issues = workItems(data, project.id)
+  const issueSignals = useMemo(() => buildIssueSignals(data, project.id), [data, project.id])
   const openIssues = issues.filter((issue) => !isCompletedStatus(issue.status))
   const activeIssues = sprint ? sprintIssues(data, sprint.id) : []
   const workIssues = isKanban ? issues : activeIssues
@@ -747,6 +750,7 @@ export function Overview({
                       <span className="work-row__key">{issue.key}</span>
                       <span className="work-row__text">{issue.title}</span>
                     </span>
+                    <IssueSignals signals={issueSignals.get(issue.id) ?? []} compact />
                     <span className="work-row__where">
                       {isKanban ? 'Kanban' : issue.sprintId === sprint?.id ? sprint.name : issue.sprintId ? 'Próximo sprint' : 'Backlog'}
                     </span>

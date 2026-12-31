@@ -1161,3 +1161,133 @@ test('abre una vista imprimible del Gantt', async ({ page }) => {
   await expect(page).toHaveURL(/#\/planificacion$/)
   await expect(page.locator('.gantt')).toBeVisible()
 })
+
+test('muestra indicadores visuales de riesgo en las vistas de trabajo', async ({ page, request }) => {
+  const loginResponse = await request.post(API_URL + '/auth/login', { data: ADMIN })
+  const token = (await loginResponse.json()).token
+  const headers = { Authorization: `Bearer ${token}` }
+  const bootstrap = await (await request.get(API_URL + '/bootstrap', { headers })).json()
+  const suffix = String(Date.now()).slice(-6)
+  const projectName = `Indicadores E2E ${suffix}`
+  const createdProject = await request.post(API_URL + '/projects', {
+    headers,
+    data: {
+      key: `I${suffix}`,
+      name: projectName,
+      description: '',
+      leadId: bootstrap.user.id,
+      boardType: 'kanban',
+    },
+  })
+  expect(createdProject.ok()).toBeTruthy()
+  const state = await createdProject.json()
+  const project = state.projects.find((item: { name: string }) => item.name === projectName)
+  expect(project).toBeTruthy()
+  const todo = project.statuses.find((status: { legacyStatus: string }) => status.legacyStatus === 'todo') ?? project.statuses[0]
+  const adminId = state.user.id
+  const localIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  const iso = (offset: number) => {
+    const date = new Date()
+    date.setDate(date.getDate() + offset)
+    return localIso(date)
+  }
+  const overloadStart = new Date()
+  overloadStart.setDate(overloadStart.getDate() + 14)
+  overloadStart.setDate(overloadStart.getDate() - ((overloadStart.getDay() + 6) % 7))
+  const overloadFrom = localIso(overloadStart)
+  const overloadTo = localIso(new Date(overloadStart.getFullYear(), overloadStart.getMonth(), overloadStart.getDate() + 2))
+  const create = async (title: string, extra: Record<string, unknown> = {}) => {
+    const response = await request.post(API_URL + '/issues', {
+      headers,
+      data: {
+        projectId: project.id,
+        title,
+        description: '',
+        type: 'task',
+        priority: 'medium',
+        points: 1,
+        status: 'todo',
+        columnId: todo.id,
+        sprintId: null,
+        startDate: null,
+        dueDate: null,
+        ...extra,
+      },
+    })
+    expect(response.ok()).toBeTruthy()
+    const data = await response.json()
+    return data.data.issues.find((issue: { title: string }) => issue.title === title)
+  }
+
+  const overdueTitle = `E2E vencida ${suffix}`
+  const unassignedTitle = `E2E sin responsable ${suffix}`
+  const undatedTitle = `E2E sin fechas ${suffix}`
+  const blockerTitle = `E2E bloqueo ${suffix}`
+  const blockedTitle = `E2E bloqueada ${suffix}`
+  const overloadTitle = `E2E sobrecarga ${suffix}`
+  await create(overdueTitle, { assigneeId: adminId, priority: 'urgent', startDate: iso(-5), dueDate: iso(-4) })
+  await create(unassignedTitle, { startDate: iso(20), dueDate: iso(21) })
+  await create(undatedTitle, { assigneeId: adminId, priority: 'high' })
+  const blocker = await create(blockerTitle, { assigneeId: adminId, startDate: iso(10), dueDate: iso(12) })
+  const blocked = await create(blockedTitle, { assigneeId: adminId, priority: 'urgent', startDate: iso(8), dueDate: iso(11) })
+  const linked = await request.post(API_URL + `/issues/${blocker.id}/links`, {
+    headers,
+    data: { targetId: blocked.id, type: 'blocks' },
+  })
+  expect(linked.ok()).toBeTruthy()
+  for (let index = 0; index < 3; index += 1) {
+    await create(`${overloadTitle} ${index}`, {
+      assigneeId: adminId,
+      priority: 'high',
+      points: 8,
+      startDate: overloadFrom,
+      dueDate: overloadTo,
+    })
+  }
+
+  await login(page)
+  const selectProject = async (name: string) => {
+    const row = page.locator('.project-row').filter({ hasText: name })
+    await row.scrollIntoViewIfNeeded()
+    await row.evaluate((element) => (element as HTMLElement).click())
+  }
+  await selectProject(projectName)
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click()
+  await page.waitForSelector('.card')
+  const card = (title: string) => page.locator('.card').filter({ hasText: title })
+  await expect(card(overdueTitle).locator('.issue-signal--overdue')).toContainText('Vencida')
+  await expect(card(unassignedTitle).locator('.issue-signal--unassigned')).toContainText('Sin responsable')
+  await expect(card(undatedTitle).locator('.issue-signal--undated')).toContainText('Sin fechas')
+  await expect(card(blockedTitle).locator('.issue-signal--blocked')).toContainText('Bloqueada')
+  await expect(card(blockedTitle).locator('.issue-signal--dependency')).toContainText('Dependencia incumplida')
+  await expect(card(`${overloadTitle} 0`).locator('.issue-signal--overload')).toContainText('Sobrecarga')
+
+  await card(blockedTitle).click()
+  const drawer = page.locator('.drawer')
+  await expect(drawer.locator('.blocked-banner')).toContainText(blocker.key)
+  await expect(drawer.locator('.issue-signal-detail--dependency')).toContainText(blocker.key)
+  await drawer.getByLabel('Cerrar').click()
+
+  await page.getByRole('button', { name: 'Backlog', exact: true }).click()
+  await page.waitForSelector('.backlog-row')
+  const backlogRow = (title: string) => page.locator('.backlog-row').filter({ hasText: title })
+  await expect(backlogRow(overdueTitle).locator('.issue-signal--overdue')).toBeVisible()
+  await expect(backlogRow(blockedTitle).locator('.issue-signal--blocked')).toBeVisible()
+  await expect(backlogRow(blockedTitle).locator('.issue-signal--dependency')).toBeVisible()
+
+  await openPlanningSection(page, 'Gantt')
+  await expect(page.locator('.gantt')).toBeVisible()
+  const ganttLabel = (title: string) => page.locator('.gantt__task-label').filter({ hasText: title })
+  await expect(ganttLabel(overdueTitle).locator('.issue-signal--overdue')).toBeVisible()
+  await expect(ganttLabel(blockedTitle).locator('.gantt__blocked')).toBeVisible()
+  await expect(ganttLabel(blockedTitle).locator('.gantt__overlap')).toContainText('Dependencia')
+  await expect(ganttLabel(`${overloadTitle} 0`).locator('.issue-signal--overload')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Resumen', exact: true }).click()
+  await page.waitForSelector('.overview-widgets')
+  await expect(page.locator('.work-row').filter({ hasText: overdueTitle }).locator('.issue-signal--overdue')).toBeVisible()
+  await expect(page.locator('.work-row').filter({ hasText: blockedTitle }).locator('.issue-signal--blocked')).toBeVisible()
+
+  await selectProject('Atlas')
+  await expect(page.locator('.topbar')).toContainText('Atlas')
+})

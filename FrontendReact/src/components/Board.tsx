@@ -9,7 +9,6 @@ import {
   canManageProject,
   memberById,
   nextSprint,
-  openBlockers,
   sortForBoard,
   sprintIssues,
   sprintTotals,
@@ -17,6 +16,7 @@ import {
   workItems,
 } from '../lib/selectors'
 import { formatRange, daysRemaining } from '../lib/date'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, useToast } from './ui'
 import type { SelectOption } from './ui'
 import { IssueCard } from './IssueCard'
@@ -93,6 +93,7 @@ export function Board({
     if (isKanban) return workItems(data, project.id)
     return sprint ? sprintIssues(data, sprint.id) : []
   }, [data, project.id, sprint, isKanban])
+  const issueSignals = useMemo(() => buildIssueSignals(data, project.id), [data, project.id])
 
   const visible = useMemo(
     () =>
@@ -535,7 +536,7 @@ export function Board({
                           onDragEnd={() => setDragOver(null)}
                           onRankUp={canEdit ? () => void moveRank(issue, group.issues, -1) : undefined}
                           onRankDown={canEdit ? () => void moveRank(issue, group.issues, 1) : undefined}
-                          blockedBy={openBlockers(data, issue.id)}
+                          signals={issueSignals.get(issue.id) ?? []}
                           draggable={canEdit}
                         />
                       ))}

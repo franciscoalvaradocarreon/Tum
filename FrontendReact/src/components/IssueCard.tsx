@@ -1,7 +1,9 @@
-import { LockKeyhole, MessageSquare, MoveDown, MoveUp } from 'lucide-react'
+import { MessageSquare, MoveDown, MoveUp } from 'lucide-react'
 import type { DragEvent } from 'react'
 import type { Issue, Member } from '../types'
+import type { IssueSignal } from '../lib/issueSignals'
 import { Avatar, Points, PriorityIcon, TypeIcon } from './ui'
+import { IssueSignals } from './IssueSignals'
 
 export function IssueCard({
   issue,
@@ -12,7 +14,7 @@ export function IssueCard({
   onDragEnd,
   onRankUp,
   onRankDown,
-  blockedBy = [],
+  signals = [],
   draggable = true,
 }: {
   issue: Issue
@@ -23,7 +25,7 @@ export function IssueCard({
   onDragEnd: () => void
   onRankUp?: () => void
   onRankDown?: () => void
-  blockedBy?: Issue[]
+  signals?: IssueSignal[]
   draggable?: boolean
 }) {
   return (
@@ -90,12 +92,7 @@ export function IssueCard({
         </span>
       )}
 
-      {blockedBy.length > 0 && (
-        <span className="card__blocked" title={`Bloqueada por ${blockedBy.map((item) => item.key).join(', ')}`}>
-          <LockKeyhole size={11} strokeWidth={1.9} aria-hidden="true" />
-          {blockedBy.length === 1 ? blockedBy[0].key : `${blockedBy.length} bloqueos`}
-        </span>
-      )}
+      <IssueSignals signals={signals} className="card__signals" />
 
       {issue.labels.length > 0 && (
         <div className="card__labels">

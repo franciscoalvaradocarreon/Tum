@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Issue, Project, ProjectStatus } from '../types'
-import { memberById, openBlockers, sortForBoard } from '../lib/selectors'
+import { memberById, sortForBoard } from '../lib/selectors'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { useWorkspace } from '../store/store'
 import { canEditProject } from '../lib/selectors'
 import { useToast } from './ui'
@@ -25,6 +26,7 @@ export function SwimlaneBoard({
   const { data, actions } = useWorkspace()
   const notify = useToast()
   const canEdit = canEditProject(project)
+  const issueSignals = useMemo(() => buildIssueSignals(data, project.id), [data, project.id])
   const [overLane, setOverLane] = useState<string | null>(null)
 
   function groups() {
@@ -129,7 +131,7 @@ export function SwimlaneBoard({
                       onDragEnd={() => undefined}
                       onRankUp={() => void rank(issue, group.issues, -1)}
                       onRankDown={() => void rank(issue, group.issues, 1)}
-                      blockedBy={openBlockers(data, issue.id)}
+                      signals={issueSignals.get(issue.id) ?? []}
                     />
                   ))}
                 </div>

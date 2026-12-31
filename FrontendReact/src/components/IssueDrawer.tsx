@@ -5,8 +5,10 @@ import { PRIORITY_META, TYPE_META, isCompletedStatus } from '../types'
 import { useWorkspace } from '../store/store'
 import { activeSprint, canCommentProject, canEditProject, epics, memberById, openBlockers, projectSprints } from '../lib/selectors'
 import { formatDay, formatRelative } from '../lib/date'
+import { buildIssueSignals } from '../lib/issueSignals'
 import { api } from '../lib/api'
 import { Avatar, Modal, PriorityIcon, SelectMenu, StatusDot, TypeIcon, useToast } from './ui'
+import { IssueSignals } from './IssueSignals'
 
 const POINT_STEPS = [1, 2, 3, 5, 8, 13]
 
@@ -113,6 +115,7 @@ export function IssueDrawer({
     .filter((link) => link.other)
   const history = data.history.filter((entry) => entry.issueId === issue.id)
   const blockers = openBlockers(data, issue.id)
+  const issueSignals = buildIssueSignals(data, project.id).get(issue.id) ?? []
   const linkTargets = data.issues
     .filter((item) => item.projectId === project.id && item.id !== issue.id)
     .sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }))
@@ -502,6 +505,8 @@ export function IssueDrawer({
                 {canComment && !readOnly ? 'Solo lectura para editar, pero puedes comentar.' : 'Solo lectura. Pide a un manager del proyecto que te añada al equipo para editar.'}
               </div>
             )}
+
+            <IssueSignals signals={issueSignals.filter((signal) => signal.kind !== 'blocked')} detailed />
 
             {blockers.length > 0 && (
               <div className="blocked-banner">

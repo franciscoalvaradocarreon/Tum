@@ -971,6 +971,21 @@ El enlace caduca a los 30 días. Solo quien puede editar el proyecto puede crear
 
 **Resultado esperado:** los archivos descargados conservan tareas, fechas y estados; el enlace público abre una versión de solo lectura y puede revocarse desde el mismo panel.
 
+### 3.7.20 Leer los indicadores de riesgo de una tarea
+
+Las tareas abiertas pueden mostrar pequeños indicadores con icono y texto en el Tablero, y con icono y detalle al pasar el cursor en el Backlog, el Gantt y Mi trabajo.
+
+- **Vencida:** la fecha de vencimiento ya pasó.
+- **Sin responsable:** la tarea no tiene responsable asignado.
+- **Sin fechas:** falta la fecha de inicio y la de vencimiento.
+- **Bloqueada:** una tarea que la bloquea sigue abierta.
+- **Dependencia incumplida:** la tarea empieza antes de que termine una predecesora que sigue abierta.
+- **Sobrecarga:** su responsable supera en alguna semana 20 puntos u 8 tareas solapadas, el mismo umbral de Carga.
+
+Abre la ficha de la tarea para leer el detalle de cada indicador. Las tareas terminadas no muestran estos avisos.
+
+**Resultado esperado:** puedes distinguir de un vistazo qué tareas requieren atención y por qué.
+
 ## 3.8 Roadmap
 
 ### 3.8.1 Revisar entregas y versiones
